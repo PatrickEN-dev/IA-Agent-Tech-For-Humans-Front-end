@@ -1,40 +1,48 @@
-# Banco Ágil - Front-end do Assistente Virtual
+# Banco Ágil: Front End
 
-Interface de chat (Next.js 14 + Tailwind) para o agente bancário do
-[back-end](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end).
+**English** · [Português](README.pt-BR.md)
 
-Produção: https://ia-agent-tech-for-humans-frontend.vercel.app/
+[![CI](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Front-end/actions/workflows/ci.yml/badge.svg)](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Front-end/actions/workflows/ci.yml)
 
-## Como funciona
+Chat interface for a fictional bank's AI assistant. The conversation logic lives in the
+[back end](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end) (Python, FastAPI);
+this app renders it.
 
-- Toda a conversa passa pelos endpoints `POST /api/unified/init` e `POST /api/unified/chat` do back-end.
-- O Next.js faz proxy de `/api/*` para `BACKEND_URL` (ver `next.config.mjs`), evitando CORS.
-- O back-end devolve `state`, `available_actions` e `redirect_suggestion`; o front usa isso para:
-  - mostrar **respostas rápidas** clicáveis (menu após login, sim/não em ofertas, moedas, tipo de emprego);
-  - oferecer o chip **"Cancelar"** enquanto um fluxo de coleta está aberto (`available_actions` inclui `cancelar`);
-  - trocar o placeholder e o teclado (`inputMode`) conforme a etapa (CPF, valores, data);
-  - exibir o botão "Iniciar novo atendimento" ao encerrar.
-- Erros HTTP viram mensagens amigáveis no chat (inclusive o `detail` em lista dos erros 422).
-- O primeiro acesso tolera o cold start do back-end no Render: timeout de 60 s, até 3 tentativas
-  e um aviso "o assistente está iniciando".
+**[Live demo](https://ia-agent-tech-for-humans-frontend.vercel.app/)** (the interface is in
+Portuguese). Click a demo customer to log in; no account is needed. The API sleeps when idle, so
+the first load can take about a minute.
 
-## Interface
+**Stack:** Next.js 14 (App Router) · TypeScript · Tailwind CSS · Axios · Vitest · Playwright
 
-Direção visual de portal bancário corporativo (referências: Erica do Bank of America, Linear,
-Stripe): superfícies sólidas com bordas de 1px, raio de 6px, um único azul-marinho institucional,
-verde e vermelho apenas com significado funcional, sem gradientes, vidro ou animações decorativas.
+## How it works
 
-- Tipografia IBM Plex Sans (números tabulares) carregada por `next/font`.
-- Barra de aplicação com marca, status do canal, cliente identificado e "Encerrar atendimento".
-- Painel lateral **Atendimento** no desktop: status, cliente, etapa, protocolo (sessão), lista de
-  serviços clicável após a identificação e aviso de segurança.
-- Mensagens agrupadas por autor com remetente e horário; linhas "Rótulo: valor" do back-end
-  (limite, score, cotação) viram tabelas de dados.
-- Progresso das etapas (identificação, entrevista, câmbio), respostas sugeridas em botões
-  retangulares, estado "Conectando" e painel de encerramento.
-- Tokens de cor em `globals.css` (`--navy`, `--ink`, `--line`...), mapeados no `tailwind.config.ts`.
+- Every message goes to the back end, which answers with the text, the conversation `state` and the
+  `available_actions`. The interface follows them: quick replies, placeholder, mobile keyboard,
+  progress bar and end-of-service screen all come from that response.
+- Next.js proxies `/api/*` to the back end, so the browser never makes a cross-origin call.
+- **Cold starts are expected.** The first request waits up to 60 seconds and is tried three times,
+  and after four seconds the customer is told that the server is starting.
+- **Errors become plain sentences.** HTTP failures, including FastAPI's list-shaped 422 details, are
+  shown as messages in the chat, and the conversation can continue.
+- **Reloading keeps the conversation.** The session id is kept in `sessionStorage` and resumed.
+  Ending the service discards the session and its token.
 
-## Rodando localmente
+## Tests
+
+```bash
+npm test                          # 24 unit tests (Vitest)
+npx playwright install chromium   # first time only
+npm run test:e2e                  # 9 browser tests (Playwright)
+```
+
+CI runs lint, type check, unit tests, build and the browser tests on every pull request. The browser
+tests mock the API inside the page, so they need neither the back end nor the network. They cover
+one-click login, mobile layout, the cold-start notice, recovery after failed attempts, a rejected
+message, and discarding the credential when the service ends.
+
+## Run it locally
+
+Requires Node 20 and the back end running on port 8000.
 
 ```bash
 npm install
@@ -42,33 +50,27 @@ cp .env.example .env.local   # BACKEND_URL=http://localhost:8000
 npm run dev                  # http://localhost:3000
 ```
 
-O back-end precisa estar rodando em `BACKEND_URL` (`python app.py` no repositório do back-end).
+| Variable | Default | Purpose |
+|---|---|---|
+| `BACKEND_URL` | `http://localhost:8000` | Back-end URL used by the Next.js proxy |
+| `NEXT_PUBLIC_API_URL` | `/api` | Base path for browser calls (keeps the proxy) |
+| `NEXT_PUBLIC_API_TIMEOUT` | `30000` | Message timeout in ms (the first request waits at least 60 s) |
 
-## Variáveis de ambiente
-
-| Variável | Padrão | Descrição |
-|----------|--------|-----------|
-| `BACKEND_URL` | `http://localhost:8000` | URL do back-end (usada pelo proxy do Next) |
-| `NEXT_PUBLIC_API_URL` | `/api` | Base das chamadas no browser (mantém o proxy) |
-| `NEXT_PUBLIC_API_TIMEOUT` | `30000` | Timeout das mensagens em ms (o init usa no mínimo 60 s) |
-
-## Scripts
-
-```bash
-npm run dev     # desenvolvimento
-npm run lint    # eslint
-npm run build   # build de produção (também valida os tipos)
-```
-
-## Estrutura
+## Project structure
 
 ```
 src/
-├── app/                 # layout e página única
-├── components/chat/     # ChatContainer, ChatHeader, SessionPanel, ChatMessages, ChatFooter, FlowProgress, QuickReplies, ChatInput
-├── components/ui/       # primitivos (Button, Avatar, Wordmark)
-├── lib/utils.ts         # cn, ids, formatação de hora e de erros da API
-├── hooks/useChat.ts     # estado da conversa, init com retry, envio de mensagens
-├── services/api.service.ts  # axios + sessão em sessionStorage
-└── types/               # contratos da API (estados iguais aos do back-end)
+  app/               layout and the single page
+  components/chat/   conversation, input, quick replies, progress, session panel
+  components/ui/     button, avatar, wordmark
+  hooks/useChat.ts   conversation state, startup retries, sending messages
+  services/          API client and session storage
+  types/             API contracts, same states as the back end
+e2e/                 browser tests and mocked API responses
 ```
+
+The [Portuguese README](README.pt-BR.md) also describes the visual design.
+
+## License
+
+MIT
