@@ -11,4 +11,6 @@ if (typeof HTMLDialogElement !== "undefined") {
     this.open = false;
     this.dispatchEvent(new Event("close"));
   };
+  // Também não tem rolagem, e por isso nem a função que a pede.
+  Element.prototype.scrollIntoView = () => {};
 }
