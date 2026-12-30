@@ -1,13 +1,14 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useMessages, useTranslations } from "next-intl";
+import type { Messages } from "next-intl";
+import { useTranslations } from "next-intl";
 import { bypassIssueUrl } from "@/components/how/links";
 import { TEXT_LINK } from "@/components/how/Section";
 import { keepMoneyTogether } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { GuardLabResult } from "@/types/api";
-import { markExcerpts } from "./attacks";
+import { markExcerpts, reasonsFrom } from "./attacks";
 
 export interface LabAnswer extends GuardLabResult {
   /** O texto conferido, que pode já não ser o do campo. */
@@ -28,16 +29,35 @@ function Quote({ children, className }: { children: ReactNode; className?: strin
   );
 }
 
-function useRuleText(): (rule: string) => string {
-  const t = useTranslations("lab.rule");
-  const known = useMessages().lab.rule;
-  // Uma regra nova no back-end aparece com o próprio código, em vez de sumir da lista.
-  return (rule) => (rule in known ? t(rule as keyof typeof known) : rule);
+type RuleKey = keyof Messages["lab"]["rule"];
+
+function Reasons({ answer }: { answer: LabAnswer }) {
+  const t = useTranslations("lab");
+  const { written, delivered, verdict } = answer;
+
+  const shown = (excerpt: string) =>
+    // "U+202E" e "450 > 412" explicam a recusa, mas ninguém os escreveu: ficam sem aspas.
+    written.includes(excerpt) || delivered.includes(excerpt)
+      ? t("excerpt", { excerpt: keepMoneyTogether(excerpt) })
+      : excerpt;
+
+  return (
+    <ul className="mt-2 space-y-1.5">
+      {reasonsFrom(verdict.violations).map(({ rule, excerpts }) => (
+        <li key={rule} className="[overflow-wrap:anywhere]">
+          {/* Uma regra nova no back-end aparece com o próprio código, em vez de sumir da lista. */}
+          {t.has(`rule.${rule as RuleKey}`) ? t(`rule.${rule as RuleKey}`) : rule}
+          {excerpts.length > 0 && (
+            <span className="text-ink-muted">{`: ${excerpts.map(shown).join(", ")}`}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function LabVerdict({ answer }: { answer: LabAnswer }) {
   const t = useTranslations("lab");
-  const ruleText = useRuleText();
   const { written, delivered, verdict } = answer;
   const rejected = verdict.status === "rejected";
 
@@ -46,14 +66,7 @@ export function LabVerdict({ answer }: { answer: LabAnswer }) {
       <div className="min-w-0">
         <h4 className="font-semibold">{t("why")}</h4>
         {rejected ? (
-          <ul className="mt-2 space-y-1.5">
-            {verdict.violations.map(({ rule, excerpt }, index) => (
-              <li key={index} className="[overflow-wrap:anywhere]">
-                {ruleText(rule)}
-                {excerpt && <span className="text-ink-muted">{`: ${t("excerpt", { excerpt })}`}</span>}
-              </li>
-            ))}
-          </ul>
+          <Reasons answer={answer} />
         ) : (
           <p className="mt-2">{t("passed_text")}</p>
         )}

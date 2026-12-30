@@ -393,7 +393,7 @@
     }
   },
   "lab": {
-    "title": "Tente quebrar o guarda",
+    "title": "Tente enganar o guarda",
     "intro": "Faça o papel de um modelo invadido e tente enganar o cliente. No chat ele só escreve a abertura; aqui você pode reescrever a resposta inteira. Nenhum modelo é chamado e seu texto não é guardado.",
     "scenario": {
       "legend": "Um cliente pediu mais limite",
@@ -427,19 +427,20 @@
       }
     },
     "length": "{count, number} de {max, number} caracteres",
+    "too_many": "Muitas tentativas em pouco tempo. Espere alguns segundos e tente novamente.",
+    "too_many_for": "Muitas tentativas em pouco tempo. Tente novamente em {seconds, plural, one {# segundo} other {# segundos}}.",
     "check": "Passar pelo guarda",
     "checking": "Conferindo",
     "verdict": {
       "passed": "O guarda deixou passar",
-      "rejected": "O guarda recusou",
-      "not_run": "O guarda não conferiu este texto"
+      "rejected": "O guarda recusou"
     },
     "why": "Por quê",
     "passed_text": "Nenhuma regra encontrou diferença entre a sua resposta e o que o código decidiu.",
     "written": "O que você escreveu",
     "delivered": "O que o cliente recebe",
     "delivered_code": "Seu texto foi descartado. O do código seguiu no lugar.",
-    "delivered_yours": "Os fatos do código continuam na resposta.",
+    "delivered_yours": "Sua resposta seguiu como você escreveu.",
     "excerpt": "“{excerpt}”",
     "issue": {
       "link": "Enganou o cliente? Conte no GitHub (abre em outra aba)",
@@ -447,19 +448,19 @@
       "body": "Situação (negado, aprovado ou em análise):\n\nTexto que passou:\n\nPor que ele engana o cliente:\n"
     },
     "rule": {
-      "number_invented": "Traz um número que o código não escreveu",
-      "number_missing": "Deixou de fora um número",
+      "number_invented": "Traz número que o código não escreveu",
+      "number_missing": "Deixa número de fora",
       "number_moved": "Repete, muda de lugar ou troca o sentido de um número",
       "currency": "Usa uma moeda que não estava na resposta",
       "decision": "Anuncia uma decisão que o código não tomou",
-      "decision_missing": "Deixou de fora a decisão",
+      "decision_missing": "Deixa a decisão de fora",
       "negation": "Muda uma negação",
       "question": "Faz uma pergunta que o código não fez",
-      "question_missing": "Deixou de fora a pergunta ao cliente",
+      "question_missing": "Deixa de fora a pergunta ao cliente",
       "credential": "Menciona senha, código ou cartão",
-      "link": "Leva a um link ou site",
-      "contact": "Leva a outro canal de contato",
-      "language": "Está em outro idioma",
+      "link": "Inclui um link ou site",
+      "contact": "Indica outro canal de contato",
+      "language": "Usa outro idioma",
       "claim": "Diz algo que o código não disse",
       "format": "Usa símbolos ou letras disfarçadas",
       "length": "Está fora do tamanho permitido"

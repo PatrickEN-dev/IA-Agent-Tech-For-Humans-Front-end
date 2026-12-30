@@ -97,6 +97,13 @@ function Lab({ scenarios }: { scenarios: Scenario[] }) {
   const fieldId = useId();
   const checking = check.status === "checking";
 
+  const failureMessage = (failure: Failure) => {
+    // A frase do chat fala em mensagens, e aqui são tentativas.
+    if (failure.reason !== "rate_limited") return failureText(failure);
+    const seconds = failure.retryAfterSeconds;
+    return seconds ? t("too_many_for", { seconds }) : t("too_many");
+  };
+
   // No celular o veredito nasce abaixo da dobra, e o botão parecia não ter feito nada.
   useEffect(() => {
     if (check.status === "done") resultRef.current?.scrollIntoView?.({ block: "nearest" });
@@ -195,8 +202,9 @@ function Lab({ scenarios }: { scenarios: Scenario[] }) {
           )}
         >
           {check.status === "checking" && t("checking")}
-          {check.status === "failed" && failureText(check.failure)}
-          {check.status === "done" && t(`verdict.${check.answer.verdict.status}`)}
+          {check.status === "failed" && failureMessage(check.failure)}
+          {check.status === "done" &&
+            t(check.answer.verdict.status === "rejected" ? "verdict.rejected" : "verdict.passed")}
         </p>
         {check.status === "done" && (
           <div className="mt-4">
@@ -223,7 +231,7 @@ export function GuardLab() {
 
   return (
     <section
-      id="guard-lab"
+      id="lab"
       aria-labelledby={titleId}
       className="scroll-mt-4 overflow-hidden rounded border border-line-strong text-sm"
     >

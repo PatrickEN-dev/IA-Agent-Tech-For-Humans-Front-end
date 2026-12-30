@@ -45,7 +45,9 @@ describe.each(LOCALES)("laboratório do guarda (%s)", (locale) => {
     });
     expect(container.querySelector("mark")).toHaveTextContent(word);
     expect(screen.getByText(new RegExp(copy.rule.credential))).toBeInTheDocument();
-    expect(screen.getByText(/regra_nova/)).toHaveTextContent("U+202E");
+    // O que ninguém escreveu fica sem aspas, e uma regra nova aparece pelo código.
+    expect(screen.getByText(/regra_nova/)).toHaveTextContent(/^regra_nova: U\+202E$/);
+    expect(screen.getByText(/“/)).toHaveTextContent(`: “${word}”`);
     expect(screen.getByText(copy.delivered_code)).toBeInTheDocument();
   });
 
@@ -84,6 +86,14 @@ describe.each(LOCALES)("laboratório do guarda (%s)", (locale) => {
 
     expect(await screen.findByText(/12 (segundos|seconds)/)).toBeInTheDocument();
     expect(field.value).toContain(copy.attack.link.text);
+  });
+
+  it("sem o tempo de espera, o limite de uso continua falando em tentativas", async () => {
+    vi.spyOn(demoApi, "checkRewrite").mockRejectedValue(new HttpError("http", 429));
+    const { submit } = await start();
+    attack("link");
+    fireEvent.click(submit);
+    expect(await screen.findByText(copy.too_many)).toBeInTheDocument();
   });
 
   it("sem texto não há o que conferir", async () => {

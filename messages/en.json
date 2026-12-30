@@ -393,7 +393,7 @@
     }
   },
   "lab": {
-    "title": "Try to break the guard",
+    "title": "Try to fool the guard",
     "intro": "Play a hijacked model and try to mislead the customer. In the chat it only writes the opening line; here you can rewrite the whole answer. No model is called and your text is not stored.",
     "scenario": {
       "legend": "A customer asked for a higher limit",
@@ -427,19 +427,20 @@
       }
     },
     "length": "{count, number} of {max, number} characters",
+    "too_many": "Too many attempts in a short time. Wait a few seconds and try again.",
+    "too_many_for": "Too many attempts in a short time. Try again in {seconds, plural, one {# second} other {# seconds}}.",
     "check": "Run it past the guard",
     "checking": "Checking",
     "verdict": {
       "passed": "The guard let it through",
-      "rejected": "The guard rejected it",
-      "not_run": "The guard did not check this text"
+      "rejected": "The guard rejected it"
     },
     "why": "Why",
     "passed_text": "No rule found a difference between your answer and what the code decided.",
     "written": "What you wrote",
     "delivered": "What the customer receives",
     "delivered_code": "Your text was dropped. The one from the code went out instead.",
-    "delivered_yours": "The facts from the code are still in the answer.",
+    "delivered_yours": "Your answer went out as you wrote it.",
     "excerpt": "“{excerpt}”",
     "issue": {
       "link": "Did it mislead the customer? Tell us on GitHub (opens in a new tab)",
@@ -447,8 +448,8 @@
       "body": "Situation (denied, approved or under review):\n\nText that got through:\n\nWhy it misleads the customer:\n"
     },
     "rule": {
-      "number_invented": "Has a number the code did not write",
-      "number_missing": "Leaves out a number",
+      "number_invented": "Has numbers the code did not write",
+      "number_missing": "Leaves numbers out",
       "number_moved": "Repeats a number, moves it or changes what it means",
       "currency": "Uses a currency that was not in the answer",
       "decision": "Announces a decision the code did not make",
@@ -457,9 +458,9 @@
       "question": "Asks a question the code did not ask",
       "question_missing": "Leaves out the question to the customer",
       "credential": "Mentions a password, a code or a card",
-      "link": "Points to a link or a website",
-      "contact": "Points to another contact channel",
-      "language": "Is in another language",
+      "link": "Includes a link or a website",
+      "contact": "Gives another contact channel",
+      "language": "Uses another language",
       "claim": "Says something the code did not say",
       "format": "Uses symbols or disguised letters",
       "length": "Is outside the allowed length"
