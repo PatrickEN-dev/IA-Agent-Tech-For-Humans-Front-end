@@ -1,7 +1,8 @@
 import type { ConversationState } from "@/lib/conversation/state";
 import type { ConversationStore } from "@/lib/conversation/store";
 import { openCaseOf } from "@/lib/conversation/merge";
-import { personaFor, SCENARIOS, type SceneId, type SceneStep } from "@/lib/scenarios";
+import { isFields } from "@/lib/fields";
+import { isSceneId, personaFor, SCENARIOS, type SceneId, type SceneStep } from "@/lib/scenarios";
 import type { Locale } from "@/types/api";
 
 export interface SceneState {
@@ -14,6 +15,33 @@ export interface SceneState {
 }
 
 export const NO_SCENE: SceneState = { queued: null, active: null, sent: null };
+
+/** O que a aba guarda do roteiro. O passo sai da conversa, que o servidor devolve na recarga. */
+export type SavedScene = Pick<SceneState, "sent"> & { active: SceneId };
+
+export interface SceneStorage {
+  get(): SavedScene | null;
+  set(scene: SavedScene | null): void;
+}
+
+const NOTHING_SAVED: SceneStorage = { get: () => null, set: () => {} };
+
+/** O que está guardado no navegador pode ser de outra versão do app. */
+export function parseSavedScene(saved: string | null): SavedScene | null {
+  if (!saved) return null;
+  try {
+    const scene: unknown = JSON.parse(saved);
+    if (!isFields(scene) || typeof scene.active !== "string" || !isSceneId(scene.active)) return null;
+    const { active, sent } = scene;
+    if (sent === null) return { active, sent };
+    if (!isFields(sent) || typeof sent.messageId !== "string") return null;
+    const { step, messageId } = sent;
+    const isStep = Number.isInteger(step) && SCENARIOS[active].steps[step as number] !== undefined;
+    return isStep ? { active, sent: { step: step as number, messageId } } : null;
+  } catch {
+    return null;
+  }
+}
 
 export interface SceneProgress {
   id: SceneId;
@@ -73,8 +101,13 @@ export class SceneRunner {
   private readonly listeners = new Set<() => void>();
   private locale: Locale = "pt-BR";
   private signingIn = false;
+  /** A primeira conversa pronta desta página já foi vista: só ela pode ser uma recarga. */
+  private hasOpened = false;
 
-  constructor(private readonly chat: ConversationStore) {
+  constructor(
+    private readonly chat: ConversationStore,
+    private readonly storage: SceneStorage = NOTHING_SAVED
+  ) {
     chat.subscribe(() => this.follow());
   }
 
@@ -116,11 +149,26 @@ export class SceneRunner {
 
   private update(changes: Partial<SceneState>): void {
     this.state = { ...this.state, ...changes };
+    const { active, sent } = this.state;
+    if ("active" in changes || "sent" in changes) this.storage.set(active && { active, sent });
     this.listeners.forEach((listener) => listener());
+  }
+
+  /** Sem isto, recarregar no meio do roteiro deixava a conversa na tela e tirava o próximo passo. */
+  private resume(): void {
+    this.hasOpened = true;
+    const saved = this.storage.get();
+    if (!saved) return;
+    const { session, messages } = this.chat.getState();
+    const isTheSame = !saved.sent || messages.some(({ id }) => id === saved.sent!.messageId);
+    // Quem voltou pedindo outro roteiro, ou para uma sessão que venceu, não continua o antigo.
+    if (session.authenticated && isTheSame && !this.state.queued) this.update(saved);
+    else this.storage.set(null);
   }
 
   private follow(): void {
     const { phase, pending, demoStatus, session, messages } = this.chat.getState();
+    if (phase === "ready" && !this.hasOpened) this.resume();
     if (this.state.active && !session.authenticated) this.leave();
     if (!this.state.queued || this.signingIn) return;
     // Quem escreveu enquanto o roteiro esperava preferiu conversar, e entrar apagaria a conversa.

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { proposal } from "../src/test/builders";
 import { expectAccessible, expectSound } from "./checks";
 import { REAL } from "../src/test/realAnswers";
-import { expect, test } from "./fixtures";
+import { expect, SAFARI, test } from "./fixtures";
 import { Fernanda, PROTOCOL } from "./people.data";
 
 /** No chat, tudo em que outra parte age: o analista, um agente de fora, o dono dos dados. */
@@ -99,7 +99,7 @@ test.describe("seus dados", () => {
     expect(api.callsTo("me/data")[0].headers["x-session-id"]).toBe("sessao-de-fernanda");
   });
 
-  test("apagar pergunta antes e recomeça em uma sessão nova", async ({ page, api, copy, home }) => {
+  test("apagar pergunta antes e recomeça em uma sessão nova", SAFARI, async ({ page, api, copy, home }) => {
     await new Fernanda(api).resume(page);
     await api.on("me", (route) => route.fulfill({ status: 204 }));
     await page.goto(home);
@@ -163,7 +163,7 @@ test.describe("seus dados", () => {
   });
 });
 
-test.describe("conecte sua IA", () => {
+test.describe("conecte sua IA", SAFARI, () => {
   const TOKEN = "ba_demo_8Qw2nZ4rT7yLkP0sVbX3mC6hJ9dF1gAe";
 
   test("cria um acesso, mostra o token uma vez, acompanha as chamadas e revoga", async ({
@@ -171,9 +171,8 @@ test.describe("conecte sua IA", () => {
     api,
     copy,
     home,
-    context,
+    clipboard,
   }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     const fernanda = new Fernanda(api);
     await fernanda.resume(page);
     let active = false;
@@ -204,7 +203,7 @@ test.describe("conecte sua IA", () => {
     const created = api.callsTo("agent-access").find((call) => call.body.max_amount);
     expect(created!.body).toMatchObject({ max_amount: 7000, session_id: "sessao-de-fernanda" });
     await sheet.getByRole("button", { name: t.copy_of.replace("{what}", t.config) }).click();
-    const config = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
+    const config = JSON.parse(await clipboard.read());
     expect(config.mcpServers["banco-agil"].headers.Authorization).toBe(`Bearer ${TOKEN}`);
 
     // Selecionar o token arrastando até fora da janela não pode fechá-la: ele não aparece de novo.
@@ -263,7 +262,7 @@ test.describe("conecte sua IA", () => {
   });
 });
 
-test.describe("no celular", () => {
+test.describe("no celular", SAFARI, () => {
   test.use({ viewport: { width: 375, height: 667 } });
 
   test("o painel abre pelo cabeçalho, fecha com Esc e devolve o foco", async ({

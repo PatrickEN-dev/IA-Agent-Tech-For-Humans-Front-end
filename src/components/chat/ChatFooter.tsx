@@ -85,7 +85,8 @@ export function ChatFooter({
       role="group"
       aria-label={t(session.state === "goodbye" ? "end.title" : "composer.region")}
       // relative: um texto só para leitor de tela, que é absoluto, esticaria a página por fora daqui.
-      className="relative max-h-[60%] shrink-0 overflow-y-auto border-t border-line bg-surface focus:outline-none"
+      // Celular deitado: com a letra em 200%, 60% deixavam 112 px de conversa. O resto do rodapé rola.
+      className="relative max-h-[60%] shrink-0 short:max-h-[50%] overflow-y-auto border-t border-line bg-surface focus:outline-none"
     >
       {session.state === "goodbye" ? (
         <EndOfService

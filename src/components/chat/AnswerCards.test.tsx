@@ -53,7 +53,7 @@ describe.each(LOCALES)("aviso abaixo da resposta (%s)", (locale) => {
 });
 
 describe.each(LOCALES)("quando outra pessoa entra na conversa (%s)", (locale) => {
-  const { handoff, urgent } = MESSAGES[locale].review;
+  const { handoff } = MESSAGES[locale].review;
   const plain = { ...message, insight: null };
 
   it("o pedido em aberto leva à mesa do analista, e os outros não", () => {
@@ -67,11 +67,9 @@ describe.each(LOCALES)("quando outra pessoa entra na conversa (%s)", (locale) =>
     expect(screen.queryByRole("link")).toBeNull();
   });
 
-  it("um caso de segurança diz que este banco não existe, e não vira uma dica", () => {
+  it("um caso de segurança não ganha uma dica nem um segundo aviso: o texto já diz o que fazer", () => {
     const insight = { code: "urgent_security", message: "Anotado.", action: "solicitar_aumento" };
-    renderIn(locale, card({ message: { ...message, insight } }));
-    expect(screen.getByText(urgent.title)).toBeInTheDocument();
-    expect(screen.queryByText("Anotado.")).toBeNull();
-    expect(screen.queryByRole("button")).toBeNull();
+    const { container } = renderIn(locale, card({ message: { ...message, insight } }));
+    expect(container).toBeEmptyDOMElement();
   });
 });

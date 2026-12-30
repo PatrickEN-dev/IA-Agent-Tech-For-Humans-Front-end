@@ -71,6 +71,9 @@ const config: Config = {
       // Celular deitado, ou em pé com o teclado aberto: sobra largura e falta altura. Em `em`, que em
       // uma media query é a letra escolhida no navegador: quem usa letra grande também fica sem altura.
       addVariant("short", "@media (max-height: 31.25em)");
+      // A mesma falta de altura com a letra do navegador muito aumentada. É uma medida do contêiner, e em
+      // `em`, para valer também quando quem aumenta a letra é a página ou uma extensão, e não o navegador.
+      addVariant("cramped", "@media (max-height: 31.25em) { @container (max-width: 34em) }");
       addVariant("touch", "@media (pointer: coarse)");
     }),
   ],

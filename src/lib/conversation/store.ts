@@ -9,6 +9,7 @@ import type {
   SessionSnapshot,
 } from "@/types/api";
 import type { UserMessage } from "@/types/chat";
+import { NO_CLICKS, withClicks, type Click, type ClickStorage } from "./clicks";
 import { describeFailure, isUnreachable, type Failure } from "./failure";
 import { insist } from "./insist";
 import { mergeSnapshot } from "./merge";
@@ -60,7 +61,8 @@ export class ConversationStore {
 
   constructor(
     private readonly api: ChatApi,
-    private readonly storage: SessionIdStorage
+    private readonly storage: SessionIdStorage,
+    private readonly clicks: ClickStorage = NO_CLICKS
   ) {}
 
   readonly getState = (): ConversationState => this.state;
@@ -108,6 +110,7 @@ export class ConversationStore {
     this.abort = new AbortController();
     this.opening = false;
     this.storage.set(null);
+    this.clicks.set([]);
 
     if (farewell && sessionId && state !== "goodbye") {
       this.api
@@ -268,6 +271,7 @@ export class ConversationStore {
     // Quem ainda não tinha começado continua dono do que está escrevendo no campo.
     if (!isAtTheDoor(this.state)) this.discardDraft();
     this.update({ messages: [], session: NO_SESSION });
+    this.clicks.set([]);
     this.applyTurn(result.value);
     this.update({ phase: "ready" });
     return true;
@@ -306,7 +310,19 @@ export class ConversationStore {
 
   private applySnapshot(snapshot: SessionSnapshot): void {
     this.storage.set(snapshot.session_id);
-    this.update({ session: sessionFrom(snapshot), messages: messagesFrom(snapshot) });
+    const messages = withClicks(messagesFrom(snapshot), this.clicks.get());
+    this.update({ session: sessionFrom(snapshot), messages });
+  }
+
+  /** O servidor não guarda um clique como fala do cliente, e a recarga o perderia (ver clicks.ts). */
+  private rememberClick(message: UserMessage, answerId: string | null): void {
+    const { id, content, action, locale } = message;
+    const proposal = this.state.session.proposed_action;
+    if (!action || !answerId || proposal?.id !== action.id) return;
+    const { decision } = action;
+    const at = (message.timestamp ?? new Date()).toISOString();
+    const click: Click = { answerId, id, content, decision, proposal, locale, at };
+    this.clicks.set([...this.clicks.get().filter((other) => other.answerId !== answerId), click]);
   }
 
   private async deliver(
@@ -348,6 +364,7 @@ export class ConversationStore {
 
     if (result.ok) {
       this.patchMessage(id, { status: "sent" });
+      this.rememberClick(message, result.value.message_id);
       this.applyTurn(result.value);
       return;
     }

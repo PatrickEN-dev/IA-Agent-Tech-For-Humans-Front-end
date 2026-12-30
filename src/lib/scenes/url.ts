@@ -8,6 +8,11 @@ export function sceneFromUrl(): SceneId | null {
   return isSceneId(id) ? id : null;
 }
 
+/** O endereço que abre um roteiro, sem o idioma, que é o Link que põe. */
+export function scenePath(id: SceneId): string {
+  return `/?${PARAM}=${id}`;
+}
+
 /** Tira o roteiro do endereço, sem recarregar nem criar um passo no histórico. */
 export function clearSceneFromUrl(): void {
   const url = new URL(window.location.href);

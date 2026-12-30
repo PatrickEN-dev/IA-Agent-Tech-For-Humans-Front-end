@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { decision, proposal } from "../src/test/builders";
 import type { ChatResponse, Simulation } from "../src/types/api";
 import { expectAccessible, expectNoSidewaysScroll } from "./checks";
-import { expect, gate, test, type MockApi } from "./fixtures";
+import { expect, gate, onSafari, SAFARI, test, type MockApi } from "./fixtures";
 
 /** Proposta, decisão e simulador. Os números são os que a política devolve para estes clientes. */
 
@@ -35,7 +35,7 @@ async function resume(
   await expect(page.getByRole("log")).toContainText("Resposta");
 }
 
-test.describe("proposta em aberto, no celular", () => {
+test.describe("proposta em aberto, no celular", SAFARI, () => {
   test.use({ viewport: { width: 375, height: 667 } });
 
   test("aparece, sobrevive à recarga e confirma pelo id, sem mensagem de chat", async ({
@@ -189,7 +189,7 @@ test("depois da despedida o comprovante fica, sem botões que só dariam erro", 
 
 for (const [width, height] of [[320, 568], [375, 812], [768, 1024], [1280, 800]]) {
   for (const colorScheme of ["light", "dark"] as const) {
-    test.describe(`cards em ${width} px, ${colorScheme}`, () => {
+    test.describe(`cards em ${width} px, ${colorScheme}`, onSafari(width, colorScheme), () => {
       test.use({ viewport: { width, height }, colorScheme });
 
       test("proposta, comprovante e simulador cabem e passam no axe", async ({
@@ -208,6 +208,8 @@ for (const [width, height] of [[320, 568], [375, 812], [768, 1024], [1280, 800]]
         await expectAccessible(page);
 
         await page.getByRole("button", { name: copy.credit.simulator.open }).click();
+        // A primeira conta chega e a folha cresce. Um clique no meio disso cai onde a caixa estava.
+        await expect(page.getByText(copy.credit.simulator.outcome.denied)).toBeInViewport();
         await page.getByRole("checkbox", { name: copy.credit.simulator.with_interview }).check();
         await expect(page.getByText(copy.credit.simulator.outcome.denied)).toBeInViewport();
         // O maior valor aceito cabe inteiro no campo.
@@ -244,7 +246,7 @@ test("pedir revisão humana troca o resultado no próprio comprovante", async ({
   expect(call.headers["x-session-id"]).toBe("sessao-de-maria");
 });
 
-test.describe("simulador", () => {
+test.describe("simulador", SAFARI, () => {
   test("pelo teclado: muda o valor, mostra o último resultado e devolve o foco", async ({
     page,
     api,

@@ -1,4 +1,9 @@
-import type { ChatResponse, ConversationStatus, SessionSnapshot } from "@/types/api";
+import type {
+  ChatResponse,
+  ConversationStatus,
+  SessionSnapshot,
+  SnapshotMessage,
+} from "@/types/api";
 import type { AssistantMessage, ChatMessage } from "@/types/chat";
 import type { SessionView } from "./state";
 
@@ -30,15 +35,26 @@ function parseTimestamp(value: string | undefined): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-export function messagesFrom(snapshot: SessionSnapshot): ChatMessage[] {
-  const lastAnswer = snapshot.messages.findLastIndex((message) => message.role === "assistant");
+/**
+ * As mensagens do atendimento atual. Entrar como um cliente de demonstração limpa a tela (ver
+ * ConversationStore.enter), mas o servidor guarda também o que veio antes: sem este corte, a recarga
+ * trazia de volta a saudação e a pergunta do CPF, para quem já tinha entrado.
+ */
+function sinceEntering({ messages }: SessionSnapshot): SnapshotMessage[] {
+  const entered = messages.findLastIndex((message) => message.trace?.decided_by === "persona");
+  return messages.slice(Math.max(0, entered));
+}
 
-  return snapshot.messages.map((message, index) => {
+export function messagesFrom(snapshot: SessionSnapshot): ChatMessage[] {
+  const messages = sinceEntering(snapshot);
+  const lastAnswer = messages.findLastIndex((message) => message.role === "assistant");
+
+  return messages.map((message, index) => {
     const base = {
       id: message.id ?? newId(),
       content: message.content,
       timestamp: parseTimestamp(message.created_at),
-      locale: message.locale ?? snapshot.locale,
+      locale: message.locale ?? message.trace?.locale ?? snapshot.locale,
     };
     if (message.role === "user") {
       return { ...base, role: "user", status: "sent", failure: null, action: null };
@@ -49,7 +65,7 @@ export function messagesFrom(snapshot: SessionSnapshot): ChatMessage[] {
       // A proposta em aberto pertence à última resposta: é lá que o cliente a viu.
       proposedAction: index === lastAnswer ? snapshot.proposed_action : null,
       decision: message.decision ?? null,
-      insight: null,
+      insight: message.insight ?? null,
       trace: message.trace ?? null,
     };
   });

@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "@/lib/http";
-import { chatResponse, proposal, snapshot } from "@/test/builders";
+import { chatResponse, proposal, snapshot, turnTrace } from "@/test/builders";
 import { deferred, openStore } from "@/test/chat";
+import type { ChatMessage } from "@/types/chat";
+import { ConversationStore } from "./store";
 
 /** Abrir, retomar e encerrar a conversa. O que acontece dentro dela está em store.turns.test.ts. */
 
@@ -70,6 +72,69 @@ describe("abrir a conversa", () => {
       false,
       "acao-1",
     ]);
+  });
+
+  it("a recarga traz de volta o clique em Confirmar, e não o que veio antes de entrar", async () => {
+    const { api, store, storage, clicks } = openStore();
+    const signedIn = chatResponse({ session_id: "S1", authenticated: true, message: "Você entrou" });
+    api.demoLogin.mockResolvedValue({ ...signedIn, trace: turnTrace({ decided_by: "persona" }) });
+    api.sendMessage.mockResolvedValue(
+      chatResponse({ session_id: "S1", message: "Confirma?", proposed_action: PROPOSAL })
+    );
+    api.resolveAction.mockResolvedValue(chatResponse({ session_id: "S1", message: "Feito" }));
+    await store.start("pt-BR");
+    await store.loginAsPersona("maria", "pt-BR");
+    await store.send("quero 900", "pt-BR");
+    await store.resolveAction("confirm", "Confirmar", "pt-BR");
+    const before = store.getState().messages;
+    expect(before.map((message) => message.content)).toEqual([
+      "Você entrou",
+      "quero 900",
+      "Confirma?",
+      "Confirmar",
+      "Feito",
+    ]);
+
+    // O que o servidor guarda: a saudação de antes de entrar, e nenhuma fala no lugar do clique.
+    const [greeting, asked, proposed, , done] = before;
+    const kept = [greeting, asked, proposed, done].map((message) => ({
+      id: message.id,
+      role: message.role,
+      content: message.content,
+      created_at: message.timestamp!.toISOString(),
+      trace: message.role === "assistant" ? message.trace : null,
+    }));
+    const saved = snapshot({
+      session_id: "S1",
+      authenticated: true,
+      messages: [{ id: "m-welcome", role: "assistant", content: "Olá! Qual é o seu CPF?" }, ...kept],
+    });
+    api.resume.mockResolvedValue(saved);
+    const reloaded = new ConversationStore(api, storage, clicks);
+    await reloaded.start("pt-BR");
+    const after = reloaded.getState().messages;
+    const seen = (messages: ChatMessage[]) =>
+      messages.map(({ id, role, content, timestamp }) => ({ id, role, content, timestamp }));
+    expect(seen(after)).toEqual(seen(before));
+    // O cartão da proposta volta junto: é ele que diz "Confirmado por você".
+    expect(after[2]).toMatchObject({ proposedAction: PROPOSAL });
+
+    // Um servidor que passe a guardar o clique já manda a fala dele, e ela não aparece duas vezes.
+    const own = { id: "do-servidor", role: "user" as const, content: "Confirmar" };
+    api.resume.mockResolvedValue({ ...saved, messages: saved.messages.toSpliced(-1, 0, own) });
+    const next = new ConversationStore(api, storage, clicks);
+    await next.start("pt-BR");
+    expect(next.getState().messages).toHaveLength(before.length);
+  });
+
+  it("encerrar esquece os cliques, que eram do cliente anterior", async () => {
+    const { api, store, clicks } = openStore();
+    api.init.mockResolvedValueOnce(chatResponse({ session_id: "S1", proposed_action: PROPOSAL }));
+    await store.start("en");
+    await store.resolveAction("reject", "Not now", "en");
+    expect(clicks.value).toHaveLength(1);
+    await store.restart("en");
+    expect(clicks.value).toEqual([]);
   });
 
   it("um 503 na recarga insiste na mesma sessão em vez de descartá-la", async () => {

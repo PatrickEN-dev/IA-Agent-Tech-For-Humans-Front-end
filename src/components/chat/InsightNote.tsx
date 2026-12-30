@@ -18,8 +18,7 @@ interface InsightNoteProps {
 /**
  * Uma observação sobre a situação do cliente, calculada pelo back-end a partir dos dados dele.
  *
- * A faixa à esquerda é a mesma do aviso urgente, em outra cor. Uma lâmpada diria "dica de IA", e
- * aqui não há IA: é uma conta.
+ * Uma faixa à esquerda, e não uma lâmpada: ela diria "dica de IA", e aqui não há IA. É uma conta.
  */
 export function InsightNote({ insight, locale, service, disabled, onChip }: InsightNoteProps) {
   const t = useTranslations("chips");

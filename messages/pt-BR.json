@@ -736,7 +736,20 @@
       "asks_unknown": "Pedido sem valor. Limite de hoje: {limit}.",
       "dossier": "Dossiê",
       "dossier_note": "Montado por código, só com o que o banco tem registrado. Nenhuma IA escreveu isto.",
-      "card_note": "O cliente vê este mesmo cartão, palavra por palavra."
+      "card_note": "O cartão que o cliente recebeu, com os mesmos números.",
+      "would_change": "O que mudaria isso, como o cliente lê",
+      "reason": {
+        "ALREADY_COVERED": "O valor pedido já cabe no limite de {limit}.",
+        "WITHIN_CEILING": "O valor cabe no teto de {ceiling} do score {score}.",
+        "ABOVE_CEILING": "O valor passa do teto de {ceiling} do score {score}.",
+        "WITHIN_REVIEW_BAND": "Com este score, pedidos até {review_limit} vão para uma pessoa analisar.",
+        "CUSTOMER_REQUESTED_REVIEW": "O cliente pediu que uma pessoa revisasse a decisão.",
+        "DECLARED_INCOME_IMPLAUSIBLE": "A renda declarada foge do comum. Um aumento que dependa dela passa por uma pessoa.",
+        "DECLARED_EXPENSES_IMPLAUSIBLE": "As despesas declaradas são muito baixas para a renda. Um aumento que dependa delas passa por uma pessoa.",
+        "DECLARED_INCOME_JUMP": "A renda declarada é mais de 50% maior que a da entrevista anterior. Um aumento que dependa dela passa por uma pessoa.",
+        "SUPERSEDED_BY_DECREASE": "O cliente reduziu o limite depois deste pedido, então ele foi encerrado.",
+        "WITHDRAWN_BY_CUSTOMER": "O cliente cancelou este pedido."
+      }
     },
     "decision": {
       "title": "Sua decisão",
@@ -772,10 +785,6 @@
       "title": "A mesa de crédito está fechada",
       "text": "Ela só existe no modo de demonstração, e este servidor não está nele."
     },
-    "urgent": {
-      "title": "Este banco é fictício.",
-      "text": "Se isso aconteceu de verdade, ligue agora para o seu banco, pelo número que está no aplicativo ou no site oficial dele."
-    },
     "handoff": {
       "text": "Quem decide agora é uma pessoa. Nesta demonstração, pode ser você.",
       "action": "Decidir como analista"
@@ -786,6 +795,15 @@
     "sandbox": "Sua cópia particular de {name}. É apagada quando você encerra, ou depois de um tempo sem uso.",
     "signup": "Sua conta de teste, que só você acessa.",
     "contents": "Ela guarda seu perfil, as respostas da entrevista, as decisões, os atendimentos e o histórico do score.",
+    "cases": "{count, plural, one {# atendimento:} other {# atendimentos, o mais recente:}} {kind} <number></number>, {status}.",
+    "case_kind": {
+      "security": "caso urgente",
+      "handoff": "pedido para falar com uma pessoa"
+    },
+    "case_status": {
+      "open": "aberto",
+      "closed": "encerrado"
+    },
     "reset": "Reiniciar minha demo",
     "download": "Baixar meus dados (JSON)",
     "file_name": "banco-agil-meus-dados.json",

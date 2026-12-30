@@ -112,6 +112,7 @@ function parseSnapshotMessage(value: unknown): SnapshotMessage | null {
   return {
     ...(value as unknown as SnapshotMessage),
     decision: parseDecision(value.decision),
+    insight: objectOrNull<Insight>(value.insight, "message"),
     trace: objectOrNull<TurnTrace>(value.trace, "request_id"),
   };
 }

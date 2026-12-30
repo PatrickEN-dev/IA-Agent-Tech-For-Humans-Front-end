@@ -4,6 +4,7 @@ import type {
   DemoPersona,
   ProposedAction,
   SessionSnapshot,
+  SupportCase,
   TurnTrace,
 } from "@/types/api";
 
@@ -159,6 +160,16 @@ export function turnTrace(overrides: Partial<TurnTrace> = {}): TurnTrace {
     ],
     llm: { calls: 0, model: null, input_tokens: 0, output_tokens: 0, cost_usd: 0 },
     policy_version: null,
+    ...overrides,
+  };
+}
+
+export function supportCase(overrides: Partial<SupportCase> = {}): SupportCase {
+  return {
+    protocol: "AT-2026-0001",
+    kind: "security",
+    opened_at: "2026-12-30T12:00:00Z",
+    closed_at: null,
     ...overrides,
   };
 }

@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { evalReport, metrics, rejection, scenarios } from "../src/test/demo";
 import type { TurnTrace } from "../src/types/api";
 import { expectSound } from "./checks";
-import { expect, test, type MockApi } from "./fixtures";
+import { expect, onSafari, test, type MockApi } from "./fixtures";
 
 /** Bastidores no chat, a página "Como funciona" e o laboratório do guarda. */
 
@@ -74,7 +74,7 @@ const SIZES = [
 
 for (const viewport of SIZES) {
   for (const colorScheme of ["light", "dark"] as const) {
-    test.describe(`${viewport.width} px, ${colorScheme}`, () => {
+    test.describe(`${viewport.width} px, ${colorScheme}`, onSafari(viewport.width, colorScheme), () => {
       test.use({ viewport, colorScheme });
 
       test("os bastidores abrem, cabem na tela e devolvem o foco", async ({

@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { decision } from "../src/test/builders";
 import type { Simulation } from "../src/types/api";
 import { expectNoPageScroll, expectNoSidewaysScroll } from "./checks";
-import { expect, gate, test, type MockApi } from "./fixtures";
+import { expect, gate, SAFARI, test, type MockApi } from "./fixtures";
 import { Fernanda } from "./people.data";
 
 /** O que só aparece em um celular de verdade: dedo, teclado na tela, aparelho deitado, letra grande. */
@@ -47,7 +47,7 @@ const topInLog = (page: Page, text: string) =>
       return Math.round(element.getBoundingClientRect().top - list.top);
     });
 
-test.describe("em pé, com o dedo", () => {
+test.describe("em pé, com o dedo", SAFARI, () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test("uma resposta longa começa à vista, com o nome de quem fala, e ninguém parece ter subido", async ({
@@ -210,7 +210,7 @@ test.describe("em pé, com o dedo", () => {
   });
 });
 
-test.describe("deitado", () => {
+test.describe("deitado", SAFARI, () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
 
   test("a primeira tela mostra um roteiro inteiro, e tudo se alcança rolando", async ({
@@ -219,7 +219,7 @@ test.describe("deitado", () => {
     home,
   }) => {
     await page.goto(home);
-    await expect(page.getByRole("button", { name: copy.entry.scene.denial.title })).toBeInViewport({
+    await expect(page.getByRole("link", { name: copy.entry.scene.denial.title })).toBeInViewport({
       ratio: 1,
     });
     const field = page.getByRole("textbox", { name: copy.composer.label });
@@ -247,7 +247,7 @@ test.describe("deitado", () => {
   });
 });
 
-test.describe("com a letra em 200%", () => {
+test.describe("com a letra em 200%", SAFARI, () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test("com o aparelho deitado, a barra de cada página também cabe", async ({ page, api, home }) => {
@@ -257,9 +257,31 @@ test.describe("com a letra em 200%", () => {
       await page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
       await expectNoSidewaysScroll(page);
     }
-    await resume(page, api, home, history(4));
+    // O pior caso é o da conversa: a barra tem mais botões, e o rodapé disputa a altura com ela.
+    const denied = { ...history(2)[1], decision: decision() };
+    await resume(page, api, home, [...history(4), denied]);
     await page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
     await expectNoSidewaysScroll(page);
+    // Eram 112 px, menos que três linhas de texto.
+    expect((await page.getByRole("log").boundingBox())!.height).toBeGreaterThan(150);
+    // O protocolo do painel ao lado se partia em qualquer letra. Agora só depois de um hífen, se preciso.
+    const lines = await page
+      .getByRole("complementary")
+      .getByText(denied.decision.protocol)
+      .evaluate((element) => {
+        const text = element.firstChild as Text;
+        const tops = [...text.data].map((_, index) => {
+          const range = document.createRange();
+          range.setStart(text, index);
+          range.setEnd(text, index + 1);
+          return range.getBoundingClientRect().top;
+        });
+        return [...text.data].reduce(
+          (all, letter, index) => all + (index > 0 && tops[index] > tops[index - 1] + 4 ? "\n" : "") + letter,
+          ""
+        );
+      });
+    for (const line of lines.split("\n").slice(0, -1)) expect(line).toMatch(/-$/);
   });
 
   test("a barra, a conversa e o simulador quebram linha, e nada sai da tela", async ({
@@ -303,7 +325,7 @@ test("com cores forçadas, o idioma em uso ainda se distingue do outro", async (
   expect(fill).not.toBe(canvas);
 });
 
-test("a lista de clientes é pedida junto com a sessão, sem esperar por ela", async ({
+test("a lista de clientes é pedida junto com a sessão, sem esperar por ela", SAFARI, async ({
   page,
   api,
   home,
@@ -320,7 +342,7 @@ test("a lista de clientes é pedida junto com a sessão, sem esperar por ela", a
   expect(api.callsTo("demo/personas")).toHaveLength(1);
 });
 
-test("o rodapé da conversa tem nome para quem navega por regiões", async ({ page, api, copy, home }) => {
+test("o rodapé da conversa tem nome para quem navega por regiões", SAFARI, async ({ page, api, copy, home }) => {
   await resume(page, api, home, history(2));
   const footer = page.getByRole("group", { name: copy.composer.region });
   await expect(footer.getByRole("textbox", { name: copy.composer.label })).toBeVisible();

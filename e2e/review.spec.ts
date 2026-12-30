@@ -1,14 +1,14 @@
 import { REVIEW_REQUEST } from "../src/lib/scenarios";
 import { REAL } from "../src/test/realAnswers";
 import { expectAccessible, expectNoSidewaysScroll, expectSound } from "./checks";
-import { expect, test } from "./fixtures";
+import { expect, SAFARI, test } from "./fixtures";
 import { Fernanda, FULL_NAME, PROTOCOL } from "./people.data";
 
 /** A mesa do analista: a mesma visita pede como cliente, decide como banco e volta. */
 
 const REASON = "Cliente antiga, com as contas em dia.";
 
-test("pedir, trocar de lado, aprovar e voltar, sem recarregar nada", async ({
+test("pedir, trocar de lado, aprovar e voltar, sem recarregar nada", SAFARI, async ({
   page,
   api,
   copy,

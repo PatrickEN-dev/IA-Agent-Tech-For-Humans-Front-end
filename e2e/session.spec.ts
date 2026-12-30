@@ -1,9 +1,10 @@
-import { proposal } from "../src/test/builders";
-import { expect, test } from "./fixtures";
+import { decision, proposal, turnTrace } from "../src/test/builders";
+import type { ChatResponse, SnapshotMessage } from "../src/types/api";
+import { expect, SAFARI, test } from "./fixtures";
 
 /** Recarregar a página ou trocar de idioma não pode custar a conversa. */
 
-test("recarregar mantém a conversa, a oferta e os horários", async ({ page, api, copy, home }) => {
+test("recarregar mantém a conversa, a oferta e os horários", SAFARI, async ({ page, api, copy, home }) => {
   await page.goto(home);
   await page.getByRole("button", { name: /Maria Helena Santos/ }).click();
   await page.getByRole("button", { name: copy.chips.consultar_limite.label }).first().click();
@@ -31,6 +32,59 @@ test("recarregar mantém a conversa, a oferta e os horários", async ({ page, ap
   expect(resume.headers["x-session-id"]).toBe("sessao-de-maria");
   expect(resume.headers["accept-language"]).toBe(api.locale);
   expect(api.callsTo("unified/init")).toHaveLength(1);
+});
+
+test("depois de confirmar, a conversa recarregada é a mesma que estava na tela", SAFARI, async ({
+  page,
+  api,
+  copy,
+  home,
+}) => {
+  /** Uma resposta como a API a manda na hora, e a cópia dela que a sessão guarda. */
+  const kept: SnapshotMessage[] = [{ id: "m0", role: "assistant", content: api.replies.welcome }];
+  const answer = (id: string, overrides: Partial<ChatResponse> = {}) => {
+    const sent = api.signedIn({ message_id: id, trace: turnTrace(), ...overrides });
+    const { message: content, decision: decided, insight, trace } = sent;
+    kept.push({ id, role: "assistant", content, decision: decided, insight, trace });
+    return sent;
+  };
+  const urgent = { code: "urgent_security", message: "!", action: null };
+  const tip = { code: "ROOM_TO_GROW", message: "Cabe mais no seu score.", action: null };
+  await api.reply("unified/demo-login", answer("m1", { trace: turnTrace({ decided_by: "persona" }) }));
+  await page.goto(home);
+  await page.getByRole("button", { name: /Maria Helena Santos/ }).click();
+  await expect(page.getByRole("banner")).toContainText("Maria");
+
+  const field = page.getByRole("textbox", { name: copy.composer.label });
+  const say = async (text: string, response: ChatResponse) => {
+    await api.reply("unified/chat", response);
+    kept.splice(-1, 0, { id: `u-${text}`, role: "user", content: text });
+    await field.fill(text);
+    await field.press("Enter");
+    await expect(page.locator(`[data-message-id="${response.message_id}"]`)).toBeVisible();
+  };
+  await say("900", answer("m2", { message: "?", proposed_action: proposal(), expects: "yes_no" }));
+  const approved = decision({ outcome: "approved", requested: 4500, limit_after: 4500 });
+  await api.reply("unified/actions/acao-1", answer("m3", { message: "Feito", decision: approved, insight: tip }));
+  await page.getByRole("button", { name: copy.credit.confirm.confirm }).click();
+  await expect(page.locator('[data-message-id="m3"]')).toBeVisible();
+  await say("roubaram", answer("m4", { message: "Ligue para o seu banco.", insight: urgent }));
+
+  const messages = page.getByRole("log").locator("[data-message-id]");
+  const texts = () => messages.evaluateAll((all) => all.map((each) => (each as HTMLElement).innerText));
+  const before = await texts();
+  expect(before).toHaveLength(7);
+  expect(before[2]).toContain(copy.credit.confirm.ending.confirmed);
+  expect(before[3]).toBe(copy.credit.confirm.confirm);
+  expect(before[4]).toContain(tip.message);
+
+  await api.reply("unified/session", api.snapshot(kept));
+  await page.reload();
+  await expect(page.locator('[data-message-id="m4"]')).toBeVisible();
+  expect(await texts()).toEqual(before);
+
+  const stored = await page.evaluate(() => Object.keys({ ...sessionStorage, ...localStorage }).sort());
+  expect(stored).toEqual(["chat_clicks", "chat_session_id"]);
 });
 
 test("uma falha passageira na recarga não descarta a sessão", async ({ page, api, home }) => {

@@ -1,9 +1,9 @@
 import type { Locator } from "@playwright/test";
-import { expect, gate, test } from "./fixtures";
+import { expect, gate, SAFARI, test } from "./fixtures";
 
 /** Quem usa teclado ou leitor de tela não pode perder o lugar a cada resposta. */
 
-test("com o teclado, escolher uma resposta sugerida leva ao campo, e não ao topo da página", async ({
+test("com o teclado, escolher uma resposta sugerida leva ao campo, e não ao topo da página", SAFARI, async ({
   page,
   copy,
   home,
@@ -22,7 +22,7 @@ test("com o teclado, escolher uma resposta sugerida leva ao campo, e não ao top
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
 });
 
-test("encerrar pelo teclado leva ao começo da tela inicial, e o campo esquece o que estava escrito", async ({
+test("encerrar pelo teclado leva ao começo da tela inicial, e o campo esquece o que estava escrito", SAFARI, async ({
   page,
   copy,
   home,
@@ -42,7 +42,7 @@ test("encerrar pelo teclado leva ao começo da tela inicial, e o campo esquece o
   await expect(field).toHaveValue("");
 });
 
-test("uma entrada recusada deixa o foco no cliente escolhido", async ({ page, api, home }) => {
+test("uma entrada recusada deixa o foco no cliente escolhido", SAFARI, async ({ page, api, home }) => {
   await api.refuse("unified/demo-login", "rate_limited");
   await page.goto(home);
   const maria = page.getByRole("button", { name: /Maria Helena Santos/ });
@@ -52,7 +52,7 @@ test("uma entrada recusada deixa o foco no cliente escolhido", async ({ page, ap
   await expect(maria).toBeFocused();
 });
 
-test("o segundo clique de um clique duplo não vale para o que apareceu no lugar", async ({
+test("o segundo clique de um clique duplo não vale para o que apareceu no lugar", SAFARI, async ({
   page,
   api,
   copy,
@@ -95,7 +95,7 @@ test("o segundo clique de um clique duplo não vale para o que apareceu no lugar
   expect(api.callsTo("unified/chat")).toHaveLength(2);
 });
 
-test("uma resposta não rouba o foco nem a rolagem de quem está lendo", async ({
+test("uma resposta não rouba o foco nem a rolagem de quem está lendo", SAFARI, async ({
   page,
   api,
   copy,
@@ -128,7 +128,7 @@ test("uma resposta não rouba o foco nem a rolagem de quem está lendo", async (
   expect(await log.evaluate((element) => element.scrollTop)).toBe(0);
 });
 
-test("ir para a última mensagem pelo teclado não perde o foco", async ({ page, api, copy, home }) => {
+test("ir para a última mensagem pelo teclado não perde o foco", SAFARI, async ({ page, api, copy, home }) => {
   const history = Array.from({ length: 30 }, (_, index) => ({
     role: index % 2 ? ("assistant" as const) : ("user" as const),
     content: `Mensagem ${index}`,
@@ -148,7 +148,7 @@ test("ir para a última mensagem pelo teclado não perde o foco", async ({ page,
   await expect(log).toBeFocused();
 });
 
-test("dá para escrever a próxima mensagem enquanto a resposta não chega", async ({
+test("dá para escrever a próxima mensagem enquanto a resposta não chega", SAFARI, async ({
   page,
   api,
   copy,
@@ -174,7 +174,7 @@ test("dá para escrever a próxima mensagem enquanto a resposta não chega", asy
   await expect(field).toHaveValue("segunda");
 });
 
-test("o leitor de tela ouve só a resposta nova", async ({ page, api, copy, home }) => {
+test("o leitor de tela ouve só a resposta nova", SAFARI, async ({ page, api, copy, home }) => {
   await page.goto(home);
   const announcer = page.getByTestId("announcer");
   // A tela inicial não tem conversa: a pergunta do CPF não está à vista, e também não é lida.
@@ -186,7 +186,7 @@ test("o leitor de tela ouve só a resposta nova", async ({ page, api, copy, home
   await expect(page.getByRole("log")).toHaveAttribute("aria-live", "off");
 });
 
-test("no fim do atendimento o foco vai para a saída", async ({ page, api, copy, home }) => {
+test("no fim do atendimento o foco vai para a saída", SAFARI, async ({ page, api, copy, home }) => {
   await api.reply("unified/chat", api.signedIn({ state: "goodbye", message: api.replies.goodbye }));
   await page.goto(home);
   const field = page.getByRole("textbox", { name: copy.composer.label });

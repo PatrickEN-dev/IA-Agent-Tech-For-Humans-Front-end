@@ -63,10 +63,22 @@ jobs:
       # parte para uma mudança de lá não esconder o resultado dos testes daqui.
       - run: npm run contract:check
 
-  e2e:
-    name: Testes de tela (Playwright)
+  # Inteira em uma máquina só, a suíte levava sete minutos. Em cinco ao mesmo tempo, quem espera por um
+  # pull request espera pela mais lenta. Cada uma instala só o navegador que usa.
+  screens:
+    name: Telas, ${{ matrix.name }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 12
+    strategy:
+      # Uma parte que falha não esconde o resultado das outras.
+      fail-fast: false
+      matrix:
+        include:
+          - { id: chromium-1, name: Chromium 1 de 4, browser: chromium, tests: --project=pt-BR --project=en --shard=1/4 }
+          - { id: chromium-2, name: Chromium 2 de 4, browser: chromium, tests: --project=pt-BR --project=en --shard=2/4 }
+          - { id: chromium-3, name: Chromium 3 de 4, browser: chromium, tests: --project=pt-BR --project=en --shard=3/4 }
+          - { id: chromium-4, name: Chromium 4 de 4, browser: chromium, tests: --project=pt-BR --project=en --shard=4/4 }
+          - { id: safari, name: motor do Safari, browser: webkit, tests: --project=safari }
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -88,24 +100,40 @@ jobs:
         id: browser
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.browser }}
 
-      - name: Instalar o Chromium
+      - name: Instalar o navegador
         if: steps.browser.outputs.cache-hit != 'true'
-        run: npx playwright install chromium
+        run: npx playwright install ${{ matrix.browser }}
 
-      - name: Dependências de sistema do Chromium
-        run: npx playwright install-deps chromium
+      - name: Dependências de sistema do navegador
+        run: npx playwright install-deps ${{ matrix.browser }}
 
       # O próprio Playwright faz o build e sobe o servidor (ver playwright.config.ts).
       - name: Testes de tela
-        run: npm run test:e2e
+        run: npm run test:e2e -- ${{ matrix.tests }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.id }}
           path: |
             playwright-report/
             test-results/
           retention-days: 7
+
+  # O nome que a proteção do branch exige. Ele não muda quando a suíte ganha ou perde uma parte. Sem o
+  # `always()`, uma parte que falhasse deixaria este job pulado, e um job pulado conta como aprovado.
+  e2e:
+    name: Testes de tela (Playwright)
+    needs: screens
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Todas as partes passaram
+        env:
+          RESULT: ${{ needs.screens.result }}
+        run: |
+          echo "Telas: $RESULT"
+          test "$RESULT" = success

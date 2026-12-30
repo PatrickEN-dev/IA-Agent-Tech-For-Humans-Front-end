@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HttpError } from "@/lib/http";
 import type { OrchestratorState } from "@/types/api";
 import { chatResponse, persona, snapshot } from "@/test/builders";
+import { messagesFrom } from "./turns";
 import { parseChatResponse, parsePersonas, parseSnapshot } from "./wire";
 
 /** O que o back-end anterior a este contrato devolve: nenhum dos campos novos. */
@@ -117,7 +118,18 @@ describe("resposta que não é do contrato", () => {
   it("na retomada, uma mensagem malformada é descartada sem perder as outras", () => {
     const good = { role: "assistant" as const, content: "Olá" };
     const body = { ...snapshot(), messages: [good, null, { role: "system", content: "x" }, 7] };
-    expect(parseSnapshot(body).messages).toEqual([{ ...good, decision: null, trace: null }]);
+    expect(parseSnapshot(body).messages).toEqual([{ ...good, decision: null, insight: null, trace: null }]);
+  });
+
+  it("o aviso de uma resposta volta na retomada quando a API o manda, e um sem frase não", () => {
+    const insight = { code: "room", message: "You have room", action: null };
+    const said = { role: "assistant" as const, content: "Olá", decision: null, trace: null };
+    const body = { ...snapshot(), messages: [{ ...said, insight }, { ...said, insight: { code: 1 } }] };
+    const messages = messagesFrom(parseSnapshot(body));
+    expect(messages.map((message) => message.role === "assistant" && message.insight)).toEqual([
+      insight,
+      null,
+    ]);
   });
 
   // Um 200 com o aviso sem frase derrubava a página inteira, e com ela a conversa.

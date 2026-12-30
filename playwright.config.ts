@@ -7,6 +7,9 @@ import { defineConfig, devices } from "@playwright/test";
  *
  * Cada teste roda nos dois idiomas. `locale` é o idioma do navegador, que o app usa na primeira
  * visita; os textos esperados saem dos próprios catálogos (ver e2e/fixtures.ts).
+ *
+ * No WebKit, que é o motor do Safari e de todo navegador do iPhone, rodam só os testes marcados com
+ * @safari, em um idioma: o que ele faz diferente é foco, janela, teclado e altura, e não tradução.
  */
 const chrome = devices["Desktop Chrome"];
 /** Outra porta permite rodar duas cópias do projeto na mesma máquina. */
@@ -30,6 +33,7 @@ export default defineConfig({
   projects: [
     { name: "pt-BR", use: { ...chrome, locale: "pt-BR" } },
     { name: "en", use: { ...chrome, locale: "en-US" } },
+    { name: "safari", grep: /@safari/, use: { ...devices["Desktop Safari"], locale: "pt-BR" } },
   ],
   webServer: [
     {

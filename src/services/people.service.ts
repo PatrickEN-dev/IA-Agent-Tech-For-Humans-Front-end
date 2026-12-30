@@ -9,6 +9,7 @@ import type {
   ReviewCase,
   ReviewCaseRequest,
   ReviewErrorCode,
+  SupportCase,
 } from "@/types/api";
 import { call, orNull, type CallContext } from "./api.service";
 
@@ -42,6 +43,15 @@ function isCall(value: unknown): value is AgentCall {
 
 function isDate(value: unknown): value is string {
   return typeof value === "string" && !Number.isNaN(Date.parse(value));
+}
+
+function isSupportCase(value: unknown): value is SupportCase {
+  return (
+    isFields(value) &&
+    textOrNull(value.protocol) !== null &&
+    (value.kind === "security" || value.kind === "handoff") &&
+    isDate(value.opened_at)
+  );
 }
 
 function parseAgentAccess(fields: unknown): AgentAccess {
@@ -100,13 +110,23 @@ export const accountApi = {
     return ifFound(call("/me/data", context, { sessionId }));
   },
 
+  /** Os atendimentos do cliente, do mais recente para o mais antigo. */
+  async listSupportCases(sessionId: string, context: CallContext): Promise<SupportCase[]> {
+    const data = await ifFound(call("/me/data", context, { sessionId }));
+    const cases = isFields(data) && Array.isArray(data.support_cases) ? data.support_cases : [];
+    return cases
+      .filter(isSupportCase)
+      .sort((a, b) => Date.parse(b.opened_at) - Date.parse(a.opened_at));
+  },
+
   async deleteData(sessionId: string, context: CallContext): Promise<void> {
     await call("/me", context, { method: "DELETE", sessionId });
   },
 
+  /** `null` quando não há o que oferecer: um 204 com o servidor MCP desligado, ou um 404. */
   async getAgentAccess(sessionId: string, context: CallContext): Promise<AgentAccess | null> {
     const body = await ifFound(call("/agent-access", context, { sessionId }));
-    return body === null ? null : parseAgentAccess(body);
+    return body == null ? null : parseAgentAccess(body);
   },
 
   async createAgentAccess(

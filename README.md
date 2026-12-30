@@ -116,15 +116,16 @@ npm run dev                  # http://localhost:3000
 ## How it is measured
 
 ```bash
-npm test                          # unit tests (Vitest)
-npx playwright install chromium   # first time only
-npm run test:e2e                  # browser tests (Playwright)
+npm test                                 # unit tests (Vitest)
+npx playwright install chromium webkit   # first time only
+npm run test:e2e                         # browser tests (Playwright)
 ```
 
 There are more than 700 unit tests and 400 browser tests, and each command prints today's count. Every
-browser test runs once in each language. The main screens are checked at 320, 375, 768 and 1280 px, in
-light and dark, for clipped content and with axe (WCAG 2.2 AA). CI runs all of it on every pull request,
-with a dependency audit, lint, types and the build.
+browser test runs in Chromium once in each language, and the ones about phones, dialogs, focus, the first
+screen and one whole scenario run again in WebKit, Safari's engine. The main screens are checked at
+320, 375, 768 and 1280 px, in light and dark, for clipped content and with axe (WCAG 2.2 AA). CI runs all of
+it on every pull request, split over five machines, with a dependency audit, lint, types and the build.
 
 **The seam with the back end.** [realAnswers.ts](src/test/realAnswers.ts) holds real answers of the API,
 recorded by a [script](scripts/record-answers.mjs). The type checker compares them with the types, and
@@ -137,8 +138,8 @@ The limits:
 
 - The browser tests use a simulated API, checked against the recorded answers. None of them talks to the
   real back end.
-- The automatic tests run only in Chromium. Safari's engine was tried by hand once and led to three fixes.
-  No real iPhone or Android, no real screen reader.
+- WebKit in a test is Safari's engine, not Safari on an iPhone. No real iPhone or Android, no real screen
+  reader.
 - axe finds part of the accessibility problems, not all of them.
 - [src/docs.test.ts](src/docs.test.ts) fails when a file, a test or a figure named on this page is gone.
   It cannot tell whether a sentence is still a good description.

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "@/lib/http";
 import { saveJson } from "@/lib/download";
 import { accountApi } from "@/services/people.service";
-import { snapshot } from "@/test/builders";
+import { snapshot, supportCase } from "@/test/builders";
 import { LOCALES, MESSAGES, renderIn } from "@/test/render";
 import type { AccountKind, Locale } from "@/types/api";
 import { YourData } from "./YourData";
@@ -13,6 +13,7 @@ vi.mock("@/lib/download");
 beforeEach(() => {
   vi.spyOn(accountApi, "exportData").mockResolvedValue({ profile: {} });
   vi.spyOn(accountApi, "deleteData").mockResolvedValue();
+  vi.spyOn(accountApi, "listSupportCases").mockResolvedValue([]);
 });
 afterEach(() => {
   cleanup();
@@ -47,6 +48,27 @@ describe.each(LOCALES)("seus dados (%s)", (locale) => {
     setup(locale, "signup");
     expect(screen.queryByText(/Maria/)).toBeNull();
     expect(screen.queryByRole("button", { name: copy.reset })).toBeNull();
+  });
+
+  it("mostra os atendimentos em uma linha, com o número do mais recente", async () => {
+    const lost = supportCase({ protocol: "AT-2026-0002", closed_at: "2026-12-30T13:00:00Z" });
+    vi.mocked(accountApi.listSupportCases).mockResolvedValueOnce([
+      lost,
+      supportCase({ protocol: "AT-2026-0001", kind: "handoff" }),
+    ]);
+    const { copy } = setup(locale);
+    const line = (await screen.findByText("AT-2026-0002")).closest("p")!;
+    expect(line).toHaveTextContent(/^2 /);
+    expect(line).toHaveTextContent(`${copy.case_kind.security} AT-2026-0002, ${copy.case_status.closed}.`);
+    expect(screen.queryByText("AT-2026-0001")).toBeNull();
+  });
+
+  it("sem atendimentos, ou sem conseguir perguntar, o painel não diz nada sobre eles", async () => {
+    vi.mocked(accountApi.listSupportCases).mockRejectedValueOnce(new HttpError("http", 503));
+    const { container, copy } = setup(locale);
+    await vi.waitFor(() => expect(accountApi.listSupportCases).toHaveBeenCalled());
+    expect(container).not.toHaveTextContent(copy.case_kind.security);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("entrega o arquivo com o que o servidor mandou", async () => {

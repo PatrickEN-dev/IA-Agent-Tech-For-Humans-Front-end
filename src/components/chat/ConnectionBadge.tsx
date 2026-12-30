@@ -18,7 +18,7 @@ const DOT_ON_NAVY = {
 
 interface ConnectionBadgeProps {
   connection: ConnectionStatus;
-  /** Em tela estreita mostra só o sinal; o texto continua disponível para leitor de tela. */
+  /** Em tela estreita, ou deitada com a letra grande, mostra só o sinal; o texto continua disponível para leitor de tela. */
   compact?: boolean;
   onNavy?: boolean;
   className?: string;
@@ -51,7 +51,7 @@ export function ConnectionBadge({
           aria-hidden="true"
         />
       )}
-      <span className={cn(compact && "max-sm:sr-only")}>{t(connection)}</span>
+      <span className={cn(compact && "max-sm:sr-only cramped:sr-only")}>{t(connection)}</span>
     </span>
   );
 }

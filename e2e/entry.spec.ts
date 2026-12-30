@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { SCENARIOS, SCENE_IDS, type SceneId } from "../src/lib/scenarios";
 import { decision, proposal, turnTrace } from "../src/test/builders";
 import { expectSound } from "./checks";
-import { expect, gate, test, type MockApi } from "./fixtures";
+import { expect, gate, onSafari, SAFARI, test, type MockApi } from "./fixtures";
 
 /** A primeira tela: escolher um roteiro, com o servidor acordado, dormindo ou fora do ar. */
 
@@ -22,7 +22,7 @@ async function asleep(api: MockApi) {
 const scenes = (page: Page, copy: { entry: { scenes: string } }) =>
   page.getByRole("list", { name: copy.entry.scenes });
 
-test("um roteiro escolhido com o servidor dormindo começa sozinho quando ele acorda", async ({
+test("um roteiro escolhido com o servidor dormindo começa sozinho quando ele acorda", SAFARI, async ({
   page,
   api,
   copy,
@@ -34,7 +34,7 @@ test("um roteiro escolhido com o servidor dormindo começa sozinho quando ele ac
   await page.clock.runFor(5_000);
 
   await scenes(page, copy)
-    .getByRole("button", { name: copy.entry.scene.denial.title })
+    .getByRole("link", { name: copy.entry.scene.denial.title })
     .click();
   await expect(scenes(page, copy)).toContainText(copy.entry.queued);
   await expect(page.getByText(copy.entry.wake.text)).toContainText(copy.entry.wake.queued);
@@ -108,7 +108,7 @@ test("sem a sessão aberta, a tela não mostra clientes que não daria para usar
   await expect(maria).toHaveCount(0);
 });
 
-test("o que se escreve antes de o app carregar fica no campo, e nunca vai para o endereço", async ({
+test("o que se escreve antes de o app carregar fica no campo, e nunca vai para o endereço", SAFARI, async ({
   page,
   api,
   copy,
@@ -121,13 +121,17 @@ test("o que se escreve antes de o app carregar fica no campo, e nunca vai para o
   });
   await page.goto(home, { waitUntil: "commit" });
   const field = page.getByRole("textbox", { name: copy.composer.label });
+  const send = page.getByRole("button", { name: copy.composer.send, exact: true });
   await field.fill("quero 10 mil");
+  // À vista, para ninguém achar que a tela quebrou, e desativado, para o clique não prometer nada.
+  await expect(send).toBeVisible();
+  await expect(send).toBeDisabled();
   await field.press("Enter");
   await page.waitForTimeout(300);
   expect(new URL(page.url()).search).toBe("");
 
   app.open();
-  await expect(page.getByRole("button", { name: copy.composer.send, exact: true })).toBeEnabled();
+  await expect(send).toBeEnabled();
   await expect(page.getByRole("button", { name: /Maria Helena Santos/ })).toBeEnabled();
   await expect(field).toHaveValue("quero 10 mil");
   await field.press("Enter");
@@ -135,7 +139,34 @@ test("o que se escreve antes de o app carregar fica no campo, e nunca vai para o
   expect(api.callsTo("unified/chat")[0].body).toMatchObject({ message: "quero 10 mil" });
 });
 
-test("recarregar uma conversa não mostra a tela inicial nem por um instante", async ({
+test("um roteiro clicado antes de o app carregar não se perde: o endereço dele o começa", SAFARI, async ({
+  page,
+  api,
+  copy,
+  home,
+}) => {
+  const app = gate();
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await app.opened;
+    await route.continue().catch(() => {});
+  });
+  await page.goto(home, { waitUntil: "commit" });
+  await page.getByRole("textbox", { name: copy.composer.label }).fill("quero 10 mil");
+  await scenes(page, copy)
+    .getByRole("link", { name: copy.entry.scene.denial.title })
+    .click({ noWaitAfter: true });
+  // O que está escrito no campo não viaja junto.
+  await page.waitForURL(`**${home}?scene=denial`, { waitUntil: "commit" });
+
+  app.open();
+  await expect(page.getByRole("region", { name: copy.entry.guide.region })).toBeVisible();
+  expect(api.callsTo("unified/demo-login").map((call) => call.body.persona_id)).toEqual([
+    "52998224725",
+  ]);
+  await expect.poll(() => new URL(page.url()).search).toBe("");
+});
+
+test("recarregar uma conversa não mostra a tela inicial nem por um instante", SAFARI, async ({
   page,
   api,
   copy,
@@ -187,7 +218,7 @@ test("trocar de idioma durante a espera não perde a escolha", async ({ page, ap
       : { link: /^EN/, path: "/en", locale: "en", first: "I want to raise my limit to 15 thousand" };
   await page.goto(home);
   await scenes(page, copy)
-    .getByRole("button", { name: copy.entry.scene.denial.title })
+    .getByRole("link", { name: copy.entry.scene.denial.title })
     .click();
   await page.getByRole("banner").getByRole("link", { name: other.link }).click();
   await expect(page).toHaveURL(new RegExp(`${other.path}$`));
@@ -223,6 +254,32 @@ test("trocar de idioma no meio do roteiro continua do mesmo passo", async ({
   expect(api.callsTo("unified/demo-login")).toHaveLength(1);
 });
 
+test("recarregar no meio do roteiro continua do mesmo passo", SAFARI, async ({
+  page,
+  api,
+  copy,
+  home,
+}) => {
+  await page.goto(`${home}?scene=denial`);
+  const next = page.getByRole("button", { name: /“/ });
+  await next.click();
+  await expect(page.getByText(copy.entry.guide.note.denial_why)).toBeVisible();
+
+  const [{ body }] = api.callsTo("unified/chat");
+  const history = [
+    { id: body.client_message_id as string, role: "user" as const, content: body.message as string },
+    { id: "m2", role: "assistant" as const, content: api.replies.signedIn },
+  ];
+  await api.reply("unified/session", api.snapshot(history));
+  await page.reload();
+  await expect(page.getByText(copy.entry.guide.note.denial_why)).toBeVisible();
+  await expect(next).toBeEnabled();
+  expect(api.callsTo("unified/demo-login")).toHaveLength(1);
+
+  await page.getByRole("button", { name: copy.entry.guide.leave }).click();
+  expect(await page.evaluate(() => sessionStorage.getItem("chat_scene"))).toBeNull();
+});
+
 test("se o servidor não acorda, a página continua útil e a escolha espera", async ({
   page,
   api,
@@ -236,7 +293,7 @@ test("se o servidor não acorda, a página continua útil e a escolha espera", a
   await page.clock.install();
   await page.goto(home);
   await scenes(page, copy)
-    .getByRole("button", { name: copy.entry.scene.denial.title })
+    .getByRole("link", { name: copy.entry.scene.denial.title })
     .click();
 
   const alert = page.getByRole("alert").filter({ hasText: copy.errors.init });
@@ -268,7 +325,7 @@ test("se a lista de clientes não carrega, dá para tentar de novo", async ({ pa
   await expect(page.getByRole("button", { name: /Maria Helena Santos/ })).toBeVisible();
 });
 
-test.describe("em um celular", () => {
+test.describe("em um celular", SAFARI, () => {
   test.use({ viewport: { width: 375, height: 667 } });
 
   test("os roteiros vêm antes do campo, que fica no fim da página", async ({ page, copy, home }) => {
@@ -276,7 +333,7 @@ test.describe("em um celular", () => {
     await expect(page.getByRole("button", { name: /Maria Helena Santos/ })).toBeEnabled();
     const rows = scenes(page, copy);
     for (const id of ["denial", "review"] as const) {
-      await expect(rows.getByRole("button", { name: copy.entry.scene[id].title })).toBeInViewport({
+      await expect(rows.getByRole("link", { name: copy.entry.scene[id].title })).toBeInViewport({
         ratio: 1,
       });
     }
@@ -347,7 +404,10 @@ test.describe("em um celular", () => {
       "https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end",
       `${home}/how-it-works`,
       `${home}/review`,
+      `${home}?scene=denial`,
+      `${home}?scene=review`,
       `${home}/how-it-works#lab`,
+      `${home}?scene=cost`,
     ]);
   });
 });
@@ -394,7 +454,7 @@ test("a raiz leva o roteiro junto ao escolher o idioma", async ({ page, copy, ho
   await expect(page).toHaveURL(new RegExp(`${home}$`));
 });
 
-test("com o teclado, os roteiros vêm antes do campo, e ninguém puxa o foco", async ({
+test("com o teclado, os roteiros vêm antes do campo, e ninguém puxa o foco", SAFARI, async ({
   page,
   copy,
   home,
@@ -403,13 +463,13 @@ test("com o teclado, os roteiros vêm antes do campo, e ninguém puxa o foco", a
   await expect(page.getByRole("button", { name: /Maria Helena Santos/ })).toBeEnabled();
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
 
-  const row = scenes(page, copy).getByRole("button").first();
+  const row = scenes(page, copy).getByRole("link").first();
   await row.focus();
   await page.keyboard.press("Enter");
   const next = page
     .getByRole("region", { name: copy.entry.guide.region })
     .getByRole("button", { name: /“/ });
-  // O botão escolhido some, e o foco segue para o primeiro passo.
+  // A linha escolhida some, e o foco segue para o primeiro passo.
   await expect(next).toBeFocused();
   await page.keyboard.press("Enter");
   // O mesmo botão vira o próximo passo: dá para seguir o roteiro só com Enter.
@@ -419,7 +479,7 @@ test("com o teclado, os roteiros vêm antes do campo, e ninguém puxa o foco", a
 
 for (const width of [320, 375, 768, 1280]) {
   for (const colorScheme of ["light", "dark"] as const) {
-    test.describe(`${width} px, ${colorScheme}`, () => {
+    test.describe(`${width} px, ${colorScheme}`, onSafari(width, colorScheme), () => {
       test.use({ viewport: { width, height: 800 }, colorScheme });
 
       test("a espera e o roteiro cabem na tela e passam no axe", async ({ page, api, copy, home }) => {
@@ -427,7 +487,7 @@ for (const width of [320, 375, 768, 1280]) {
         await page.clock.install();
         await page.goto(home);
         await scenes(page, copy)
-          .getByRole("button", { name: copy.entry.scene.denial.title })
+          .getByRole("link", { name: copy.entry.scene.denial.title })
           .click();
         await page.clock.runFor(6_000);
         await expect(page.getByText(copy.entry.wake.text)).toBeInViewport({ ratio: 1 });
