@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { HttpError } from "@/lib/http";
 import type { OrchestratorState } from "@/types/api";
-import { chatResponse, snapshot } from "@/test/builders";
-import { parseChatResponse, parseSnapshot } from "./wire";
+import { chatResponse, persona, snapshot } from "@/test/builders";
+import { parseChatResponse, parsePersonas, parseSnapshot } from "./wire";
 
 /** O que o back-end anterior a este contrato devolve: nenhum dos campos novos. */
 function oldResponse(state: OrchestratorState, extra: object = {}) {
@@ -133,5 +133,20 @@ describe("resposta que não é do contrato", () => {
   ])("%s incompleto (%j) é ignorado, e a resposta continua valendo", (field, value) => {
     const parsed = parseChatResponse({ ...chatResponse({ message: "Olá" }), [field]: value });
     expect(parsed).toMatchObject({ message: "Olá", [field]: null });
+  });
+});
+
+describe("clientes de demonstração", () => {
+  it.each([
+    ["sem nome", { nome: null }],
+    ["sem score", { score: null }],
+    ["sem limite", { limite_atual: undefined }],
+    ["com o teto em texto", { max_limit_for_score: "1000" }],
+  ])("um cliente %s sai da lista, em vez de mostrar um valor inventado", (_name, fields) => {
+    const body = {
+      demo_mode: true,
+      personas: [{ ...persona({ id: "torto" }), ...fields }, persona({ id: "bom" })],
+    };
+    expect(parsePersonas(body)?.personas.map(({ id }) => id)).toEqual(["bom"]);
   });
 });

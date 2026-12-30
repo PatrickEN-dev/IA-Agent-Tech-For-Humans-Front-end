@@ -135,6 +135,14 @@ export function parseSnapshot(body: unknown): SessionSnapshot {
   };
 }
 
+/** Sem o nome ou um dos números, o cartão dele mostraria "R$ 0,00", que é um valor inventado. */
+function parsePersona(value: unknown): DemoPersona | null {
+  const persona = objectOrNull<DemoPersona>(value, "id");
+  if (!persona || !textOrNull(persona.nome) || !textOrNull(persona.primeiro_nome)) return null;
+  const numbers = [persona.score, persona.limite_atual, persona.max_limit_for_score];
+  return numbers.every(Number.isFinite) ? persona : null;
+}
+
 /** Os clientes de demonstração, ou `null` se o back-end não está no modo demo. */
 export function parsePersonas(body: unknown): DemoPersonasResponse | null {
   if (!isFields(body) || body.demo_mode !== true || !Array.isArray(body.personas)) return null;
@@ -142,8 +150,6 @@ export function parsePersonas(body: unknown): DemoPersonasResponse | null {
     demo_mode: true,
     signup_enabled: body.signup_enabled === true,
     aviso: textOrNull(body.aviso) ?? "",
-    personas: body.personas
-      .map((persona) => objectOrNull<DemoPersona>(persona, "id"))
-      .filter((persona) => persona !== null),
+    personas: body.personas.map(parsePersona).filter((persona) => persona !== null),
   };
 }
