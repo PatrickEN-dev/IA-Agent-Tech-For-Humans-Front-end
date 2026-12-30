@@ -73,14 +73,14 @@ export function ChatFooter({
     <div
       ref={regionRef}
       tabIndex={-1}
-      className="max-h-[60%] shrink-0 overflow-y-auto border-t border-line bg-surface focus:outline-none"
+      // relative: um texto só para leitor de tela, que é absoluto, esticaria a página por fora daqui.
+      className="relative max-h-[60%] shrink-0 overflow-y-auto border-t border-line bg-surface focus:outline-none"
     >
       {session.state === "goodbye" ? (
         <EndOfService
-          demo={demo}
+          signupEnabled={demo.signupEnabled}
           pending={pending}
           onRestart={onRestart}
-          onSelectPersona={onSelectPersona}
           onCreateAccount={onCreateAccount}
         />
       ) : (
@@ -99,6 +99,7 @@ export function ChatFooter({
             state={session.state}
             expects={session.expects}
             pending={pending}
+            quiet={atTheDoor}
             notice={session.authenticated ? null : demo.notice}
             savedDraft={savedDraft}
             onDraft={onDraft}

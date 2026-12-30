@@ -35,6 +35,7 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
     const { rows, onChoose } = picker(ASLEEP, "denial");
     expect(rows.getAllByRole("listitem")).toHaveLength(4);
     const chosen = rows.getByRole("button", { name: copy.scene.denial.title });
+    expect(rows.queryByText(copy.start)).toBeNull();
     expect(chosen).toHaveAccessibleDescription(`${copy.scene.denial.text} ${copy.queued}`);
     expect(screen.getByText(new RegExp(copy.wake.text))).toHaveTextContent(copy.wake.queued);
     // O foco continua no botão, e quem usa leitor de tela precisa ouvir que o clique valeu.
@@ -45,7 +46,10 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
   });
 
   it("um servidor que responde logo não mostra aviso nenhum", () => {
-    picker({ pending: true, waitingSince: Date.now() });
+    const { rows } = picker({ pending: true, waitingSince: Date.now() });
+    // O convite para começar está em uma linha só, e não muda o nome dela no leitor de tela.
+    expect(rows.getAllByText(copy.start)).toHaveLength(1);
+    expect(rows.getByRole("button", { name: copy.scene.denial.title })).toBeInTheDocument();
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
     expect(screen.queryByText(new RegExp(copy.wake.text))).toBeNull();
   });

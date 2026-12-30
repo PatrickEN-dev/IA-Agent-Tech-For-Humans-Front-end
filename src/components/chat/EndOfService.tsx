@@ -2,56 +2,52 @@
 
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
-import type { DemoOptions } from "@/lib/conversation/state";
-import { PersonaPicker } from "./PersonaPicker";
 
 interface EndOfServiceProps {
-  demo: DemoOptions;
+  signupEnabled: boolean;
   pending: boolean;
   onRestart: () => void;
-  onSelectPersona: (personaId: string) => void;
   onCreateAccount: () => void;
 }
 
 /**
- * Fim de atendimento.
+ * Fim de atendimento: o que dá para fazer agora.
  *
- * No modo de demonstração o encerramento também lista as personas: quem foi bloqueado por errar
- * o CPF três vezes precisa de uma saída visível, não de um beco.
+ * Quem foi bloqueado por errar o CPF três vezes precisa de uma saída visível, e não de um beco. O
+ * novo atendimento abre na tela inicial, com todos os roteiros e clientes, então eles não se
+ * repetem aqui, onde tomavam metade da conversa.
  */
 export function EndOfService({
-  demo,
+  signupEnabled,
   pending,
   onRestart,
-  onSelectPersona,
   onCreateAccount,
 }: EndOfServiceProps) {
   const t = useTranslations("end");
-  const hasDemo = demo.personas.length > 0 || demo.signupEnabled;
+  const tPersona = useTranslations("persona");
 
   return (
-    <div className="space-y-3 px-4 py-4 md:px-6">
-      <div className="flex flex-col gap-3 rounded border border-line bg-surface-muted p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-sm font-semibold text-ink">{t("title")}</h2>
-          <p className="mt-0.5 text-sm text-ink-muted">{t("thanks")}</p>
-        </div>
-        <Button onClick={onRestart} disabled={pending}>
+    <div className="flex flex-col gap-x-6 gap-y-3 px-4 py-4 md:px-6 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <h2 className="text-sm font-semibold text-ink">{t("title")}</h2>
+        <p className="mt-0.5 text-sm leading-relaxed text-ink-muted">{t("next")}</p>
+      </div>
+      {/* No tablet o painel lateral estreita a conversa, e os dois botões não cabem em uma linha. */}
+      <div className="flex shrink-0 flex-col gap-2 sm:flex-row md:max-lg:flex-col">
+        <Button onClick={onRestart} disabled={pending} className="max-md:h-11">
           {t("start_over")}
         </Button>
-      </div>
-
-      {hasDemo && (
-        <div className="rounded border border-line p-4">
-          <PersonaPicker
-            personas={demo.personas}
-            signupEnabled={demo.signupEnabled}
+        {signupEnabled && (
+          <Button
+            variant="secondary"
+            onClick={onCreateAccount}
             disabled={pending}
-            onSelect={onSelectPersona}
-            onCreateAccount={onCreateAccount}
-          />
-        </div>
-      )}
+            className="max-md:h-11"
+          >
+            {tPersona("create_account")}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

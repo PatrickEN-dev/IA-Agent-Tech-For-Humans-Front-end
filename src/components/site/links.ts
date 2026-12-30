@@ -24,6 +24,9 @@ export function bypassIssueUrl(title: string, body: string): string {
   return `${BACK_END}/issues/new?${new URLSearchParams({ title, body })}`;
 }
 
-/** Um link no meio de um texto. */
+/**
+ * Um link no meio de um texto. O sublinhado é mais claro que a palavra: cheio, uma frase com cinco
+ * links virava um bloco de riscos.
+ */
 export const TEXT_LINK =
-  "rounded-sm font-medium text-navy-ink underline underline-offset-4 hover:decoration-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink";
+  "rounded-sm font-medium text-navy-ink underline decoration-navy-ink/40 underline-offset-4 hover:decoration-navy-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink";
