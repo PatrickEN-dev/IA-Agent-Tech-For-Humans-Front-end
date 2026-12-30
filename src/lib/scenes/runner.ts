@@ -1,4 +1,5 @@
-import type { ConversationState, ConversationStore } from "@/lib/conversation/store";
+import type { ConversationState } from "@/lib/conversation/state";
+import type { ConversationStore } from "@/lib/conversation/store";
 import { openCaseOf } from "@/lib/conversation/merge";
 import { personaFor, SCENARIOS, type SceneId, type SceneStep } from "@/lib/scenarios";
 import type { Locale } from "@/types/api";

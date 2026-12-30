@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useFailureText } from "@/components/chat/useFailureText";
 import { Button } from "@/components/ui/Button";
 import { describeFailure } from "@/lib/conversation/failure";
-import type { SessionView } from "@/lib/conversation/store";
+import type { SessionView } from "@/lib/conversation/state";
 import { saveJson } from "@/lib/download";
 import { accountApi } from "@/services/people.service";
 import { PanelAction } from "./PanelAction";

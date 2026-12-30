@@ -5,7 +5,7 @@ import { ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ProjectSection } from "@/components/site/ProjectLinks";
 import { isFlowOpen, type ConnectionStatus } from "@/lib/conversation/selectors";
-import type { DemoOptions, SessionView } from "@/lib/conversation/store";
+import type { DemoOptions, SessionView } from "@/lib/conversation/state";
 import { cn } from "@/lib/utils";
 import { SERVICES, type ChipKey } from "./chips";
 import { ConnectionBadge } from "./ConnectionBadge";

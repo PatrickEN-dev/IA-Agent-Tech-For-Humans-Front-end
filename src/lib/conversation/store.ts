@@ -2,84 +2,20 @@ import type { ChatApi } from "@/services/api.service";
 import type {
   ActionDecision,
   ChatResponse,
-  ConversationStatus,
   Decision,
-  DemoPersona,
   DemoPersonasResponse,
   Locale,
   SessionSnapshot,
 } from "@/types/api";
-import type { AssistantMessage, ChatMessage, UserMessage } from "@/types/chat";
+import type { UserMessage } from "@/types/chat";
 import { describeFailure, isUnreachable, type Failure } from "./failure";
+import { insist } from "./insist";
 import { mergeSnapshot } from "./merge";
+import { INITIAL_STATE, NO_SESSION, type ConversationState } from "./state";
+import { answerFrom, messagesFrom, newId, sessionFrom } from "./turns";
 
-const ATTEMPTS = 3;
-const RETRY_DELAY_MS = 1500;
-/** Por quanto tempo insistir com um servidor que responde que ainda está iniciando. */
-const WAKING_MS = 90_000;
 /** Depois disso sem resposta, avisamos que o servidor pode estar acordando. */
 const SLOW_AFTER_MS = 4000;
-
-export interface DemoOptions {
-  personas: DemoPersona[];
-  notice: string | null;
-  signupEnabled: boolean;
-}
-
-/** O que a interface sabe sobre a sessão, já sem o texto da conversa. */
-export type SessionView = Omit<ConversationStatus, "session_id"> & { session_id: string | null };
-
-export interface ConversationState {
-  phase: "connecting" | "ready" | "failed";
-  /** Há uma resposta a caminho. */
-  pending: boolean;
-  /** A resposta passou do tempo normal de espera. */
-  slow: boolean;
-  /** Quando começou a espera em curso, em milissegundos. */
-  waitingSince: number | null;
-  /** Se a última chamada chegou ao servidor. */
-  reachable: boolean;
-  browserOnline: boolean;
-  session: SessionView;
-  messages: ChatMessage[];
-  /** Falha que não pertence a uma mensagem: abrir a conversa ou entrar como persona. */
-  failure: Failure | null;
-  demo: DemoOptions;
-  /** `off` é um back-end fora do modo demo; `failed`, um que não respondeu. */
-  demoStatus: "loading" | "ready" | "off" | "failed";
-  /** Há uma conversa guardada sendo retomada, e não uma visita nova. */
-  resuming: boolean;
-}
-
-const NO_SESSION: SessionView = {
-  session_id: null,
-  state: "welcome",
-  authenticated: false,
-  locale: "pt-BR",
-  user_name: null,
-  current_agent: "triage",
-  available_actions: [],
-  expects: null,
-  pending_offer: null,
-  proposed_action: null,
-  revision: 0,
-  account: null,
-};
-
-export const INITIAL_STATE: ConversationState = {
-  phase: "connecting",
-  pending: false,
-  slow: false,
-  waitingSince: null,
-  reachable: true,
-  browserOnline: true,
-  session: NO_SESSION,
-  messages: [],
-  failure: null,
-  demo: { personas: [], notice: null, signupEnabled: false },
-  demoStatus: "loading",
-  resuming: false,
-};
 
 /** Onde o id da sessão sobrevive a uma recarga. */
 export interface SessionIdStorage {
@@ -88,99 +24,6 @@ export interface SessionIdStorage {
 }
 
 type Outcome<T> = { ok: true; value: T } | { ok: false; failure: Failure };
-
-/** Id de mensagem. `crypto.randomUUID` não existe fora de HTTPS, como em um teste na rede local. */
-function newId(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-/**
- * Repete uma chamada que falhou, com pausas crescentes.
- *
- * Três tentativas bastam para um tropeço, mas não para o servidor gratuito acordando: um 503 volta
- * na hora, e a tela desistiria em cinco segundos de uma espera que leva mais de trinta.
- */
-async function insist<T>(call: () => Promise<T>, isOver: () => boolean): Promise<T> {
-  const startedAt = Date.now();
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await call();
-    } catch (error) {
-      const waking =
-        describeFailure(error).reason === "starting" && Date.now() - startedAt < WAKING_MS;
-      if (isOver() || (attempt >= ATTEMPTS && !waking)) throw error;
-      await sleep(RETRY_DELAY_MS * Math.min(attempt, ATTEMPTS));
-      if (isOver()) throw error;
-    }
-  }
-}
-
-function answerFrom(response: ChatResponse): AssistantMessage {
-  return {
-    id: response.message_id ?? newId(),
-    role: "assistant",
-    content: response.message,
-    timestamp: new Date(),
-    locale: response.locale,
-    proposedAction: response.proposed_action,
-    decision: response.decision,
-    insight: response.insight,
-    trace: response.trace,
-  };
-}
-
-/** Horário informado pelo servidor. Um texto que não é data vale o mesmo que a falta dele. */
-function parseTimestamp(value: string | undefined): Date | null {
-  const date = new Date(value ?? NaN);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-function messagesFrom(snapshot: SessionSnapshot): ChatMessage[] {
-  const lastAnswer = snapshot.messages.findLastIndex((message) => message.role === "assistant");
-
-  return snapshot.messages.map((message, index) => {
-    const base = {
-      id: message.id ?? newId(),
-      content: message.content,
-      timestamp: parseTimestamp(message.created_at),
-      locale: message.locale ?? snapshot.locale,
-    };
-    if (message.role === "user") {
-      return { ...base, role: "user", status: "sent", failure: null, action: null };
-    }
-    return {
-      ...base,
-      role: "assistant",
-      // A proposta em aberto pertence à última resposta: é lá que o cliente a viu.
-      proposedAction: index === lastAnswer ? snapshot.proposed_action : null,
-      decision: message.decision ?? null,
-      insight: null,
-      trace: message.trace ?? null,
-    };
-  });
-}
-
-function sessionFrom(status: ConversationStatus): SessionView {
-  return {
-    session_id: status.session_id,
-    state: status.state,
-    authenticated: status.authenticated,
-    locale: status.locale,
-    user_name: status.user_name,
-    current_agent: status.current_agent,
-    available_actions: status.available_actions,
-    expects: status.expects,
-    pending_offer: status.pending_offer,
-    proposed_action: status.proposed_action,
-    revision: status.revision,
-    account: status.account,
-  };
-}
 
 /**
  * A conversa, fora do React.

@@ -1,6 +1,6 @@
 import type { Messages } from "next-intl";
 import { CANCEL_ACTION } from "@/lib/conversation/selectors";
-import type { SessionView } from "@/lib/conversation/store";
+import type { SessionView } from "@/lib/conversation/state";
 import type { Expects, OrchestratorState } from "@/types/api";
 
 type ChipMessages = Messages["chips"];

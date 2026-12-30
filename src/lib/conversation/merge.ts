@@ -1,6 +1,6 @@
 import type { Decision, SessionSnapshot } from "@/types/api";
 import type { ChatMessage } from "@/types/chat";
-import type { SessionView } from "./store";
+import type { SessionView } from "./state";
 
 /**
  * Junta à conversa da tela o que o servidor ganhou desde então. `null` quando nada mudou.

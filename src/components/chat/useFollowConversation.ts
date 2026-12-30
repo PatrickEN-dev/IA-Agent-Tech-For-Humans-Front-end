@@ -6,7 +6,7 @@ import {
   useState,
   type RefObject,
 } from "react";
-import type { ConversationState } from "@/lib/conversation/store";
+import type { ConversationState } from "@/lib/conversation/state";
 
 /** Perto o bastante do fim para dizer que o cliente está acompanhando a conversa. */
 const NEAR_BOTTOM_PX = 160;

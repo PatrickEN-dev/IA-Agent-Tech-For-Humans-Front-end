@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import type { DemoOptions, SessionView } from "@/lib/conversation/store";
+import type { DemoOptions, SessionView } from "@/lib/conversation/state";
 import { cn } from "@/lib/utils";
 import { chipsFor, type ChipKey } from "./chips";
 

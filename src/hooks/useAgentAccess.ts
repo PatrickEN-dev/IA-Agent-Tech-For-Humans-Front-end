@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { describeFailure, type Failure } from "@/lib/conversation/failure";
-import type { SessionView } from "@/lib/conversation/store";
+import type { SessionView } from "@/lib/conversation/state";
 import { accountApi } from "@/services/people.service";
 import type { AgentAccess } from "@/types/api";
 

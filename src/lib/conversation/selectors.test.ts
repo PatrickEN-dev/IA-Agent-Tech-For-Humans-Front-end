@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AssistantMessage, UserMessage } from "@/types/chat";
 import { isAtTheDoor } from "./selectors";
-import { INITIAL_STATE, type ConversationState } from "./store";
+import { INITIAL_STATE, type ConversationState } from "./state";
 
 const door = (changes: Partial<ConversationState>) => isAtTheDoor({ ...INITIAL_STATE, ...changes });
 const session = (changes: Partial<ConversationState["session"]>) => ({

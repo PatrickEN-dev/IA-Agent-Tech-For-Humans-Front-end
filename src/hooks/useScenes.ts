@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useLocale } from "next-intl";
 import { store } from "@/hooks/useChat";
 import { isAtTheDoor } from "@/lib/conversation/selectors";
-import type { ConversationState } from "@/lib/conversation/store";
+import type { ConversationState } from "@/lib/conversation/state";
 import type { SceneId } from "@/lib/scenarios";
 import { NO_SCENE, progressOf, SceneRunner } from "@/lib/scenes/runner";
 import { clearSceneFromUrl, sceneFromUrl } from "@/lib/scenes/url";

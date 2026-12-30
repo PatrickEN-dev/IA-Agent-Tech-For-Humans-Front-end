@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { INITIAL_STATE, type ConversationState } from "@/lib/conversation/store";
+import { INITIAL_STATE, type ConversationState } from "@/lib/conversation/state";
 import { SCENARIOS } from "@/lib/scenarios";
 import { setBehindTheScenes } from "@/components/trace/behindTheScenes";
 import { TracePanel } from "@/components/trace/TracePanel";

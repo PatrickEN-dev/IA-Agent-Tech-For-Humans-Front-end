@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
-import type { DemoOptions } from "@/lib/conversation/store";
+import type { DemoOptions } from "@/lib/conversation/state";
 import { PersonaPicker } from "./PersonaPicker";
 
 interface EndOfServiceProps {

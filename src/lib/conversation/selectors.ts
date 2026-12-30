@@ -1,7 +1,7 @@
 import { readableTrace } from "@/lib/demo/trace";
 import type { Decision } from "@/types/api";
 import type { ChatMessage } from "@/types/chat";
-import type { ConversationState, SessionView } from "./store";
+import type { ConversationState, SessionView } from "./state";
 
 export type ConnectionStatus = "connecting" | "online" | "offline";
 

@@ -3,7 +3,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ChipKey } from "@/components/chat/chips";
-import { ConversationStore, INITIAL_STATE, type SessionIdStorage } from "@/lib/conversation/store";
+import { INITIAL_STATE } from "@/lib/conversation/state";
+import { ConversationStore, type SessionIdStorage } from "@/lib/conversation/store";
 import { chatApi } from "@/services/api.service";
 import type { ActionDecision } from "@/types/api";
 

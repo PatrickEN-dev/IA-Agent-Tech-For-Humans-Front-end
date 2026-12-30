@@ -1,5 +1,5 @@
 import { isUnreachable } from "@/lib/conversation/failure";
-import type { ConversationState } from "@/lib/conversation/store";
+import type { ConversationState } from "@/lib/conversation/state";
 import type { Decision, ProposedAction } from "@/types/api";
 import type { AssistantMessage, ChatMessage } from "@/types/chat";
 

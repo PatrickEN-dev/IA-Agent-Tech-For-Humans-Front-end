@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ProjectSection } from "@/components/site/ProjectLinks";
-import type { ConversationState } from "@/lib/conversation/store";
+import type { ConversationState } from "@/lib/conversation/state";
 import { cn } from "@/lib/utils";
 import { CreateAccountButton } from "./CreateAccountButton";
 import { Explore } from "./Explore";

@@ -7,7 +7,7 @@ import { useFailureText } from "@/components/chat/useFailureText";
 import { GITHUB } from "@/components/site/links";
 import { ExternalLink, PageLink } from "@/components/site/ProjectLinks";
 import { Button } from "@/components/ui/Button";
-import type { ConversationState } from "@/lib/conversation/store";
+import type { ConversationState } from "@/lib/conversation/state";
 
 /** Segundos desde o começo da espera. Só conta o que passou: quanto falta ninguém sabe. */
 function Elapsed({ since }: { since: number }) {

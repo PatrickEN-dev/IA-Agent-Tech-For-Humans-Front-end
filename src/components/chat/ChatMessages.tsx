@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { wasRefused, type Failure } from "@/lib/conversation/failure";
-import type { ConversationState } from "@/lib/conversation/store";
+import type { ConversationState } from "@/lib/conversation/state";
 import { formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AssistantMessage, ChatMessage as Message, UserMessage } from "@/types/chat";

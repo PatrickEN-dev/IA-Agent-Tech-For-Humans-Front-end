@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import type { DemoOptions, SessionView } from "@/lib/conversation/store";
+import type { DemoOptions, SessionView } from "@/lib/conversation/state";
 import { ChatInput } from "./ChatInput";
 import type { ChipKey } from "./chips";
 import { EndOfService } from "./EndOfService";

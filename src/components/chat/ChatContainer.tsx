@@ -17,7 +17,7 @@ import {
   isAtTheDoor,
   lastDecisionOf,
 } from "@/lib/conversation/selectors";
-import type { SessionView } from "@/lib/conversation/store";
+import type { SessionView } from "@/lib/conversation/state";
 import { proposalFor } from "@/lib/credit/proposals";
 import { readableTrace } from "@/lib/demo/trace";
 import { cn } from "@/lib/utils";

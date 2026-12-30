@@ -5,7 +5,7 @@ import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ProjectByline } from "@/components/site/ProjectLinks";
 import { Link } from "@/i18n/navigation";
-import type { ConversationState } from "@/lib/conversation/store";
+import type { ConversationState } from "@/lib/conversation/state";
 import { personaFor, SCENARIOS, type SceneId } from "@/lib/scenarios";
 import { cn } from "@/lib/utils";
 import { Explore } from "./Explore";
