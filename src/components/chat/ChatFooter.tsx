@@ -40,7 +40,10 @@ function useFocusFallback(settled: boolean, stage: string) {
 
   useEffect(() => {
     const active = document.activeElement;
-    if (!settled || (active && active !== document.body)) return;
+    // Um botão que acabou de ser desabilitado ainda consta como ativo, mas o navegador já vai tirar o
+    // foco dele, depois deste efeito.
+    const isLost = !active || active === document.body || active.matches(":disabled");
+    if (!settled || !isLost) return;
 
     // Em um roteiro, o que vem a seguir é o passo dele. No celular, focar o campo abriria o teclado
     // por cima da resposta.
