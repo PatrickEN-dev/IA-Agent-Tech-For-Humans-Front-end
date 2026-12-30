@@ -92,12 +92,11 @@ flowchart LR
     proxy --> api["Back end, FastAPI<br/>rules, credit policy, decision records"]
 ```
 
-Next.js 16 (App Router), React 19, TypeScript, next-intl 4 and Tailwind CSS 3. The browser does no
-credit maths: the simulator asks the API, because a second copy of the formula would one day disagree
-with the first. Every text is in [messages/](messages), with the same keys in both languages, and a
+Next.js 16 (App Router), React 19, TypeScript, next-intl 4 and Tailwind CSS 3. Every text is in
+[messages/](messages), with the same keys in both languages, and a
 [test](src/i18n/messages.test.ts "têm as mesmas chaves nos dois idiomas") compares the two files.
 
-## Run it
+## Run it locally
 
 Start the [back end](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end) on port 8000.
 It needs no API key. Then, with Node 24:
@@ -140,10 +139,12 @@ report.
 
 ## Not built, on purpose
 
-- **Text that appears word by word.** The guard has to read the whole sentence before the customer does.
+- **Credit maths in the browser.** The simulator asks the API, because a second copy of the formula would
+  one day disagree with the first.
 - **A state, data or component library.** One conversation per tab fits in one class, and the native
   `<dialog>` already holds the focus and closes with Esc.
-- **Tips about spending.** This bank has no purchase history, so a tip would be invented.
+
+The back end explains why there is no token streaming, no agent framework and no invented figures.
 
 ## Demo only, and what a real bank would need
 

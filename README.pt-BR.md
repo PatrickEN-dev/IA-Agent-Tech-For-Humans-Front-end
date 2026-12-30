@@ -93,12 +93,11 @@ flowchart LR
     proxy --> api["Back-end, FastAPI<br/>regras, política de crédito, registro das decisões"]
 ```
 
-Next.js 16 (App Router), React 19, TypeScript, next-intl 4 e Tailwind CSS 3. O navegador não faz conta de
-crédito: o simulador pergunta à API, porque uma segunda cópia da fórmula um dia discordaria da primeira.
-Todos os textos ficam em [messages/](messages), com as mesmas chaves nos dois idiomas, e um
+Next.js 16 (App Router), React 19, TypeScript, next-intl 4 e Tailwind CSS 3. Todos os textos ficam em
+[messages/](messages), com as mesmas chaves nos dois idiomas, e um
 [teste](src/i18n/messages.test.ts "têm as mesmas chaves nos dois idiomas") compara os dois arquivos.
 
-## Como rodar
+## Rodando localmente
 
 Suba o [back-end](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end) na porta 8000. Ele
 funciona sem nenhuma chave de API. Depois, com Node 24:
@@ -140,10 +139,12 @@ O quanto o assistente entende as pessoas é medido no back-end, e a página ao v
 
 ## O que ficou de fora de propósito
 
-- **Texto que aparece palavra por palavra.** O guarda precisa ler a frase inteira antes do cliente.
+- **Conta de crédito no navegador.** O simulador pergunta à API, porque uma segunda cópia da fórmula um dia
+  discordaria da primeira.
 - **Biblioteca de estado, de dados ou de componentes.** Uma conversa por aba cabe em uma classe, e o
   `<dialog>` nativo já prende o foco e fecha com Esc.
-- **Dicas sobre gastos.** Este banco não tem extrato de compras, então a dica seria inventada.
+
+O back-end explica por que não há resposta palavra por palavra, framework de agentes nem números inventados.
 
 ## O que é só da demonstração, e o que um banco de verdade precisaria
 
