@@ -1,5 +1,7 @@
 "use client";
 
+import { ChatCard } from "@/components/credit/ChatCard";
+import { DecisionCard } from "@/components/credit/DecisionCard";
 import type { AssistantMessage } from "@/types/chat";
 import { SERVICES, type ChipKey } from "./chips";
 import { InsightNote } from "./InsightNote";
@@ -32,6 +34,11 @@ export function AnswerCards({ message, isLatest, disabled, onChip }: AnswerCards
           disabled={disabled}
           onChip={onChip}
         />
+      )}
+      {message.decision && (
+        <ChatCard>
+          <DecisionCard decision={message.decision} lang={message.locale} />
+        </ChatCard>
       )}
     </>
   );

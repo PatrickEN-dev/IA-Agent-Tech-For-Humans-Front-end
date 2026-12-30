@@ -155,6 +155,8 @@ export interface Decision {
   score_before: number;
   score_after: number;
   ceiling: number;
+  /** Até onde o pedido iria direto para uma pessoa. `null` se este score não dá esse caminho. */
+  review_limit?: number | null;
   policy_version: string;
   rule_id: string;
   decided_by: "policy" | "analyst";
@@ -205,6 +207,8 @@ export interface Simulation {
   score_after: number;
   ceiling_now: number;
   ceiling_after: number;
+  /** Como em `Decision`, já com o score da simulação. */
+  review_limit?: number | null;
   outcome: CreditOutcome | null;
   factors: DecisionFactor[];
   next_band: { score: number; limit: number; points_missing: number } | null;

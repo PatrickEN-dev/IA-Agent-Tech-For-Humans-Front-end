@@ -152,7 +152,7 @@ export function ChatMessages({
         {connecting ? (
           <Connecting slow={slow} />
         ) : (
-          <div className="space-y-5 px-4 py-5 md:px-6">
+          <div className="space-y-5 px-4 py-5 [container-type:inline-size] md:px-6">
             {groups.map((group) => {
               const [first] = group;
               const isUser = first.role === "user";

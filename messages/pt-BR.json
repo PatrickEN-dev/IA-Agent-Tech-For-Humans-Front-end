@@ -184,5 +184,48 @@
     "title": "Esta tela parou de funcionar",
     "text": "Foi uma falha nossa. Sua conversa continua salva no servidor.",
     "retry": "Tentar novamente"
+  },
+  "credit": {
+    "kind": {
+      "limit_increase": "Aumento de limite",
+      "limit_decrease": "Redução de limite",
+      "interview": "Entrevista financeira"
+    },
+    "outcome": {
+      "approved": "Aprovado",
+      "already_covered": "Já cabe no seu limite",
+      "pending_review": "Em análise por uma pessoa",
+      "denied": "Não aprovado",
+      "scored": "Contou para o score",
+      "recorded_only": "Registrada, sem mudar o score"
+    },
+    "decision": {
+      "protocol": "Protocolo",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "copy_label": "Copiar o protocolo {protocol}",
+      "copy_failed": "Não deu para copiar. Selecione o número e copie.",
+      "limit_change": "Limite de {from} para {to}",
+      "score_change": "Score de {from} para {to}",
+      "external_agent": "Pedido por um agente externo",
+      "why": "Por quê",
+      "what_would_change": "O que mudaria isso",
+      "analyst": "Decidido por uma pessoa",
+      "factors": "Como este score é formado",
+      "factor_points": "{points} de {max}",
+      "about_policy": "Sobre esta política",
+      "about_policy_text": "São regras de um banco fictício, criadas para um desafio técnico. Nelas, o tipo de trabalho e o número de dependentes mudam o score. Um banco de verdade teria que justificar isso.",
+      "policy": "Versão {version} · regra {rule}"
+    },
+    "counterfactual": {
+      "reachable": "Possível hoje",
+      "unreachable": "Fora do alcance hoje"
+    },
+    "bar": {
+      "limit": "Limite",
+      "ceiling": "Teto para o score {score}",
+      "review": "Vai para uma pessoa até",
+      "requested": "Valor pedido"
+    }
   }
 }
