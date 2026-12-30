@@ -36,8 +36,8 @@ export function LanguageSwitcher() {
             aria-label={`${short}, ${name}`}
             aria-current={isActive ? "true" : undefined}
             className={cn(
-              "grid h-[30px] min-w-8 place-items-center px-2 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-white",
-              isActive ? "bg-white text-brand" : "text-white hover:bg-white/10"
+              "relative grid h-[30px] min-w-8 place-items-center px-2 text-xs font-semibold after:absolute after:-inset-y-[7px] after:inset-x-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-white",
+              isActive ? "forced-fill bg-white text-brand" : "text-white hover:bg-white/10"
             )}
           >
             {short}

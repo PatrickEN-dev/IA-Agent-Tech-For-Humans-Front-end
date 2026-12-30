@@ -23,7 +23,7 @@ export function SwitchTrack({ on, tone, className }: SwitchTrackProps) {
         className
       )}
     >
-      <span className={cn("h-2.5 w-2.5 rounded-full", knob)} />
+      <span className={cn("forced-fill h-2.5 w-2.5 rounded-full", knob)} />
     </span>
   );
 }
