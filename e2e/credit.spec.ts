@@ -358,7 +358,7 @@ test.describe("simulador", () => {
     await page.getByRole("button", { name: copy.credit.simulator.open }).click();
     const alert = page.getByRole("dialog").getByRole("alert");
     await expect(alert).toContainText(copy.credit.simulator.failure.unexpected);
-    await page.getByRole("button", { name: copy.credit.simulator.close }).click();
+    await page.getByRole("button", { name: copy.sheet.close }).click();
     await expect(page.getByRole("article")).toBeVisible();
   });
 });

@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { hasTrace } from "@/lib/conversation/selectors";
 import { turnTrace } from "@/test/builders";
 import { LOCALES, MESSAGES, renderIn } from "@/test/render";
@@ -9,16 +9,6 @@ import { setBehindTheScenes } from "./behindTheScenes";
 import { BehindTheScenesSwitch } from "./BehindTheScenesSwitch";
 import { TracePanel } from "./TracePanel";
 
-beforeAll(() => {
-  // O jsdom ainda não abre <dialog>. O comportamento de verdade é testado no navegador.
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false;
-    this.dispatchEvent(new Event("close"));
-  };
-});
 beforeEach(() => act(() => setBehindTheScenes(true)));
 afterEach(cleanup);
 
@@ -47,7 +37,7 @@ describe.each(LOCALES)("bastidores (%s)", (locale) => {
     expect(sheet.getByText("ver o limite")).toBeInTheDocument();
     expect(sheet.getByText(copy.status.skipped)).toBeInTheDocument();
 
-    fireEvent.click(sheet.getByRole("button", { name: copy.close }));
+    fireEvent.click(sheet.getByRole("button", { name: MESSAGES[locale].sheet.close }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(line).toHaveAttribute("aria-expanded", "false");
   });

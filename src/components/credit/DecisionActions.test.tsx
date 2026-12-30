@@ -59,15 +59,6 @@ function show(locale: Locale, overrides: Partial<Decision> = {}, limitToday = 50
   return onChange;
 }
 
-// O jsdom ainda não abre <dialog>. Foco preso, Esc e fundo inerte são testados no navegador (e2e).
-HTMLDialogElement.prototype.showModal = function () {
-  this.open = true;
-};
-HTMLDialogElement.prototype.close = function () {
-  this.open = false;
-  this.dispatchEvent(new Event("close"));
-};
-
 const button = (name: string) => screen.getByRole("button", { name });
 
 beforeEach(() => {
@@ -301,7 +292,7 @@ describe.each(LOCALES)("simulador (%s)", (locale) => {
   it("fechar tira a folha da tela", async () => {
     show(locale);
     await open();
-    fireEvent.click(button(copy.close));
+    fireEvent.click(button(MESSAGES[locale].sheet.close));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });

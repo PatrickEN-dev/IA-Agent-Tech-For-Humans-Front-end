@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentAccessControl } from "@/hooks/useAgentAccess";
 import { LOCALES, MESSAGES, renderIn } from "@/test/render";
 import type { AgentAccess, Locale, ProposedAction } from "@/types/api";
@@ -16,15 +16,6 @@ const ACCESS: AgentAccess = {
   ],
 };
 
-// O jsdom conhece o <dialog>, mas não abre nem fecha.
-beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false;
-  };
-});
 afterEach(cleanup);
 
 function setup(
@@ -110,10 +101,11 @@ describe.each(LOCALES)("conecte sua IA (%s)", (locale) => {
     fireEvent.pointerDown(screen.getByText("t0k"));
     fireEvent.click(dialog);
     expect(dialog.open).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
     fireEvent.pointerDown(dialog);
     fireEvent.click(dialog);
     expect(dialog.open).toBe(false);
-    expect(onClose).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("se copiar falhar, diz isso e deixa o texto selecionado", async () => {
