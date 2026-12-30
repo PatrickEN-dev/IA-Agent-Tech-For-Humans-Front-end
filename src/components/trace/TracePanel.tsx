@@ -3,9 +3,10 @@
 import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { readableTrace } from "@/lib/demo/trace";
 import type { TurnTrace } from "@/types/api";
 import { useBehindTheScenes } from "./behindTheScenes";
-import { deciderKey, readableTrace } from "./describe";
+import { deciderKey } from "./describe";
 import { TraceDetails } from "./TraceDetails";
 import { TraceSheet } from "./TraceSheet";
 import { useQuantity } from "./useQuantity";

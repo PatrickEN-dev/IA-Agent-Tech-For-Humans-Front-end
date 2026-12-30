@@ -1,8 +1,10 @@
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { hasTrace } from "@/lib/conversation/selectors";
 import { turnTrace } from "@/test/builders";
 import { LOCALES, MESSAGES, renderIn } from "@/test/render";
 import type { TurnTrace } from "@/types/api";
+import type { ChatMessage } from "@/types/chat";
 import { setBehindTheScenes } from "./behindTheScenes";
 import { BehindTheScenesSwitch } from "./BehindTheScenesSwitch";
 import { TracePanel } from "./TracePanel";
@@ -98,6 +100,21 @@ it.each([
 ])("%s, não desenha nada", (_, trace) => {
   const { container } = renderIn("pt-BR", <TracePanel trace={trace} />);
   expect(container).toBeEmptyDOMElement();
+});
+
+it("um passo nulo, sem tempo ou com um estado novo não quebra o painel", () => {
+  const steps = [null, { kind: "tool", label: "Câmbio", detail: "USD/BRL", status: "retried" }];
+  renderIn("en", <TracePanel trace={turnTrace({ steps: steps as unknown as TurnTrace["steps"] })} />);
+  fireEvent.click(screen.getByRole("button"));
+  const [step, ...others] = within(screen.getByRole("dialog")).getAllByRole("listitem");
+  expect(others).toHaveLength(0);
+  expect(step).toHaveTextContent(/^CâmbioUSD\/BRL$/);
+});
+
+it("o interruptor só aparece se alguma resposta tem o que mostrar", () => {
+  const answer = (trace: unknown) => ({ role: "assistant", trace }) as ChatMessage;
+  expect(hasTrace([answer(null), answer({ request_id: "req-1" })])).toBe(false);
+  expect(hasTrace([answer(null), answer(turnTrace())])).toBe(true);
 });
 
 it("uma origem que esta versão não conhece não quebra a linha", () => {

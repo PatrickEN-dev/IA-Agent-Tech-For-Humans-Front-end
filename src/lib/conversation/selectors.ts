@@ -1,3 +1,4 @@
+import { readableTrace } from "@/lib/demo/trace";
 import type { ChatMessage } from "@/types/chat";
 import type { ConversationState, SessionView } from "./store";
 
@@ -16,9 +17,11 @@ export function isFlowOpen(session: SessionView): boolean {
   return session.available_actions.includes(CANCEL_ACTION);
 }
 
-/** Se o back-end mandou algum registro de bastidores. Fora do modo demo ele nunca manda. */
+/** Se há bastidores para mostrar. Fora do modo demo o back-end nunca manda. */
 export function hasTrace(messages: ChatMessage[]): boolean {
-  return messages.some((message) => message.role === "assistant" && message.trace !== null);
+  return messages.some(
+    (message) => message.role === "assistant" && readableTrace(message.trace) !== null
+  );
 }
 
 /** Protocolo da última decisão, que dá para consultar na API. Sem decisão, não há protocolo. */

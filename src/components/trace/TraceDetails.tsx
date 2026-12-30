@@ -19,9 +19,7 @@ function Step({ step }: { step: TraceStep }) {
     <li className="flex items-baseline justify-between gap-4 py-2.5">
       <div className="min-w-0">
         <p className={cn("font-medium", status === "skipped" && "text-ink-muted")}>{step.label}</p>
-        {step.detail && (
-          <p className="mt-0.5 text-ink-muted [overflow-wrap:anywhere]">{step.detail}</p>
-        )}
+        {step.detail && <p className="mt-0.5 text-ink-muted">{step.detail}</p>}
       </div>
       <p className="shrink-0 text-right text-xs tabular-nums text-ink-muted">
         {status !== "ok" && (
@@ -62,13 +60,10 @@ function Footer({ trace }: { trace: TurnTrace }) {
         </Link>
       </div>
       {open && (
-        // tabIndex: é uma área com rolagem própria, que o teclado também precisa alcançar.
+        // Quebra as linhas e rola com o painel: uma área de rolagem dentro de outra prende o dedo.
         <pre
           id={id}
-          tabIndex={0}
-          role="region"
-          aria-label={t("json")}
-          className="max-h-80 overflow-auto rounded border border-line bg-surface-muted p-3 text-xs leading-relaxed focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink"
+          className="whitespace-pre-wrap rounded border border-line bg-surface-muted p-3 text-xs leading-relaxed"
         >
           {JSON.stringify(trace, null, 2)}
         </pre>

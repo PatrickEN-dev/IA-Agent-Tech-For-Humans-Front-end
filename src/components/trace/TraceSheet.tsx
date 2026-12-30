@@ -21,6 +21,7 @@ interface TraceSheetProps {
 export function TraceSheet({ id, summary, onClose, children }: TraceSheetProps) {
   const t = useTranslations("trace");
   const ref = useRef<HTMLDialogElement>(null);
+  const pressedOutside = useRef(false);
   const titleId = `${id}-title`;
 
   useEffect(() => ref.current?.showModal(), []);
@@ -31,9 +32,16 @@ export function TraceSheet({ id, summary, onClose, children }: TraceSheetProps) 
       id={id}
       aria-labelledby={titleId}
       onClose={onClose}
+      // O conteúdo cobre o diálogo inteiro: um clique no próprio <dialog> foi fora dele. Precisa ter
+      // começado fora também, senão selecionar o JSON e soltar o mouse além da borda fecharia tudo.
+      onPointerDown={(event) => {
+        pressedOutside.current = event.target === event.currentTarget;
+      }}
       onClick={(event) => {
-        // O conteúdo cobre o diálogo inteiro: um clique no próprio <dialog> foi fora dele.
-        if (event.target === ref.current) ref.current.close();
+        // `detail` conta os cliques: o segundo de um clique duplo na linha cai aqui fora, e fechava o
+        // painel que o primeiro tinha acabado de abrir.
+        const isOutside = pressedOutside.current && event.target === event.currentTarget;
+        if (isOutside && event.detail === 1) event.currentTarget.close();
       }}
       className="mx-auto mb-0 mt-auto w-full max-w-none animate-fade-in rounded-t-lg border-t border-line bg-surface text-ink backdrop:bg-black/40 md:max-w-2xl md:border-x lg:mx-0 lg:my-0 lg:ml-auto lg:h-dvh lg:max-h-none lg:w-[440px] lg:rounded-none lg:border-y-0 lg:border-r-0"
     >
@@ -54,7 +62,7 @@ export function TraceSheet({ id, summary, onClose, children }: TraceSheetProps) 
             <X size={18} aria-hidden="true" />
           </button>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 md:px-5">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 [overflow-wrap:anywhere] md:px-5">
           {children}
         </div>
       </div>
