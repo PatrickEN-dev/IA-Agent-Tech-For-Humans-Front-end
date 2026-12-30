@@ -13,7 +13,13 @@ export interface LanguageResult {
   holdout: EvalSuite[];
 }
 
-/** Os conjuntos de cada idioma, com os dois papéis lado a lado. */
+/**
+ * Os conjuntos de cada idioma: os que serviram para escrever regras e os reservados.
+ *
+ * Reservado é tudo o que não é de desenvolvimento, e não uma lista de nomes: o de validação, que é o
+ * maior e o de número mais baixo, sumia da página porque o papel dele não estava aqui. O maior vem
+ * antes, porque é nele que o texto manda confiar.
+ */
 export function byLanguage(suites: EvalSuite[]): LanguageResult[] {
   return (["pt-BR", "en", "mixed"] as const)
     .map((lang) => {
@@ -21,7 +27,9 @@ export function byLanguage(suites: EvalSuite[]): LanguageResult[] {
       return {
         lang,
         development: own.filter((suite) => suite.role === "development"),
-        holdout: own.filter((suite) => suite.role === "holdout"),
+        holdout: own
+          .filter((suite) => suite.role !== "development")
+          .sort((a, b) => b.total - a.total),
       };
     })
     .filter(({ development, holdout }) => development.length + holdout.length > 0);

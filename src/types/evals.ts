@@ -4,7 +4,8 @@ import type { Locale } from "./api";
  * GET /api/demo/evals: o relatório que o back-end gera no CI e versiona em evals/report.json.
  *
  * O conjunto reservado vem com `misses: null` de propósito. Publicar as frases que ele erra
- * convidaria a consertá-las uma a uma, e ele deixaria de medir o que acontece com frase nova.
+ * convidaria a consertá-las uma a uma, e ele deixaria de medir o que acontece com frase nova. O de
+ * validação também vem sem elas: só os totais dele foram vistos, e decidiram quais regras ficaram.
  */
 export interface EvalMiss {
   expected: string;
@@ -16,7 +17,7 @@ export interface EvalMiss {
 export interface EvalSuite {
   file: string;
   lang: Locale | "mixed";
-  role: "development" | "holdout";
+  role: "development" | "validation" | "holdout";
   total: number;
   correct: number;
   accuracy: number;

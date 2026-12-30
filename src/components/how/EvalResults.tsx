@@ -13,7 +13,7 @@ import { RemoteNotice } from "./RemoteNotice";
 function Suite({ suite }: { suite: EvalSuite }) {
   const t = useTranslations("how.evals");
   const { correct, total, strict_accuracy: strict } = suite;
-  const trusted = suite.role === "holdout";
+  const trusted = suite.role !== "development";
 
   return (
     <div>
@@ -40,7 +40,7 @@ function Suite({ suite }: { suite: EvalSuite }) {
   );
 }
 
-function Role({ role, suites }: { role: EvalSuite["role"]; suites: EvalSuite[] }) {
+function Role({ role, suites }: { role: "development" | "holdout"; suites: EvalSuite[] }) {
   const t = useTranslations("how.evals");
   const trusted = role === "holdout";
   if (suites.length === 0) return <p className="text-ink-muted">{t("no_suite")}</p>;

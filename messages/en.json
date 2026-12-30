@@ -442,7 +442,7 @@
     "fictional": "Banco Ágil is fictional. This is a portfolio project, with made-up customers and amounts.",
     "rules": {
       "title": "Rules first, model second",
-      "text": "Every message goes first through rules written in code. They answer in milliseconds and always read the same sentence the same way. The language model is called only when no rule recognises the request.",
+      "text": "Every message goes first through rules written in code. They answer in milliseconds and always read the same sentence the same way. The language model reads a message only when no rule recognises the request.",
       "fallback": "If the model is off, slow or down, the conversation carries on with the rules alone.",
       "code_title": "What code does",
       "code_1": "Checks who the customer is",
@@ -485,7 +485,7 @@
     "evals": {
       "title": "How often the rules get it right",
       "text": "Each test sentence has its right answer labelled by hand, and the count runs again on every code change. Only the rules are measured here, without the model.",
-      "authorship": "The same person wrote the rules and the right answers. So even the holdout figure is optimistic.",
+      "authorship": "Whoever wrote intents_blind_2.jsonl also worked on the rules, and the totals of pool_val.jsonl decided which rules stayed. So even the holdout figures are optimistic.",
       "missing": "This server does not publish the test results.",
       "percent": "{value, number}%",
       "sentences": "{correct, number} of {total, number} sentences",
@@ -499,8 +499,8 @@
       },
       "holdout": {
         "title": "Holdout set",
-        "text": "Sentences labelled before the rules existed and never used to write them. This is the figure to trust.",
-        "label": "Holdout: trust this one"
+        "text": "Sentences that were never used to write a rule. The largest set comes first, and it is the figure to trust.",
+        "label": "Holdout: not used to write rules"
       },
       "language": {
         "pt-BR": "Portuguese",

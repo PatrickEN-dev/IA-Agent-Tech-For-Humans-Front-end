@@ -92,6 +92,30 @@ describe.each(LOCALES)("resultados dos testes (%s)", (locale) => {
     expect(screen.getByText(copy.no_suite)).toBeInTheDocument();
   });
 
+  it("o conjunto de validação aparece entre os reservados, e o maior vem primeiro", async () => {
+    // Ele tem o número mais baixo de todos, e a página o deixava de fora sem dizer nada.
+    const report = evalReport();
+    const blind = { ...report.suites[5], file: "intents_blind_2.jsonl", total: 60, correct: 48 };
+    const validation = {
+      ...blind,
+      file: "pool_val.jsonl",
+      role: "validation" as const,
+      total: 160,
+      correct: 116,
+    };
+    vi.spyOn(demoApi, "getEvals").mockResolvedValue({ ...report, suites: [blind, validation] });
+    renderIn(locale, <EvalResults />);
+
+    const files = await screen.findAllByText(/\.jsonl$/);
+    expect(files.map((file) => file.textContent).slice(0, 2)).toEqual([
+      "pool_val.jsonl",
+      "intents_blind_2.jsonl",
+    ]);
+    expect(screen.getByText(shown("72.5%"))).not.toHaveClass("text-ink-muted");
+    // A conta do que ficou de fora soma os mesmos conjuntos que estão na tela.
+    expect(screen.getByText(/^56 /)).toBeInTheDocument();
+  });
+
   it("sem frases publicadas, diz quantas ficaram de fora e por quê", async () => {
     vi.spyOn(demoApi, "getEvals").mockResolvedValue(evalReport());
     renderIn(locale, <EvalResults />);

@@ -442,7 +442,7 @@
     "fictional": "O Banco Ágil é fictício. É um projeto de portfólio, com clientes e valores inventados.",
     "rules": {
       "title": "Regras primeiro, modelo depois",
-      "text": "Cada mensagem passa antes por regras escritas em código, que respondem em milissegundos e leem a mesma frase sempre do mesmo jeito. O modelo de linguagem só é chamado quando nenhuma regra reconhece o pedido.",
+      "text": "Cada mensagem passa antes por regras escritas em código, que respondem em milissegundos e leem a mesma frase sempre do mesmo jeito. O modelo de linguagem só lê a mensagem quando nenhuma regra reconhece o pedido.",
       "fallback": "Se o modelo estiver desligado, lento ou fora do ar, a conversa continua só com as regras.",
       "code_title": "O que o código faz",
       "code_1": "Confere a identidade do cliente",
@@ -485,7 +485,7 @@
     "evals": {
       "title": "O quanto as regras acertam",
       "text": "Cada frase de teste tem a resposta certa anotada à mão, e a conta é refeita a cada mudança no código. Aqui só as regras são medidas, sem o modelo.",
-      "authorship": "A mesma pessoa escreveu as regras e as respostas certas. Por isso, até o número do conjunto reservado é otimista.",
+      "authorship": "Quem escreveu o intents_blind_2.jsonl também mexeu nas regras, e os totais do pool_val.jsonl decidiram quais regras ficaram. Por isso, até os números reservados são otimistas.",
       "missing": "Este servidor não publica os resultados dos testes.",
       "percent": "{value, number}%",
       "sentences": "{correct, number} de {total, number} frases",
@@ -499,8 +499,8 @@
       },
       "holdout": {
         "title": "Conjunto reservado",
-        "text": "Frases anotadas antes de as regras existirem e nunca usadas para escrevê-las. É neste número que vale confiar.",
-        "label": "Reservado: confie neste"
+        "text": "Frases que nunca serviram para escrever uma regra. O maior conjunto vem primeiro, e é no número dele que vale confiar.",
+        "label": "Reservado: não serviu para escrever regras"
       },
       "language": {
         "pt-BR": "Português",
