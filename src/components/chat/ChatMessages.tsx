@@ -5,7 +5,7 @@ import { AlertCircle, ArrowDown, Loader2, RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
-import { isUnreachable, type Failure } from "@/lib/conversation/failure";
+import { wasRefused, type Failure } from "@/lib/conversation/failure";
 import type { ConversationState } from "@/lib/conversation/store";
 import { formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -79,9 +79,8 @@ function UnsentMessage({
   return (
     <div className="flex max-w-full flex-col items-end gap-1.5">
       <FailureNotice>
-        {/* Sem resposta não quer dizer que não chegou: afirmar isso faria o cliente pedir duas vezes. */}
         <span className="font-medium">
-          {t(isUnreachable(message.failure) ? "no_answer" : "not_sent")}.
+          {t(wasRefused(message.failure) ? "not_sent" : "no_answer")}.
         </span>{" "}
         {failureText(message.failure)}
       </FailureNotice>
@@ -235,7 +234,11 @@ export function ChatMessages({
       {isAway && (
         <button
           type="button"
-          onClick={() => scrollToEnd()}
+          onClick={() => {
+            scrollToEnd();
+            // O botão some ao chegar no fim, e levaria junto o foco de quem usa o teclado.
+            listRef.current?.focus({ preventScroll: true });
+          }}
           className="absolute bottom-3 right-4 inline-flex h-9 animate-fade-in items-center gap-1.5 rounded border border-line-strong bg-surface px-2.5 text-xs font-medium text-ink shadow-sm transition-colors hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink"
         >
           <ArrowDown size={14} aria-hidden="true" />

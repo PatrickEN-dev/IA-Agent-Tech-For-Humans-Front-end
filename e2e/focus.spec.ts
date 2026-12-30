@@ -55,6 +55,26 @@ test("uma resposta não rouba o foco nem a rolagem de quem está lendo", async (
   expect(await log.evaluate((element) => element.scrollTop)).toBe(0);
 });
 
+test("ir para a última mensagem pelo teclado não perde o foco", async ({ page, api, copy, home }) => {
+  const history = Array.from({ length: 30 }, (_, index) => ({
+    role: index % 2 ? ("assistant" as const) : ("user" as const),
+    content: `Mensagem ${index}`,
+  }));
+  await page.addInitScript(() => sessionStorage.setItem("chat_session_id", "sessao-de-maria"));
+  await api.reply("unified/session", api.snapshot(history));
+  await page.goto(home);
+  const log = page.getByRole("log");
+  await expect(log).toContainText("Mensagem 29");
+  await log.focus();
+  await page.keyboard.press("Home");
+
+  const button = page.getByRole("button", { name: copy.conversation.go_to_last });
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(button).toHaveCount(0);
+  await expect(log).toBeFocused();
+});
+
 test("dá para escrever a próxima mensagem enquanto a resposta não chega", async ({
   page,
   api,

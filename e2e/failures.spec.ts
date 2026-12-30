@@ -69,10 +69,10 @@ test.describe("uma mensagem que falha", () => {
   const cases = [
     { status: 422, body: '{"detail":[{"msg":"x"}]}', reason: "not_understood", title: "not_sent" },
     { status: 413, body: "", reason: "too_long", title: "not_sent" },
-    // O pedido pode ter chegado antes de a espera estourar: a tela não afirma que não foi enviado.
+    // Daqui para baixo o pedido pode ter sido atendido: a tela não afirma que não foi enviado.
     { status: 504, body: "<html>Timeout</html>", reason: "starting", title: "no_answer" },
-    { status: 500, body: '{"detail":"x"}', reason: "unavailable", title: "not_sent" },
-    { status: 200, body: "<html>Waking up</html>", reason: "unexpected", title: "not_sent" },
+    { status: 500, body: '{"detail":"x"}', reason: "unavailable", title: "no_answer" },
+    { status: 200, body: "<html>Waking up</html>", reason: "unexpected", title: "no_answer" },
   ] as const;
 
   for (const { status, body, reason, title } of cases) {

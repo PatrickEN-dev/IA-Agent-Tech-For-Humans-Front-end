@@ -29,6 +29,17 @@ export function isUnreachable(failure: Failure): boolean {
   return ["network", "timeout", "starting"].includes(failure.reason);
 }
 
+/**
+ * O servidor recusou o pedido, então ele com certeza não foi executado.
+ *
+ * Nas outras falhas não dá para saber: a resposta pode ter se perdido depois de o pedido ser
+ * atendido. Dizer "não enviada" nesse caso faria o cliente pedir a mesma coisa duas vezes.
+ */
+export function wasRefused(failure: Failure): boolean {
+  const refusals: FailureReason[] = ["too_long", "not_understood", "rate_limited", "session_ended"];
+  return failure.detail !== null || refusals.includes(failure.reason);
+}
+
 function reasonFor(error: HttpError): FailureReason {
   if (error.kind === "network") return "network";
   if (error.kind === "timeout") return "timeout";

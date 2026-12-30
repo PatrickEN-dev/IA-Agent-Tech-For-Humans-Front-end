@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HttpError, type HttpErrorKind } from "@/lib/http";
-import { describeFailure, isUnreachable } from "./failure";
+import { describeFailure, isUnreachable, wasRefused } from "./failure";
 
 describe("describeFailure", () => {
   it.each<[HttpErrorKind, number | null, string, boolean]>([
@@ -20,6 +20,21 @@ describe("describeFailure", () => {
     const failure = describeFailure(new HttpError(kind, status));
     expect(failure.reason).toBe(reason);
     expect(isUnreachable(failure)).toBe(unreachable);
+  });
+
+  it.each<[HttpErrorKind, number | null, string | undefined, boolean]>([
+    ["http", 413, undefined, true],
+    ["http", 422, undefined, true],
+    ["http", 429, undefined, true],
+    ["http", 409, "Esse caso já foi decidido.", true],
+    // Nestes o pedido pode ter sido executado: a tela não afirma que não foi.
+    ["timeout", null, undefined, false],
+    ["network", null, undefined, false],
+    ["http", 500, "erro interno", false],
+    ["http", 504, undefined, false],
+    ["invalid_response", 200, undefined, false],
+  ])("%s %s: foi recusado com certeza? %s %s", (kind, status, detail, refused) => {
+    expect(wasRefused(describeFailure(new HttpError(kind, status, detail)))).toBe(refused);
   });
 
   it("mostra a explicação de negócio do servidor, seja texto ou objeto", () => {
