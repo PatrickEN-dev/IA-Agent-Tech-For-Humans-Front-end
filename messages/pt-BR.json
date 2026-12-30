@@ -494,8 +494,8 @@
     },
     "evals": {
       "title": "O quanto as regras acertam",
-      "text": "Cada frase de teste tem a resposta certa anotada à mão, e a conta é refeita a cada mudança no código. Aqui só as regras são medidas, sem o modelo.",
-      "authorship": "O conjunto mais confiável é o dos dois autores que nunca viram o projeto: ele não orientou nenhuma regra. Medido às cegas, uma única vez, deu 94 de 110 em português e 86 de 110 em inglês. As regras mudaram depois disso, e abaixo está o resultado de hoje. Os outros são um pouco otimistas. Os totais da metade não lida decidiram quais mudanças nas regras ficaram, e quem escreveu o conjunto cego menor conhecia frases mais antigas e depois mexeu nas regras.",
+      "text": "Cada frase de teste vem com a resposta certa, e a conta é refeita a cada mudança no código. As frases foram escritas para o teste, a maior parte por IA: nenhuma veio de um cliente de verdade. Aqui só as regras são medidas, sem o modelo.",
+      "authorship": "O conjunto mais confiável é o de dois autores de IA que nunca viram o projeto. Nenhuma regra saiu dele. As regras antigas acertavam 68 de 110 em português e 63 de 110 em inglês. Refeitas a partir de outras frases, acertaram 94 e 86. O resultado de hoje está abaixo. Os outros são um pouco otimistas. Os totais da metade não lida decidiram quais mudanças nas regras ficaram, e quem escreveu o conjunto cego menor conhecia frases mais antigas e depois mexeu nas regras.",
       "missing": "Este servidor não publica os resultados dos testes.",
       "percent": "{value, number}%",
       "count": "{value, number}",
@@ -504,7 +504,7 @@
       "outcome": {
         "right": {
           "label": "Entendeu certo",
-          "hint": "o pedido que a pessoa anotou"
+          "hint": "o pedido que está no rótulo"
         },
         "abstained": {
           "label": "Não arriscou",
@@ -518,7 +518,7 @@
       "unread": {
         "title": "Frases que ninguém leu ao escrever as regras",
         "text": "São estes os números que dizem o que esperar de uma frase nova.",
-        "outside": "Conjunto cego de dois autores que nunca viram o projeto",
+        "outside": "Conjunto cego de dois autores de IA que nunca viram o projeto",
         "validation": "Metade não lida de um conjunto grande",
         "holdout": "Conjunto cego menor, que não orientou nenhuma regra",
         "unseen": "Entre as que não lembram nenhuma frase de desenvolvimento, {correct, number} de {total, number} certas ({value, number}%).",

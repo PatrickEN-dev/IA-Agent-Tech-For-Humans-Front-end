@@ -23,7 +23,7 @@ export function countsOf(suites: EvalSuite[]): Counts {
   };
 }
 
-/** Escrito por quem nunca viu o projeto. É o único que não deve nada a quem mexeu nas regras. */
+/** De autores de IA que nunca viram o projeto. É o único que não deve nada a quem mexeu nas regras. */
 const FROM_OUTSIDE = "intents_blind_3.jsonl";
 
 /** O nome que a página dá ao conjunto. Um arquivo novo cai no nome do papel dele. */
