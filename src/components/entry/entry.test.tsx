@@ -78,7 +78,7 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
 
   it("a lista diz o que cada cliente mostra, e só os números sem o código", () => {
     const onSelect = vi.fn();
-    const old = persona({ id: "antiga", nome: "Ana Lima" });
+    const old = persona({ id: "antiga", nome: "Ana Lima", goal_code: undefined });
     renderIn(locale, <PersonaList personas={[MARIA, old]} onSelect={onSelect} />);
     const [first, second] = screen.getAllByRole("button");
     expect(first).toHaveTextContent(copy.goal.denied);

@@ -210,7 +210,7 @@ test("fora do modo demo o laboratório some e o resto da página fica", async ({
   home,
 }) => {
   for (const path of ["demo/metrics", "demo/evals", "demo/guard-lab"]) {
-    await api.reply(path, { detail: "Not found" }, 404);
+    await api.notOffered(path);
   }
   await page.goto(`${home}/${PAGE}`);
   await expect(page.getByText(copy.how.live.missing)).toBeVisible();
@@ -274,11 +274,9 @@ test("o limite de uso do laboratório é explicado, e o texto do visitante fica"
   await page.goto(`${home}/${PAGE}`);
   const field = page.getByRole("textbox", { name: copy.lab.rewrite });
   await field.fill("<img src=x onerror=alert(1)>");
-  await api.on("demo/guard-lab", (route) =>
-    route.fulfill({ status: 429, headers: { "Retry-After": "12" }, json: { detail: "slow down" } })
-  );
+  await api.refuse("demo/guard-lab", "rate_limited");
   await page.getByRole("button", { name: copy.lab.check }).click();
-  await expect(page.getByRole("status").filter({ hasText: "12" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "60 s" })).toBeVisible();
   await expect(field).toHaveValue("<img src=x onerror=alert(1)>");
   expect(api.callsTo("demo/guard-lab").at(-1)!.body).toEqual({
     scenario_id: "denied",

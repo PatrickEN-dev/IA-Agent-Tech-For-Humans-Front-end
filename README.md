@@ -70,6 +70,13 @@ against a fake API in `e2e/upstream.mjs`. The suite covers the scenarios, the cr
 analyst desk, language switching, reloading, session expiry, late replies, retries, focus, the content
 policy, and the layout at 320, 375, 768 and 1280 px in light and dark, checked with axe.
 
+**The seam with the back end.** `src/test/realAnswers.ts` holds real answers of the API, one per endpoint
+and state. The type checker compares them with `src/types/`, and `src/test/contract.test.ts` checks that
+the parsers lose nothing and that every shared mock looks like a real answer. `npm run contract:check`
+(also in CI) compares this repository with the back end's `main`: the fields and codes of its OpenAPI
+document, `docs/scenarios.json` and the files the page links to. When the API changes, start it in demo
+mode with `MCP_ENABLED=true` and run `npm run contract:record -- http://127.0.0.1:8000`.
+
 Not covered: the real back end, real iOS and Android devices, and real screen readers.
 
 ## Run it locally

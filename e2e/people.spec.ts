@@ -1,8 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { proposal } from "../src/test/builders";
 import { expectAccessible, expectSound } from "./checks";
+import { REAL } from "../src/test/realAnswers";
 import { expect, test } from "./fixtures";
-import { Fernanda } from "./people.data";
+import { Fernanda, PROTOCOL } from "./people.data";
 
 /** No chat, tudo em que outra parte age: o analista, um agente de fora, o dono dos dados. */
 
@@ -66,9 +67,9 @@ test.describe("enquanto um pedido espera", () => {
     const fernanda = new Fernanda(api);
     await fernanda.resume(page);
     await api.reply("unified/session", fernanda.history([], { account: null }));
-    await api.reply("demo/personas", { detail: "Not found" }, 404);
+    await api.notOffered("demo/personas");
     await page.goto(home);
-    await expect(page.getByRole("log")).toContainText(fernanda.text.asked);
+    await expect(page.getByRole("log")).toContainText(PROTOCOL);
     await expect(page.getByRole("link", { name: copy.review.handoff.action })).toHaveCount(0);
   });
 
@@ -85,14 +86,14 @@ test.describe("enquanto um pedido espera", () => {
 test.describe("seus dados", () => {
   test("baixa o que o servidor guarda, em um arquivo", async ({ page, api, copy, home }) => {
     await new Fernanda(api).resume(page);
-    await api.reply("me/data", { profile: { score: 680 }, decisions: [] });
+    await api.reply("me/data", { profile: { score: 720 }, decisions: [] });
     await page.goto(home);
     const started = page.waitForEvent("download");
     await page.getByRole("button", { name: copy.my_data.download }).click();
     const file = await started;
     expect(file.suggestedFilename()).toBe(copy.my_data.file_name);
     expect(JSON.parse(await readFile(await file.path(), "utf8"))).toEqual({
-      profile: { score: 680 },
+      profile: { score: 720 },
       decisions: [],
     });
     expect(api.callsTo("me/data")[0].headers["x-session-id"]).toBe("sessao-de-fernanda");
@@ -120,11 +121,11 @@ test.describe("seus dados", () => {
 
   test("apagar uma sessão que já acabou não diz que apagou", async ({ page, api, copy, home }) => {
     await new Fernanda(api).resume(page);
-    await api.reply("me", { detail: "Session not found" }, 404);
+    await api.refuse("me", "session_not_found");
     await page.goto(home);
     await page.getByRole("button", { name: copy.my_data.delete }).click();
     await page.getByRole("button", { name: copy.my_data.confirm, exact: true }).click();
-    await expect(page.getByText("Session not found")).toBeVisible();
+    await expect(page.getByText(REAL.error.session_not_found.body.detail.message)).toBeVisible();
     await expect(page.getByText(copy.my_data.deleted)).toHaveCount(0);
   });
 
@@ -134,20 +135,26 @@ test.describe("seus dados", () => {
     await api.reply("unified/demo-reset", fernanda.turn({ message_id: "r1", revision: 3 }));
     await api.reply("agent-access", fernanda.access());
     await page.goto(home);
-    await expect(page.getByRole("log")).toContainText(fernanda.text.asked);
+    await expect(page.getByRole("log")).toContainText(PROTOCOL);
     await expect(page.getByRole("button", { name: copy.agent_access.manage })).toBeVisible();
     await api.reply("agent-access", fernanda.access({ expires_at: null, max_amount: null }));
     await page.getByRole("button", { name: copy.my_data.reset }).click();
     // O acesso dado a um agente era da cópia antiga, mesmo com o id da sessão igual.
     await expect(page.getByRole("button", { name: copy.agent_access.open })).toBeVisible();
     await expect(page.getByRole("log")).toHaveText(new RegExp(fernanda.text.signedIn.slice(0, 20)));
-    await expect(page.getByRole("log")).not.toContainText(fernanda.text.asked);
+    await expect(page.getByRole("log")).not.toContainText(PROTOCOL);
     expect(api.callsTo("unified/demo-reset")[0].body).toMatchObject({
       session_id: "sessao-de-fernanda",
     });
   });
 
-  test("um servidor sem estes recursos não mostra nenhum deles", async ({ page, copy, home }) => {
+  test("um servidor sem estes recursos não mostra nenhum deles", async ({
+    page,
+    api,
+    copy,
+    home,
+  }) => {
+    await api.reply("unified/demo-login", api.signedIn({ account: null }));
     await page.goto(home);
     await page.getByRole("button", { name: /Maria Helena/ }).click();
     await expect(page.getByRole("banner")).toContainText("Maria");

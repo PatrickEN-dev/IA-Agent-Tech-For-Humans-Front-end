@@ -109,7 +109,7 @@ describe("o que só aparece quando existe", () => {
 
   it("as frases do servidor guardam o idioma em que vieram", () => {
     renderIn("en", <DecisionCard decision={decision()} lang="pt-BR" readOnly />);
-    expect(screen.getByText("Seria preciso um score de 700.").lang).toBe("pt-BR");
+    expect(screen.getByText(/^Seria preciso um score de 700/).lang).toBe("pt-BR");
   });
 });
 

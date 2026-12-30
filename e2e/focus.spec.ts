@@ -43,12 +43,12 @@ test("encerrar pelo teclado leva ao começo da tela inicial, e o campo esquece o
 });
 
 test("uma entrada recusada deixa o foco no cliente escolhido", async ({ page, api, home }) => {
-  await api.reply("unified/demo-login", { detail: { code: "rate_limited", message: "Calma." } }, 429);
+  await api.refuse("unified/demo-login", "rate_limited");
   await page.goto(home);
   const maria = page.getByRole("button", { name: /Maria Helena Santos/ });
   await maria.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("alert").filter({ hasText: "Calma." })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "60 s" })).toBeVisible();
   await expect(maria).toBeFocused();
 });
 

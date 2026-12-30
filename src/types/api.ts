@@ -11,20 +11,19 @@ export type Locale = "pt-BR" | "en";
 // ---------------------------------------------------------------- conversa
 
 export type OrchestratorState =
+  /** Só daqui: o ponto de partida da tela, antes da primeira resposta. A API nunca o manda. */
   | "welcome"
   | "collecting_cpf"
   | "collecting_birthdate"
   | "authenticated"
   | "credit_flow"
   | "credit_increase_flow"
-  | "interview_flow"
   | "interview_income"
   | "interview_employment"
   | "interview_expenses"
   | "interview_dependents"
   | "interview_debts"
   | "interview_confirm"
-  | "exchange_flow"
   | "exchange_from"
   | "exchange_to"
   | "signup_name"
@@ -66,9 +65,9 @@ export interface Insight {
 
 export interface RedirectAction {
   should_redirect: boolean;
-  target_agent?: string;
-  reason?: string;
-  suggested_action?: string;
+  target_agent?: string | null;
+  reason?: string | null;
+  suggested_action?: string | null;
 }
 
 /** Os campos que descrevem em que ponto a conversa está, comuns a cada turno e à retomada. */

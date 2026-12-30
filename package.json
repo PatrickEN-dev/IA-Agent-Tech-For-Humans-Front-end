@@ -13,7 +13,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "contract:record": "node scripts/record-answers.mjs",
+    "contract:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-back-end.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^6.0.0",

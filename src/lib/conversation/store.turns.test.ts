@@ -31,7 +31,7 @@ describe("enviar mensagens", () => {
   it("adota o id novo quando a sessão expirou, sem apagar o que já está na tela", async () => {
     const { api, storage, store, texts } = openStore();
     await store.start("pt-BR");
-    api.sendMessage.mockResolvedValue(
+    api.sendMessage.mockImplementation(async () =>
       chatResponse({ session_id: "S-NOVA", message: "Sua sessão anterior expirou" })
     );
     await store.send("oi", "pt-BR");

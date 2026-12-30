@@ -1,7 +1,8 @@
 import { REVIEW_REQUEST } from "../src/lib/scenarios";
+import { REAL } from "../src/test/realAnswers";
 import { expectAccessible, expectNoSidewaysScroll, expectSound } from "./checks";
 import { expect, test } from "./fixtures";
-import { Fernanda, PROTOCOL } from "./people.data";
+import { Fernanda, FULL_NAME, PROTOCOL } from "./people.data";
 
 /** A mesa do analista: a mesma visita pede como cliente, decide como banco e volta. */
 
@@ -36,8 +37,8 @@ test("pedir, trocar de lado, aprovar e voltar, sem recarregar nada", async ({
 
   await expect(page).toHaveURL(new RegExp(`${home}/review$`));
   await expect(page.getByText(copy.review.banner)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Fernanda Costa Ribeiro" })).toBeVisible();
-  await expect(page.getByText(fernanda.text.dossier[3][0])).toBeVisible();
+  await expect(page.getByRole("heading", { name: FULL_NAME })).toBeVisible();
+  await expect(page.getByText(fernanda.text.dossier[3].label)).toBeVisible();
 
   await api.reply(`review/cases/${PROTOCOL}`, fernanda.decided("approved", REASON));
   await api.reply("unified/session", fernanda.history([fernanda.approvedMessage(REASON)]));
@@ -66,7 +67,7 @@ test("recusar com um motivo curto não envia, e acima da alçada só resta recus
 }) => {
   const fernanda = new Fernanda(api);
   await fernanda.resume(page);
-  await api.reply(`review/cases/${PROTOCOL}`, { detail: { code: "above_authority" } }, 409);
+  await api.refuse(`review/cases/${PROTOCOL}`, "above_authority");
   await page.goto(`${home}/review`);
 
   const reason = page.getByRole("textbox", { name: copy.review.decision.reason });
@@ -78,7 +79,7 @@ test("recusar com um motivo curto não envia, e acima da alçada só resta recus
 
   await reason.fill(REASON);
   await approve.click();
-  await expect(page.getByText(copy.review.decision.above_authority)).toBeVisible();
+  await expect(page.getByText(REAL.error.above_authority.body.detail.message)).toBeVisible();
   await expect(approve).toBeDisabled();
   await expect(page.getByRole("button", { name: copy.review.decision.reject })).toBeEnabled();
 });
@@ -90,7 +91,7 @@ test("um caso decidido em outra aba avisa, em vez de decidir duas vezes", async 
   home,
 }) => {
   await new Fernanda(api).resume(page);
-  await api.reply(`review/cases/${PROTOCOL}`, { detail: { code: "already_decided" } }, 409);
+  await api.refuse(`review/cases/${PROTOCOL}`, "already_decided");
   await page.goto(`${home}/review`);
   await page.getByRole("textbox", { name: copy.review.decision.reason }).fill(REASON);
   await page.getByRole("button", { name: copy.review.decision.reject }).click();
@@ -105,9 +106,6 @@ test("com a fila vazia, um clique entra como a persona certa e faz o pedido", as
   home,
 }) => {
   const fernanda = new Fernanda(api);
-  const people = api.personas();
-  people.personas[2].goal_code = "review";
-  await api.reply("demo/personas", people);
   await api.reply("unified/demo-login", fernanda.turn());
   await page.goto(`${home}/review`);
   await expect(page.getByRole("heading", { name: copy.review.empty.title })).toBeVisible();
@@ -117,7 +115,7 @@ test("com a fila vazia, um clique entra como a persona certa e faz o pedido", as
     .click();
   await expect(page).toHaveURL(new RegExp(`${home}$`));
   await expect(page.getByRole("log")).toContainText(REVIEW_REQUEST[api.locale]);
-  expect(api.callsTo("unified/demo-login")[0].body).toMatchObject({ persona_id: "persona-2" });
+  expect(api.callsTo("unified/demo-login")[0].body).toMatchObject({ persona_id: "52685955631" });
   expect(api.callsTo("unified/chat")[0].body).toMatchObject({
     session_id: "sessao-de-fernanda",
     message: REVIEW_REQUEST[api.locale],
@@ -135,7 +133,7 @@ test("fora do modo demo a mesa está fechada, e uma falha deixa tentar de novo",
   await page.goto(`${home}/review`);
   const retry = page.getByRole("button", { name: copy.conversation.try_again });
   await retry.focus();
-  await api.reply("review/cases", { detail: "Not Found" }, 404);
+  await api.notOffered("review/cases");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: copy.review.unavailable.title })).toBeVisible();
   // O botão some, e o próximo Tab segue daqui, e não do topo da página.
@@ -152,8 +150,8 @@ test("se a sessão acabou, diz isso e oferece uma nova, em vez de dizer que a me
   await page.goto(home);
   const handoff = page.getByRole("link", { name: copy.review.handoff.action });
   await expect(handoff).toBeVisible();
-  await api.reply("unified/session", { detail: "Session not found" }, 404);
-  await api.reply("review/cases", { detail: "Session not found" }, 404);
+  await api.refuse("unified/session", "session_not_found");
+  await api.refuse("review/cases", "session_not_found");
   await handoff.click();
   await expect(page.getByText(copy.errors.session_ended)).toBeVisible();
   await expect(page.getByText(copy.review.unavailable.title)).toHaveCount(0);
@@ -190,12 +188,12 @@ test("trocar de idioma na mesa mantém o caso e o motivo já escrito", async ({
 }) => {
   await new Fernanda(api).resume(page);
   await page.goto(`${home}/review`);
-  await expect(page.getByRole("heading", { name: "Fernanda Costa Ribeiro" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: FULL_NAME })).toBeVisible();
   await page.getByRole("textbox").fill(REASON);
   const other = home === "/en" ? "/pt" : "/en";
   await page.getByRole("banner").getByRole("link", { name: home === "/en" ? /^PT/ : /^EN/ }).click();
   await expect(page).toHaveURL(new RegExp(`${other}/review$`));
-  await expect(page.getByRole("heading", { name: "Fernanda Costa Ribeiro" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: FULL_NAME })).toBeVisible();
   await expect(page.getByRole("textbox")).toHaveValue(REASON);
   expect(api.callsTo("unified/init")).toHaveLength(0);
 });

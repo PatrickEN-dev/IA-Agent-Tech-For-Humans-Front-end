@@ -11,7 +11,7 @@ describe("roteiros", () => {
   });
 
   it("acham o cliente pelo objetivo, e pelo nome em um back-end antigo", () => {
-    const maria = persona({ id: "1", primeiro_nome: "Maria" });
+    const maria = persona({ id: "1", primeiro_nome: "Maria", goal_code: undefined });
     const ana = persona({ id: "2", primeiro_nome: "Ana", goal_code: "denied" });
     expect(personaFor("denial", [maria, ana])?.id).toBe("2");
     expect(personaFor("denial", [maria])?.id).toBe("1");

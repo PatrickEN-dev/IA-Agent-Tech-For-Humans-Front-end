@@ -34,7 +34,7 @@ describe.each(LOCALES)("bastidores (%s)", (locale) => {
     const sheet = within(screen.getByRole("dialog"));
     expect(sheet.getByText(copy.understood.rule)).toBeInTheDocument();
     expect(sheet.getByText(copy.author.code)).toBeInTheDocument();
-    expect(sheet.getByText("ver o limite")).toBeInTheDocument();
+    expect(sheet.getByText(/^consultar o limite/)).toBeInTheDocument();
     expect(sheet.getByText(copy.status.skipped)).toBeInTheDocument();
 
     fireEvent.click(sheet.getByRole("button", { name: MESSAGES[locale].sheet.close }));

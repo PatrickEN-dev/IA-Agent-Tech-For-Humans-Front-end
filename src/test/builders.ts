@@ -7,23 +7,29 @@ import type {
   TurnTrace,
 } from "@/types/api";
 
-/** Objetos completos do contrato, para cada teste dizer só o que importa nele. */
+/**
+ * Objetos completos do contrato, para cada teste dizer só o que importa nele. São como a API os
+ * manda de verdade: contract.test.ts compara cada um com as respostas gravadas.
+ */
+
+/** Cada resposta tem o seu id: com um repetido, o app acha que já a mostrou. */
+let sent = 0;
 
 export function chatResponse(overrides: Partial<ChatResponse> = {}): ChatResponse {
   return {
     session_id: "S1",
-    message_id: null,
+    message_id: `m${(sent += 1)}`,
     message: "Olá! Qual é o seu CPF?",
     state: "collecting_cpf",
     authenticated: false,
     locale: "pt-BR",
     user_name: null,
     current_agent: "triage",
-    available_actions: [],
+    available_actions: ["autenticar"],
     expects: "cpf",
     pending_offer: null,
     proposed_action: null,
-    revision: 0,
+    revision: 1,
     account: null,
     decision: null,
     insight: null,
@@ -45,7 +51,7 @@ export function snapshot(overrides: Partial<SessionSnapshot> = {}): SessionSnaps
     expects: null,
     pending_offer: null,
     proposed_action: null,
-    revision: 0,
+    revision: 1,
     account: null,
     messages: [],
     ...overrides,
@@ -63,7 +69,9 @@ export function persona(overrides: Partial<DemoPersona> = {}): DemoPersona {
     score: 315,
     limite_atual: 500,
     max_limit_for_score: 1000,
-    perfil: "Score 315",
+    perfil:
+      "Score 315 · limite R$ 500,00 · teto R$ 1.000,00: pedidos até R$ 1.000,00 são aprovados na hora; acima disso, negados e explicados",
+    goal_code: "denied",
     ...overrides,
   };
 }
@@ -100,12 +108,26 @@ export function decision(overrides: Partial<Decision> = {}): Decision {
     decided_by: "policy",
     analyst_reason: null,
     origin: "chat",
-    created_at: "2026-12-30T14:05:00Z",
-    reasons: [{ code: "ABOVE_CEILING", text: "O valor passa do teto do seu score." }],
+    created_at: "2026-12-30T14:05:00.123456Z",
+    reasons: [
+      { code: "ABOVE_CEILING", text: "O valor passa do teto de R$ 1.000,00 do seu score, que é 315." },
+      {
+        code: "SCORE_BELOW_REVIEW_MINIMUM",
+        text: "Um pedido acima do teto só vai direto para análise humana a partir do score 600.",
+      },
+    ],
     factors: [],
     counterfactuals: [
-      { code: "LOWER_AMOUNT", text: "Até R$ 1.000,00 seria aprovado na hora.", reachable: true },
-      { code: "SCORE_FOR_APPROVAL", text: "Seria preciso um score de 700.", reachable: false },
+      {
+        code: "LOWER_AMOUNT",
+        text: "Um pedido de até R$ 1.000,00 seria aprovado na hora.",
+        reachable: true,
+      },
+      {
+        code: "SCORE_FOR_APPROVAL",
+        text: "Seria preciso um score de 700 (hoje é 315) para aprovar R$ 15.000,00 na hora. Nem a melhor entrevista possível chega lá: ela levaria seu score a 549.",
+        reachable: false,
+      },
     ],
     can_request_review: true,
     ...overrides,
@@ -120,8 +142,20 @@ export function turnTrace(overrides: Partial<TurnTrace> = {}): TurnTrace {
     total_ms: 3.2,
     decided_by: "rule",
     steps: [
-      { kind: "intent", label: "Intenção", detail: "ver o limite", ms: 0.4, status: "ok" },
-      { kind: "llm", label: "Modelo", detail: "Não foi preciso", ms: null, status: "skipped" },
+      {
+        kind: "intent",
+        label: "Intenção lida por regra",
+        detail: 'consultar o limite ("limite", "qual")',
+        ms: null,
+        status: "ok",
+      },
+      {
+        kind: "llm",
+        label: "Modelo de linguagem",
+        detail: "Não foi preciso: as regras e o ponto da conversa bastaram",
+        ms: null,
+        status: "skipped",
+      },
     ],
     llm: { calls: 0, model: null, input_tokens: 0, output_tokens: 0, cost_usd: 0 },
     policy_version: null,

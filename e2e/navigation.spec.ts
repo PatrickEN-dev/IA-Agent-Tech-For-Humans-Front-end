@@ -91,7 +91,7 @@ for (const width of [320, 375, 768, 1280]) {
 
       test("as páginas levam umas às outras", async ({ page, api, copy, home }, testInfo) => {
         for (const path of ["demo/metrics", "demo/evals", "demo/guard-lab"]) {
-          await api.reply(path, { detail: "Not found" }, 404);
+          await api.notOffered(path);
         }
         // Na barra em tela larga, e no rodapé no celular.
         const follow = (path: string) =>
