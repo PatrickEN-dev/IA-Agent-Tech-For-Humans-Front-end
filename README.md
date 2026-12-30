@@ -58,9 +58,9 @@ Playwright
 ## Tests
 
 ```bash
-npm test                          # 723 unit tests (Vitest)
+npm test                          # 746 unit tests (Vitest)
 npx playwright install chromium   # first time only
-npm run test:e2e                  # 201 browser tests, each in both languages (Playwright)
+npm run test:e2e                  # 218 browser tests, each in both languages (Playwright)
 ```
 
 CI runs a dependency audit, lint, type check, unit tests, build and the browser tests on every pull

@@ -107,7 +107,11 @@ export function DecisionActions({
 
   // O formulário sai da tela com o foco dentro dele. O aviso de envio é o lugar natural para ele.
   useEffect(() => {
-    if (waiting) sentRef.current?.focus({ preventScroll: true });
+    if (!waiting) return;
+    sentRef.current?.focus({ preventScroll: true });
+    // O formulário que saiu era alto. O Chrome segura a posição de quem lê quando isso acontece, e o
+    // Safari não: no iPhone o aviso ficava cortado na borda.
+    sentRef.current?.scrollIntoView({ block: "nearest" });
   }, [waiting]);
 
   if (!canSimulate && !canAsk && !waiting) return null;
@@ -116,7 +120,7 @@ export function DecisionActions({
     <div className="border-t border-line px-4 py-3">
       <div className="space-y-3">
         {waiting && (
-          <p ref={sentRef} tabIndex={-1} className="rounded focus:outline-none">
+          <p ref={sentRef} tabIndex={-1} className="scroll-m-3 rounded focus:outline-none">
             {t("sent")}
           </p>
         )}

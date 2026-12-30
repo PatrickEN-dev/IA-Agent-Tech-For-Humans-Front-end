@@ -145,6 +145,18 @@ describe("quando pedir revisão não dá certo", () => {
   });
 });
 
+it("o aviso de envio é trazido para a tela, porque o Safari não segura a rolagem", async () => {
+  requestReview.mockResolvedValue(decision({ outcome: "pending_review", can_request_review: false }));
+  const reveal = vi.spyOn(Element.prototype, "scrollIntoView");
+  const { review } = MESSAGES["pt-BR"].credit;
+  show("pt-BR");
+  fireEvent.click(button(review.open));
+  fireEvent.click(button(review.send));
+  const sent = await screen.findByText(review.sent);
+  await waitFor(() => expect(reveal.mock.contexts).toContain(sent));
+  reveal.mockRestore();
+});
+
 it("depois que alguém decide, o aviso de que falta decidir sai da tela", async () => {
   const waiting = decision({ outcome: "pending_review", can_request_review: false });
   requestReview.mockResolvedValue(waiting);

@@ -73,9 +73,9 @@ ou animações decorativas.
 ## Testes
 
 ```bash
-npm test                          # 723 testes unitários (Vitest)
+npm test                          # 746 testes unitários (Vitest)
 npx playwright install chromium   # só na primeira vez
-npm run test:e2e                  # 201 testes de tela, cada um nos dois idiomas (Playwright)
+npm run test:e2e                  # 218 testes de tela, cada um nos dois idiomas (Playwright)
 ```
 
 O CI roda auditoria de dependências, lint, tipos, testes unitários, build e os testes de tela em cada pull
