@@ -1,12 +1,8 @@
-import axios, { AxiosInstance, AxiosError } from "axios";
+import { HttpError, requestJson, type RequestOptions } from "@/lib/http";
 import type {
   UnifiedChatResponse,
-  ApiError,
   DemoPersonasResponse,
   SessionSnapshot,
-  SignupRequest,
-  SignupResponse,
-  SuggestedCpfResponse,
 } from "@/types/api";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
@@ -36,38 +32,18 @@ function storageSet(key: string, value: string | null): void {
 }
 
 class ApiService {
-  private client: AxiosInstance;
-
-  constructor() {
-    this.client = axios.create({
-      baseURL: API_BASE_URL,
-      timeout: API_TIMEOUT,
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    this.setupInterceptors();
-  }
-
-  private setupInterceptors(): void {
-    this.client.interceptors.request.use((config) => {
-      const token = this.getToken();
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-      return config;
-    });
-
-    this.client.interceptors.response.use(
-      (response) => response,
-      (error: AxiosError<ApiError>) => {
-        if (error.response?.status === 401) {
-          this.logout();
-        }
-        return Promise.reject(error);
-      }
-    );
+  private async request<T>(path: string, options: Omit<RequestOptions, "timeoutMs"> & { timeoutMs?: number } = {}): Promise<T> {
+    const token = this.getToken();
+    try {
+      return await requestJson<T>(`${API_BASE_URL}${path}`, {
+        timeoutMs: API_TIMEOUT,
+        ...options,
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+    } catch (error) {
+      if (error instanceof HttpError && error.status === 401) this.logout();
+      throw error;
+    }
   }
 
   getToken(): string | null {
@@ -96,10 +72,9 @@ class ApiService {
     if (!sessionId) return null;
 
     try {
-      const response = await this.client.get<SessionSnapshot>(
+      return await this.request<SessionSnapshot>(
         `/unified/session/${encodeURIComponent(sessionId)}`
       );
-      return response.data;
     } catch {
       // 404 (sessao expirada) ou servidor reiniciado: segue para o init normal.
       return null;
@@ -109,8 +84,7 @@ class ApiService {
   /** Personas de demonstracao. Devolve null fora do modo demo (o back-end responde 404). */
   async getPersonas(): Promise<DemoPersonasResponse | null> {
     try {
-      const response = await this.client.get<DemoPersonasResponse>("/demo/personas");
-      return response.data;
+      return await this.request<DemoPersonasResponse>("/demo/personas");
     } catch {
       return null;
     }
@@ -124,45 +98,36 @@ class ApiService {
    * chamada falhasse.
    */
   async demoLogin(personaId: string): Promise<UnifiedChatResponse> {
-    const response = await this.client.post<UnifiedChatResponse>("/unified/demo-login", {
-      session_id: this.getSessionId(),
-      persona_id: personaId,
+    const response = await this.request<UnifiedChatResponse>("/unified/demo-login", {
+      method: "POST",
+      body: { session_id: this.getSessionId(), persona_id: personaId },
     });
 
-    this.remember(response.data);
-    return response.data;
-  }
-
-  async suggestCpf(): Promise<SuggestedCpfResponse> {
-    const response = await this.client.get<SuggestedCpfResponse>("/signup/suggested-cpf");
-    return response.data;
-  }
-
-  async signup(payload: SignupRequest): Promise<SignupResponse> {
-    const response = await this.client.post<SignupResponse>("/signup", payload);
-    return response.data;
+    this.remember(response);
+    return response;
   }
 
   async initUnifiedChat(): Promise<UnifiedChatResponse> {
     // Sessao nova: descarta token/sessao anteriores para nao enviar credencial velha.
     this.logout();
 
-    const response = await this.client.post<UnifiedChatResponse>("/unified/init", undefined, {
-      timeout: INIT_TIMEOUT,
+    const response = await this.request<UnifiedChatResponse>("/unified/init", {
+      method: "POST",
+      timeoutMs: INIT_TIMEOUT,
     });
 
-    this.remember(response.data);
-    return response.data;
+    this.remember(response);
+    return response;
   }
 
   async sendUnifiedMessage(message: string): Promise<UnifiedChatResponse> {
-    const response = await this.client.post<UnifiedChatResponse>("/unified/chat", {
-      session_id: this.getSessionId(),
-      message,
+    const response = await this.request<UnifiedChatResponse>("/unified/chat", {
+      method: "POST",
+      body: { session_id: this.getSessionId(), message },
     });
 
-    this.remember(response.data);
-    return response.data;
+    this.remember(response);
+    return response;
   }
 
   logout(): void {
@@ -172,4 +137,3 @@ class ApiService {
 }
 
 export const apiService = new ApiService();
-export default apiService;

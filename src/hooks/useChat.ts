@@ -2,17 +2,16 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { apiService } from "@/services/api.service";
+import { HttpError } from "@/lib/http";
 import { describeApiDetail, generateId } from "@/lib/utils";
 import type { ChatMessage, MessageVariant } from "@/types/chat";
 import type {
   OrchestratorState,
   AgentType,
-  ApiError,
   UnifiedChatResponse,
   DemoPersona,
   SessionSnapshot,
 } from "@/types/api";
-import { AxiosError } from "axios";
 
 const INIT_MAX_ATTEMPTS = 3;
 const INIT_RETRY_DELAY_MS = 1500;
@@ -24,22 +23,21 @@ function sleep(ms: number): Promise<void> {
 }
 
 export function describeApiError(err: unknown): string {
-  if (!(err instanceof AxiosError)) {
+  if (!(err instanceof HttpError)) {
     return "Erro de conexão";
   }
 
-  const data = err.response?.data as ApiError | undefined;
-  const detail = describeApiDetail(data?.detail);
-
-  if (err.code === "ECONNABORTED" || err.code === "ETIMEDOUT") {
+  if (err.kind === "timeout") {
     return "O servidor demorou para responder. Tente novamente em alguns segundos.";
   }
 
-  if (err.code === "ECONNREFUSED" || err.code === "ENOTFOUND" || err.code === "ERR_NETWORK") {
+  if (err.kind === "network") {
     return "Não foi possível conectar ao servidor. Verifique sua conexão.";
   }
 
-  switch (err.response?.status) {
+  const detail = describeApiDetail(err.detail);
+
+  switch (err.status) {
     case 400:
       return detail || "Dados inválidos";
     case 401:
@@ -48,10 +46,8 @@ export function describeApiError(err: unknown): string {
       return "Recurso não encontrado.";
     case 422:
       return "Não consegui entender essa mensagem. Tente escrever de outra forma.";
-    case 429: {
-      const remaining = data?.remaining_attempts;
-      return `Muitas tentativas.${remaining !== undefined ? ` Restam ${remaining} tentativas.` : ""}`;
-    }
+    case 429:
+      return "Muitas tentativas. Espere alguns segundos e tente de novo.";
     case 500:
     case 502:
     case 503:

@@ -31,7 +31,6 @@ export type ApiErrorDetail =
 
 export interface ApiError {
   detail?: ApiErrorDetail;
-  remaining_attempts?: number;
 }
 
 // Valores exatamente como o backend devolve em `state` (src/agents/orchestrator.py)
@@ -86,38 +85,6 @@ export interface DemoPersonasResponse {
   signup_enabled: boolean;
   aviso: string;
   personas: DemoPersona[];
-}
-
-// ---------------------------------------------------------------- auto-cadastro
-
-export interface SignupRequest {
-  nome: string;
-  cpf?: string | null;
-  data_nascimento: string;
-  email?: string | null;
-  cep?: string | null;
-}
-
-export interface SignupResponse {
-  cpf: string;
-  cpf_formatado: string;
-  nome: string;
-  data_nascimento: string;
-  score: number;
-  current_limit: number;
-  max_limit_for_score: number;
-  cidade?: string | null;
-  uf?: string | null;
-  endereco?: string | null;
-  cpf_provider: string;
-  cpf_verified_externally: boolean;
-  message: string;
-}
-
-export interface SuggestedCpfResponse {
-  cpf: string;
-  cpf_formatado: string;
-  aviso: string;
 }
 
 // ---------------------------------------------------------------- retomada
