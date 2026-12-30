@@ -11,7 +11,7 @@ updates:
       # React, Next e tipos sobem juntos ou nao sobem: separa-los gera PRs que
       # quebram no CI por incompatibilidade de peer dependency.
       react:
-        patterns: ["react", "react-dom", "@types/react", "@types/react-dom", "next"]
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom", "next", "eslint-config-next"]
 
   - package-ecosystem: github-actions
     directory: "/"

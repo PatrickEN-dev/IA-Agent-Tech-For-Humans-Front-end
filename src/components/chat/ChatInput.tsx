@@ -1,138 +1,161 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useForm } from "react-hook-form";
-import { Lock } from "lucide-react";
+import {
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+  type ChangeEvent,
+  type FormEvent,
+  type RefObject,
+} from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
-import { maskCEP, maskCPF, maskDate } from "@/lib/utils";
-import type { OrchestratorState } from "@/types/api";
+import { promptFor, type PromptKey } from "@/lib/conversation/expectations";
+import { maskWhileTyping, type MaskKind } from "@/lib/masks";
+import { cn } from "@/lib/utils";
+import type { Expects, OrchestratorState } from "@/types/api";
 
-type InputMode = "text" | "numeric" | "decimal";
-
-// Abaixo do MAX_MESSAGE_LENGTH do back-end (2000), que responde com um pedido de resumo.
+// Abaixo do MAX_MESSAGE_LENGTH do back-end (2000). Não vira `maxLength` no campo: o navegador
+// cortaria o fim de um texto colado sem dizer nada, e o cliente enviaria só metade do que quis dizer.
 const MAX_MESSAGE_LENGTH = 1000;
 
-interface ChatInputProps {
-  onSend: (message: string) => void;
-  disabled?: boolean;
-  placeholder?: string;
-  inputMode?: InputMode;
-  /** Estado da conversa: define qual máscara aplicar enquanto o cliente digita. */
-  currentState?: OrchestratorState;
-  /** Aviso fixo abaixo do campo (ex.: dados fictícios no ambiente de demonstração). */
-  notice?: string | null;
-}
-
-interface FormData {
-  message: string;
-}
+const MASKED: Partial<Record<Expects, MaskKind>> = { cpf: "cpf", date: "date", cep: "cep" };
 
 /**
- * Máscara por estado da conversa.
- *
- * Só nos estados em que o back-end espera exatamente aquele formato. Em qualquer outro,
- * mascarar atrapalharia: "10 mil" e "cancelar" não são CPF. A máscara é conveniência
- * visual — o back-end remove a pontuação de qualquer jeito.
+ * Só o que é respondido apenas com números. O teclado numérico do iPhone não tem letras, e nos
+ * campos de CPF, CEP e valor o cliente também pode escrever "criar conta", "pular" ou "10 mil".
  */
-function maskFor(state: OrchestratorState | undefined): ((value: string) => string) | null {
-  switch (state) {
-    case "collecting_cpf":
-    case "signup_cpf":
-      return maskCPF;
-    case "collecting_birthdate":
-    case "signup_birthdate":
-      return maskDate;
-    case "signup_cep":
-      return maskCEP;
-    default:
-      return null;
-  }
+const DIGITS_ONLY: readonly Expects[] = ["date", "integer"];
+
+const PROMPTS_WITH_HINT = [
+  "cpf",
+  "date",
+  "limit",
+  "income",
+  "expenses",
+  "employment",
+  "currency",
+  "currency_to",
+  "signup_cpf",
+  "signup_cep",
+] as const satisfies readonly PromptKey[];
+
+const neverChanges = () => () => {};
+
+interface ChatInputProps {
+  inputRef: RefObject<HTMLInputElement | null>;
+  state: OrchestratorState;
+  expects: Expects | null;
+  /** Uma resposta está a caminho: dá para escrever, mas ainda não para enviar. */
+  pending: boolean;
+  /** Na tela inicial o convite são os roteiros: o botão do campo não disputa com eles. */
+  quiet?: boolean;
+  /** Aviso fixo abaixo do campo (dados fictícios no ambiente de demonstração). */
+  notice: string | null;
+  /** O que já estava escrito antes de a tela ser remontada, e quem guarda o que se escreve. */
+  savedDraft: string;
+  onDraft: (text: string) => void;
+  onSend: (text: string) => void;
 }
 
-// Só mascaramos enquanto a entrada é numérica. Nesses mesmos estados o cliente pode
-// responder "criar conta" ou "gera um pra mim", e essas frases precisam passar intactas.
-const NUMERIC_ONLY = /^[\d.\-/\s]*$/;
-
 export function ChatInput({
-  onSend,
-  disabled,
-  placeholder,
-  inputMode = "text",
-  currentState,
+  inputRef,
+  state,
+  expects,
+  pending,
+  quiet,
   notice,
+  savedDraft,
+  onDraft,
+  onSend,
 }: ChatInputProps) {
-  const { register, handleSubmit, reset, setValue } = useForm<FormData>({
-    defaultValues: { message: "" },
-  });
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const { ref: registerRef, onChange: registerOnChange, ...field } = register("message");
+  const t = useTranslations("composer");
+  const hintId = useId();
+  const [value, setValue] = useState(savedDraft);
+  const tooLong = value.length > MAX_MESSAGE_LENGTH;
 
-  // Devolve o foco ao campo assim que a resposta chega, para a conversa fluir so no teclado.
-  useEffect(() => {
-    if (!disabled) {
-      inputRef.current?.focus();
-    }
-  }, [disabled]);
-
-  const mask = maskFor(currentState);
-
-  const handleChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    await registerOnChange(event);
-
-    if (!mask) return;
-    const raw = event.target.value;
-    if (!NUMERIC_ONLY.test(raw)) return;
-
-    const masked = mask(raw);
-    if (masked !== raw) {
-      setValue("message", masked, { shouldDirty: true });
-    }
+  const write = (text: string) => {
+    setValue(text);
+    onDraft(text);
   };
 
-  const onSubmit = (data: FormData) => {
-    const message = data.message.trim();
-    if (message && !disabled) {
-      onSend(message);
-      reset();
-    }
+  const prompt = promptFor(state, expects);
+  const hint = PROMPTS_WITH_HINT.find((known) => known === prompt);
+  const mask = expects ? MASKED[expects] : undefined;
+
+  // A tela sai pronta do servidor, e em um 4G lento o app leva uns dois segundos para assumir. Nesse
+  // tempo o Enter enviaria o formulário do jeito antigo, com o CPF digitado no endereço da página. Com o
+  // botão desativado o navegador não envia nada, e o que já foi escrito continua no campo.
+  const isAppReady = useSyncExternalStore(neverChanges, () => true, () => false);
+  const keepTyped = useEffectEvent(() => {
+    const typed = inputRef.current?.value;
+    if (typed && typed !== value) write(mask ? maskWhileTyping(mask, typed, value, true) : typed);
+  });
+  useLayoutEffect(() => keepTyped(), []);
+
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const { value: next, selectionStart } = event.target;
+    write(mask ? maskWhileTyping(mask, next, value, selectionStart === next.length) : next);
+  };
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (pending || tooLong || !value.trim()) return;
+    onSend(value);
+    write("");
+    inputRef.current?.focus();
   };
 
   return (
-    <div className="px-4 pb-3 pt-3 md:px-6">
-      <form onSubmit={handleSubmit(onSubmit)} className="flex gap-2">
+    <div className="px-4 pb-3 pt-3 short:pb-2 short:pt-2 md:px-6">
+      <form onSubmit={handleSubmit} className="flex gap-2">
+        {/* 16 px no celular: abaixo disso o Safari do iPhone dá zoom na página ao focar. */}
         <input
-          {...field}
-          onChange={handleChange}
-          ref={(element) => {
-            registerRef(element);
-            inputRef.current = element;
-          }}
+          ref={inputRef}
+          name="message"
           type="text"
-          placeholder={placeholder || "Escreva sua mensagem"}
-          disabled={disabled}
-          inputMode={inputMode}
-          maxLength={MAX_MESSAGE_LENGTH}
+          value={value}
+          onChange={handleChange}
+          placeholder={t(`placeholder.${prompt}`)}
+          inputMode={expects && DIGITS_ONLY.includes(expects) ? "numeric" : "text"}
+          enterKeyHint="send"
           autoComplete="off"
-          autoFocus
-          aria-label="Mensagem"
-          className="h-10 min-w-0 flex-1 rounded border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-muted/80 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/20 disabled:cursor-not-allowed disabled:bg-surface-muted"
+          aria-label={t("label")}
+          aria-describedby={hintId}
+          aria-invalid={tooLong}
+          className="h-11 min-w-0 flex-1 rounded border border-line-control bg-surface px-3 text-base text-ink placeholder:text-ink-muted focus:border-navy-ink focus:outline-none focus:ring-2 focus:ring-navy-ink/60 md:h-10 md:text-sm"
         />
-        <Button type="submit" disabled={disabled}>
-          Enviar
+        <Button
+          type="submit"
+          variant={quiet ? "secondary" : "primary"}
+          disabled={!isAppReady}
+          aria-disabled={pending || tooLong}
+          className="max-md:h-11"
+        >
+          {t("send")}
         </Button>
       </form>
+      <p
+        id={hintId}
+        role={tooLong ? "alert" : undefined}
+        className={cn("mt-2 text-xs", tooLong ? "text-danger" : "text-ink-muted")}
+      >
+        {tooLong ? (
+          t("too_long", { max: MAX_MESSAGE_LENGTH })
+        ) : hint ? (
+          t(`hint.${hint}`)
+        ) : (
+          // Um teclado na tela já tem a tecla de enviar.
+          <span className="hidden sm:inline sm:touch:hidden">{t("enter_to_send")}</span>
+        )}
+      </p>
       {notice && (
-        <p className="mt-2 rounded border border-accent/40 bg-accent/5 px-2.5 py-1.5 text-xs leading-relaxed text-ink-muted">
+        <p className="mt-2 rounded border border-accent/50 bg-accent/5 px-2.5 py-1.5 text-xs leading-relaxed text-ink-muted">
           {notice}
         </p>
       )}
-      <div className="mt-2 flex items-center justify-between text-xs text-ink-muted">
-        <span className="hidden sm:inline">Enter para enviar</span>
-        <span className="inline-flex items-center gap-1">
-          <Lock size={11} aria-hidden="true" />
-          Conexão segura
-        </span>
-      </div>
     </div>
   );
 }

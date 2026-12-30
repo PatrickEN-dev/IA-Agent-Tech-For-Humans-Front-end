@@ -1,10 +1,15 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 // Cores vêm dos tokens em globals.css.
 const token = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
 
 const config: Config = {
   content: ["./src/components/**/*.{ts,tsx}", "./src/app/**/*.{ts,tsx}"],
+  darkMode: ["selector", '[data-theme="dark"]'],
+  // No toque, o `:hover` gruda no que foi tocado: a resposta chegava, e o botão que aparecia sob o
+  // dedo já nascia destacado, como se tivesse sido escolhido.
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       fontFamily: {
@@ -19,6 +24,8 @@ const config: Config = {
         line: {
           DEFAULT: token("line"),
           strong: token("line-strong"),
+          // Contorno de campo de digitação: 3:1 com o fundo, o mínimo para se ver onde escrever.
+          control: token("line-control"),
         },
         ink: {
           DEFAULT: token("ink"),
@@ -28,7 +35,14 @@ const config: Config = {
           DEFAULT: token("navy"),
           hover: token("navy-hover"),
           tint: token("navy-tint"),
+          // O mesmo azul como texto e contorno. Separado do preenchimento porque no tema escuro
+          // um precisa clarear e o outro não.
+          ink: token("navy-ink"),
         },
+        // Cor da marca, igual nos dois temas: o monograma e o item ativo sobre fundo branco.
+        brand: "#0f2a4a",
+        // Status sobre a barra azul, que não muda com o tema.
+        "on-navy": { success: "#4ec286", danger: "#f7968c", waiting: "#d6a854" },
         accent: token("accent"),
         success: token("success"),
         danger: {
@@ -52,6 +66,13 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    plugin(({ addVariant }) => {
+      // Celular deitado, ou em pé com o teclado aberto: sobra largura e falta altura. Em `em`, que em
+      // uma media query é a letra escolhida no navegador: quem usa letra grande também fica sem altura.
+      addVariant("short", "@media (max-height: 31.25em)");
+      addVariant("touch", "@media (pointer: coarse)");
+    }),
+  ],
 };
 export default config;

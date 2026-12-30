@@ -1,17 +1,17 @@
-"use client";
-
 import { cn } from "@/lib/utils";
 import { Monogram } from "./Wordmark";
 
-export interface AvatarProps {
-  variant: "user" | "assistant";
-  /** Inicial do cliente autenticado. */
-  initial?: string | null;
-  className?: string;
-}
+type AvatarProps = { className?: string } & (
+  | { variant: "assistant" }
+  | {
+      variant: "user";
+      /** Inicial do cliente, ou a de "você" no idioma da tela. */
+      initial: string;
+    }
+);
 
-export function Avatar({ variant, initial, className }: AvatarProps) {
-  if (variant === "assistant") {
+export function Avatar({ className, ...props }: AvatarProps) {
+  if (props.variant === "assistant") {
     return <Monogram size={28} tone="dark" className={className} />;
   }
 
@@ -23,7 +23,7 @@ export function Avatar({ variant, initial, className }: AvatarProps) {
       )}
       aria-hidden="true"
     >
-      {initial ? initial.toUpperCase() : "V"}
+      {props.initial.toUpperCase()}
     </span>
   );
 }

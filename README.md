@@ -4,72 +4,167 @@
 
 [![CI](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Front-end/actions/workflows/ci.yml/badge.svg)](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Front-end/actions/workflows/ci.yml)
 
-Chat interface for a fictional bank's AI assistant. The conversation logic lives in the
-[back end](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end) (Python, FastAPI);
-this app renders it.
+The web interface of a fictional bank's AI assistant, in Portuguese and English: AI helps read the
+message, code decides the credit, the customer confirms, a person can review, and every step can be
+inspected.
 
-**[Live demo](https://ia-agent-tech-for-humans-frontend.vercel.app/)** (the interface is in
-Portuguese). Click a demo customer to log in; no account is needed. The API sleeps when idle, so
-the first load can take about a minute.
+**[Open the live demo](https://ia-agent-tech-for-humans-frontend.vercel.app)**. No account needed. The
+API runs on a free plan that sleeps, so the first answer can take about 35 seconds.
 
-**Stack:** Next.js 14 (App Router) · TypeScript · Tailwind CSS · Axios · Vitest · Playwright
+![A denied request: the amounts, the reason and what would change the result](docs/screenshots/decision-1280-en.png)
 
-## How it works
+## The 60-second path
 
-- Every message goes to the back end, which answers with the text, the conversation `state` and the
-  `available_actions`. The interface follows them: quick replies, placeholder, mobile keyboard,
-  progress bar and end-of-service screen all come from that response.
-- Next.js proxies `/api/*` to the back end, so the browser never makes a cross-origin call.
-- **Cold starts are expected.** The first request waits up to 60 seconds and is tried three times,
-  and after four seconds the customer is told that the server is starting.
-- **Errors become plain sentences.** HTTP failures, including FastAPI's list-shaped 422 details, are
-  shown as messages in the chat, and the conversation can continue.
-- **Reloading keeps the conversation.** The session id is kept in `sessionStorage` and resumed.
-  Ending the service discards the session and its token.
+Each link signs you in as a fictional customer and tells you what to press.
 
-## Tests
+| Scenario | What happens |
+|---|---|
+| [See a request denied, and why](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=denial) | Maria asks for R$ 15,000 with a score that allows R$ 1,000. The card shows the rule that said no and what would change the result |
+| [Send a decision to a human, then be the human](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=review) | Fernanda asks for more than the system approves alone. You confirm the request, decide it at the credit desk, and find the answer in the conversation |
+| [See what each answer cost](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=cost) | Camila asks three things. Under each answer: what decided it, how long it took and what it cost |
 
-```bash
-npm test                          # 24 unit tests (Vitest)
-npx playwright install chromium   # first time only
-npm run test:e2e                  # 9 browser tests (Playwright)
+With more time, [How it works](https://ia-agent-tech-for-humans-frontend.vercel.app/en/how-it-works) has
+live numbers, the test results with their mistakes, and a lab where you write in the model's place and
+try to get past the guard.
+
+| [First screen](docs/screenshots/first-screen-1280-en.png) | [Decision](docs/screenshots/decision-1280-en.png) | [What decided it](docs/screenshots/trace-1280-en.png) | [Credit desk](docs/screenshots/desk-1280-en.png) |
+|---|---|---|---|
+| ![First screen on a phone](docs/screenshots/first-screen-375-en.png) | ![Decision on a phone](docs/screenshots/decision-375-en.png) | ![What decided the answer, on a phone](docs/screenshots/trace-375-en.png) | ![Credit desk on a phone](docs/screenshots/desk-375-en.png) |
+
+This repository is the interface. The conversation, the credit policy and the evaluations are in the
+[back end](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end).
+
+## What is worth your time
+
+The tests are named in Portuguese. Hover over a test link to see the name.
+
+1. **The screen never reads the assistant's sentences.** Buttons, keyboard and input masks come from
+   typed fields, because an earlier version looked for a Portuguese word in the reply and lost its Yes
+   and No buttons when the reply came in English.
+   [chips.ts](src/components/chat/chips.ts) ·
+   [test](src/components/chat/chips.test.ts "o texto da mensagem nunca cria botões")
+2. **A lost answer never becomes a second request.** A retry carries the same id, so the API can return
+   the answer it stored, and the screen says "No answer" instead of "Not sent", because the request may
+   have been carried out.
+   [store.ts](src/lib/conversation/store.ts) ·
+   [retry test](src/lib/conversation/store.turns.test.ts "uma mensagem que falhou é reenviada com o mesmo id e vai para o fim da conversa") ·
+   [confirmation test](e2e/credit.spec.ts "sem resposta do servidor, a proposta continua e repetir usa o mesmo id")
+3. **The conversation lives outside React, and ending it is final.** Changing the language unmounts the
+   page without losing a message, and a reply that arrives after the end cannot bring back the previous
+   customer's data.
+   [store.ts](src/lib/conversation/store.ts) ·
+   [language test](e2e/languages.spec.ts "trocar de idioma mantém a conversa, e o próximo turno já vai no idioma novo") ·
+   [ending test](e2e/failures.spec.ts "encerrar com uma resposta a caminho não traz o cliente anterior de volta")
+4. **A sleeping API is a normal case.** The pages are built in advance, a scenario chosen too early
+   starts by itself, and the timeouts grow from the inside out (50 s in the proxy, 60 s in the function,
+   65 s in the browser), so the visitor gets the explanation and not a generic failure.
+   [timeouts.ts](src/lib/proxy/timeouts.ts) ·
+   [scenario test](e2e/entry.spec.ts "um roteiro escolhido com o servidor dormindo começa sozinho quando ele acorda") ·
+   [timeout test](src/lib/proxy/headers.test.ts "cada camada espera mais que a de dentro, e todas mais que o servidor leva para acordar")
+5. **The API knows which visitor is calling, and the browser cannot forge it.** `/api` goes through a
+   server route that drops every header outside a short list, then adds a shared secret and the address
+   written by Vercel. Without it, one visitor could use up everybody's rate limit.
+   [headers.ts](src/lib/proxy/headers.ts) ·
+   [test](e2e/proxy.spec.ts "o pedido chega inteiro à API, sem o que o navegador tentou forjar")
+6. **The site shows its own mistakes.** How it works lists sentences the rules still misread and says
+   which figure to trust, because a page with only good numbers cannot be checked.
+   [evalSummary.ts](src/components/how/evalSummary.ts) ·
+   [list test](src/components/how/numbers.test.tsx "lista as frases erradas quando o relatório as traz") ·
+   [order test](src/components/how/numbers.test.tsx "todo conjunto não lido aparece, e o de quem nunca viu o projeto vem na frente")
+7. **Input masks never move a digit.** `5/3/1990`, `1990-05-15` and `15051990` are all dates people
+   type, so a test types birth dates from 1901 to 2015 in seven formats, one key at a time.
+   [masks.ts](src/lib/masks.ts) ·
+   [test](src/lib/masks.test.ts "nenhuma data de nascimento plausível muda de valor, em nenhum formato aceito")
+8. **The content policy says what it does not stop.** Pages built in advance cannot carry a nonce, so
+   inline scripts stay allowed, and the file explains what still holds and what does not.
+   [next.config.mjs](next.config.mjs) ·
+   [test](e2e/security.spec.ts "fetch, beacon, imagem, formulário e script de fora são barrados")
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph browser[Browser]
+        pages["Pages in two languages,<br/>built in advance"] --- store["ConversationStore<br/>one per tab, outside React"]
+        store --> wire["wire.ts<br/>checks every answer"]
+    end
+    wire -->|"/api, same origin"| proxy["Next.js route<br/>header list, visitor address, secret"]
+    proxy --> api["Back end, FastAPI<br/>rules, credit policy, decision records"]
 ```
 
-CI runs lint, type check, unit tests, build and the browser tests on every pull request. The browser
-tests mock the API inside the page, so they need neither the back end nor the network. They cover
-one-click login, mobile layout, the cold-start notice, recovery after failed attempts, a rejected
-message, and discarding the credential when the service ends.
+Next.js 16 (App Router), React 19, TypeScript, next-intl 4 and Tailwind CSS 3. Every text is in
+[messages/](messages), with the same keys in both languages, and a
+[test](src/i18n/messages.test.ts "têm as mesmas chaves nos dois idiomas") compares the two files.
 
 ## Run it locally
 
-Requires Node 20 and the back end running on port 8000.
+Start the [back end](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end) on port 8000.
+It needs no API key. Then, with Node 24:
 
 ```bash
 npm install
-cp .env.example .env.local   # BACKEND_URL=http://localhost:8000
+cp .env.example .env.local
 npm run dev                  # http://localhost:3000
 ```
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `BACKEND_URL` | `http://localhost:8000` | Back-end URL used by the Next.js proxy |
-| `NEXT_PUBLIC_API_URL` | `/api` | Base path for browser calls (keeps the proxy) |
-| `NEXT_PUBLIC_API_TIMEOUT` | `30000` | Message timeout in ms (the first request waits at least 60 s) |
+| Variable | Purpose |
+|---|---|
+| `BACKEND_URL` | Where the server forwards `/api`. A production build on Vercel fails without it |
+| `PROXY_SECRET` | Proves to the API that a request came through this site. Same value on both sides, server only, empty on your machine |
+| `NEXT_PUBLIC_SITE_URL` | Public address for share links. Vercel fills it in by itself |
 
-## Project structure
+## How it is measured
 
-```
-src/
-  app/               layout and the single page
-  components/chat/   conversation, input, quick replies, progress, session panel
-  components/ui/     button, avatar, wordmark
-  hooks/useChat.ts   conversation state, startup retries, sending messages
-  services/          API client and session storage
-  types/             API contracts, same states as the back end
-e2e/                 browser tests and mocked API responses
+```bash
+npm test                          # unit tests (Vitest)
+npx playwright install chromium   # first time only
+npm run test:e2e                  # browser tests (Playwright)
 ```
 
-The [Portuguese README](README.pt-BR.md) also describes the visual design.
+There are more than 700 unit tests and 400 browser tests, and each command prints today's count. Every
+browser test runs once in each language. The main screens are checked at 320, 375, 768 and 1280 px, in
+light and dark, for clipped content and with axe (WCAG 2.2 AA). CI runs all of it on every pull request,
+with a dependency audit, lint, types and the build.
+
+**The seam with the back end.** [realAnswers.ts](src/test/realAnswers.ts) holds real answers of the API,
+recorded by a [script](scripts/record-answers.mjs). The type checker compares them with the types, and
+[contract.test.ts](src/test/contract.test.ts) fails if a parser loses a field or a shared mock could not
+have come from the API. `npm run contract:check`, also in CI, compares this repository with the back end's
+`main`: the fields and codes of its OpenAPI document, the [scenarios](docs/scenarios.json) and the files
+this site links to.
+
+The limits:
+
+- The browser tests use a simulated API, checked against the recorded answers. None of them talks to the
+  real back end.
+- The automatic tests run only in Chromium. Safari's engine was tried by hand once and led to three fixes.
+  No real iPhone or Android, no real screen reader.
+- axe finds part of the accessibility problems, not all of them.
+- [src/docs.test.ts](src/docs.test.ts) fails when a file, a test or a figure named on this page is gone.
+  It cannot tell whether a sentence is still a good description.
+
+How often the assistant understands people is measured in the back end, and the live page shows the same
+report.
+
+## Not built, on purpose
+
+- **Credit maths in the browser.** The simulator asks the API, because a second copy of the formula would
+  one day disagree with the first.
+- **A state, data or component library.** One conversation per tab fits in one class, and the native
+  `<dialog>` already holds the focus and closes with Esc.
+
+The back end explains why there is no token streaming, no agent framework and no invented figures.
+
+## Demo only, and what a real bank would need
+
+| Here | In a real bank |
+|---|---|
+| Sign-in with a CPF (the Brazilian tax ID) and a birth date, or one click on a fictional customer | Strong authentication, with at least a second factor |
+| Whoever made the request can open the credit desk and decide it | A separate application, with staff sign-in and rules on who may decide what |
+| An outside assistant connects over MCP with a token copied by hand, and only if the API has this turned on | OAuth, with consent on the bank's own page |
+| A free API that sleeps and keeps sessions in memory: a restart ends every conversation | A server that stays up, with sessions in a shared store |
+| The session id is in `sessionStorage`, where a script on the page could read it | An `HttpOnly` cookie, and a content policy with a nonce |
+| The model's wording was never measured with a real model. The evaluations use none, or stand-ins that misbehave | An evaluation with the chosen model, before release and after every change of version |
 
 ## License
 

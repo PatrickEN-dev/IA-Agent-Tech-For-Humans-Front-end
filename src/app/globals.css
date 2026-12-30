@@ -6,26 +6,54 @@
   Tokens de cor (RGB sem vírgulas, para o Tailwind aplicar opacidade).
   Direção: portal bancário corporativo. Superfícies sólidas, bordas finas, um único
   azul-marinho institucional, verde e vermelho apenas com significado funcional.
+
+  O azul tem dois papéis: --navy preenche (barra, botão principal, sempre com texto branco) e
+  --navy-ink escreve e contorna. No tema escuro o segundo clareia, senão some no fundo.
 */
 :root {
+  color-scheme: light;
   --canvas: 243 245 247;
   --surface: 255 255 255;
   --surface-muted: 247 248 250;
   --line: 218 223 230;
   --line-strong: 190 198 208;
+  --line-control: 124 136 150;
   --ink: 27 36 48;
   --ink-muted: 91 103 115;
   --navy: 15 42 74;
   --navy-hover: 20 56 98;
   --navy-tint: 233 239 246;
+  --navy-ink: 15 42 74;
   --accent: 184 134 46;
   --success: 24 122 78;
   --danger: 180 35 24;
   --danger-tint: 253 236 234;
 }
 
-html {
-  color-scheme: light;
+/* data-theme é posto por public/theme.js antes da primeira pintura. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: 12 17 24;
+  --surface: 21 28 38;
+  --surface-muted: 16 22 31;
+  --line: 44 55 70;
+  --line-strong: 72 86 105;
+  --line-control: 112 128 148;
+  --ink: 229 234 240;
+  --ink-muted: 163 175 189;
+  --navy: 34 72 118;
+  --navy-hover: 44 90 146;
+  --navy-tint: 28 44 66;
+  --navy-ink: 152 190 236;
+  --accent: 214 168 84;
+  --success: 78 194 134;
+  --danger: 247 150 140;
+  --danger-tint: 56 28 29;
+}
+
+/* data-resuming também vem do theme.js: há uma conversa a retomar, e não uma visita nova. */
+:root[data-resuming] [data-first-screen] {
+  visibility: hidden;
 }
 
 body {
@@ -49,13 +77,18 @@ body {
   border-radius: 6px;
 }
 
+/*
+  Com as cores do sistema (o alto contraste do Windows) o navegador apaga os fundos, e com eles o que
+  só o fundo dizia: a opção marcada, o idioma atual, o quanto andou. Esta classe devolve o destaque, na
+  cor que a pessoa escolheu para isso, e não muda nada fora desse modo.
+*/
 @layer utilities {
-  .scrollbar-none {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-  .scrollbar-none::-webkit-scrollbar {
-    display: none;
+  @media (forced-colors: active) {
+    .forced-fill {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+    }
   }
 }
 
