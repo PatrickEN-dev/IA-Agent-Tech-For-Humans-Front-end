@@ -15,12 +15,16 @@ const apiOrigin = /^https?:/.test(process.env.NEXT_PUBLIC_API_URL ?? "")
  * ar junto com o back-end. O Next escreve os dados da página em scripts dentro do HTML, então
  * `script-src` precisa de 'unsafe-inline'.
  *
- * O que essa concessão deixa passar, o resto da política contém:
- * - connect-src e form-action: um script injetado não tem para onde mandar a sessão;
+ * O que o resto da política ainda segura:
+ * - connect-src, img-src e form-action: fetch, beacon, imagem e formulário só para a nossa origem;
+ * - script-src: nenhum arquivo de script de fora;
  * - script-src-attr: nada de onclick="..." vindo de marcação injetada;
  * - base-uri, object-src e frame-ancestors: sem desvio de URL, plugin ou iframe de terceiro.
- * E o texto da conversa nunca vira HTML: não há dangerouslySetInnerHTML no projeto (o ESLint
- * impede).
+ *
+ * O que ela não segura: um script que já esteja rodando na página ainda pode levar o navegador para
+ * outro endereço, com o id da sessão na URL. Nenhuma diretiva em uso impede navegação. A defesa
+ * contra isso vem antes: o texto da conversa nunca vira HTML (o ESLint recusa
+ * dangerouslySetInnerHTML), então não há por onde um script entrar.
  *
  * Trusted Types (require-trusted-types-for 'script') foi testado e ficou de fora: ele bloqueia o
  * React ao remontar o <html>, e trocar de idioma deixava a página em branco.
