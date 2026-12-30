@@ -14,7 +14,10 @@ function flatten(tree: Tree, prefix = ""): [string, string][] {
 }
 
 const CATALOGUES = { "pt-BR": flatten(ptBR), en: flatten(en) };
-const params = (text: string) => [...text.matchAll(/\{(\w+)/g)].map((match) => match[1]).sort();
+const names = (text: string, pattern: RegExp) =>
+  [...text.matchAll(pattern)].map((match) => match[1]).sort();
+const params = (text: string) => names(text, /\{(\w+)/g);
+const tags = (text: string) => names(text, /<(\w+)>/g);
 
 describe("catálogos de mensagens", () => {
   it("têm as mesmas chaves nos dois idiomas", () => {
@@ -22,11 +25,14 @@ describe("catálogos de mensagens", () => {
     expect(keys(CATALOGUES.en)).toEqual(keys(CATALOGUES["pt-BR"]));
   });
 
-  it("usam os mesmos parâmetros em cada chave", () => {
+  it("usam os mesmos parâmetros e marcas em cada chave", () => {
     const translated = new Map(CATALOGUES.en);
     const different = CATALOGUES["pt-BR"].filter(
       // As categorias do plural (one, other) também aparecem na lista e também precisam casar.
-      ([key, text]) => params(text).join() !== params(translated.get(key)!).join()
+      ([key, text]) => {
+        const other = translated.get(key)!;
+        return `${params(text)}${tags(text)}` !== `${params(other)}${tags(other)}`;
+      }
     );
     expect(different).toEqual([]);
   });
@@ -39,9 +45,12 @@ describe("catálogos de mensagens", () => {
       locale,
       messages,
       onError: (error) => failures.push(error.message),
-    }) as unknown as (key: string, values: Record<string, number>) => string;
+    }).markup as unknown as (key: string, values: Record<string, unknown>) => string;
     for (const [key, text] of CATALOGUES[locale]) {
-      const values = Object.fromEntries(params(text).map((name) => [name, 2]));
+      const values = Object.fromEntries([
+        ...params(text).map((name) => [name, 2]),
+        ...tags(text).map((name) => [name, (chunks: string) => chunks]),
+      ]);
       expect(t(key, values).trim(), key).not.toBe("");
     }
     expect(failures).toEqual([]);

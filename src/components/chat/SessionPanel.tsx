@@ -1,37 +1,25 @@
 "use client";
 
-import { Lock } from "lucide-react";
-import { cn } from "@/lib/utils";
-import type { ConnectionStatus, DemoPersona, OrchestratorState } from "@/types/api";
-import { describeStage } from "./FlowProgress";
+import { ShieldCheck } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { isFlowOpen, type ConnectionStatus } from "@/lib/conversation/selectors";
+import type { DemoOptions, SessionView } from "@/lib/conversation/store";
+import { SERVICES, type ChipKey } from "./chips";
+import { ConnectionBadge } from "./ConnectionBadge";
+import { useStageLabel } from "./FlowProgress";
 import { PersonaPicker } from "./PersonaPicker";
 
 interface SessionPanelProps {
   connection: ConnectionStatus;
-  currentState: OrchestratorState;
-  isAuthenticated: boolean;
-  userName: string | null;
-  sessionId: string | null;
-  availableActions: string[];
-  personas: DemoPersona[];
-  signupEnabled: boolean;
-  disabled: boolean;
-  onSelect: (message: string) => void;
+  session: SessionView;
+  demo: DemoOptions;
+  /** Protocolo da última decisão de crédito, se houve alguma. */
+  lastProtocol: string | null;
+  pending: boolean;
+  onChip: (chip: ChipKey) => void;
   onSelectPersona: (personaId: string) => void;
+  onCreateAccount: () => void;
 }
-
-const SERVICES: { action: string; label: string; message: string }[] = [
-  { action: "consultar_limite", label: "Consultar limite de crédito", message: "quero ver meu limite" },
-  { action: "solicitar_aumento", label: "Solicitar aumento de limite", message: "quero aumentar meu limite" },
-  { action: "cotacao_cambio", label: "Cotação de moedas", message: "cotação de moedas" },
-  { action: "atualizar_perfil", label: "Atualizar perfil financeiro", message: "quero atualizar meu perfil" },
-];
-
-const CONNECTION_LABEL: Record<ConnectionStatus, string> = {
-  connecting: "Conectando",
-  online: "Online",
-  offline: "Indisponível",
-};
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -45,91 +33,90 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 /** Painel lateral com o resumo do atendimento, como nos portais de internet banking. */
 export function SessionPanel({
   connection,
-  currentState,
-  isAuthenticated,
-  userName,
-  sessionId,
-  availableActions,
-  personas,
-  signupEnabled,
-  disabled,
-  onSelect,
+  session,
+  demo,
+  lastProtocol,
+  pending,
+  onChip,
   onSelectPersona,
+  onCreateAccount,
 }: SessionPanelProps) {
-  const protocol = sessionId ? sessionId.replace(/-/g, "").slice(0, 8).toUpperCase() : "—";
-  const servicesEnabled = isAuthenticated && !disabled && currentState !== "goodbye";
+  const t = useTranslations("panel");
+  const tChips = useTranslations("chips");
+  const stage = useStageLabel(session.state);
+
+  const ended = session.state === "goodbye";
+  const flowOpen = isFlowOpen(session);
+  // Um serviço clicado no meio da entrevista jogava fora as respostas já dadas, sem avisar.
+  const servicesEnabled = session.authenticated && !ended && !flowOpen && !pending;
+  // No encerramento, a mesma lista já está no cartão principal.
+  const showPersonas =
+    !session.authenticated && !ended && (demo.personas.length > 0 || demo.signupEnabled);
 
   return (
-    <aside className="flex flex-col rounded border border-line bg-surface" aria-label="Resumo do atendimento">
+    <aside
+      className="flex flex-col rounded border border-line bg-surface"
+      aria-label={t("region")}
+    >
       <section className="border-b border-line px-4 py-3">
-        <h2 className="text-sm font-semibold text-ink">Atendimento</h2>
+        <h2 className="text-sm font-semibold text-ink">{t("title")}</h2>
         <dl className="mt-1 divide-y divide-line">
-          <Row label="Status">
-            <span className="inline-flex items-center gap-2">
-              <span
-                className={cn(
-                  "h-2 w-2 rounded-full",
-                  connection === "online" ? "bg-success" : connection === "offline" ? "bg-danger" : "bg-accent"
-                )}
-                aria-hidden="true"
-              />
-              {CONNECTION_LABEL[connection]}
-            </span>
+          <Row label={t("status")}>
+            <ConnectionBadge connection={connection} />
           </Row>
-          <Row label="Cliente">{isAuthenticated && userName ? userName : "Não identificado"}</Row>
-          <Row label="Etapa">{describeStage(currentState)}</Row>
-          <Row label="Protocolo">
-            <span className="tabular-nums">{protocol}</span>
+          <Row label={t("customer")}>
+            {session.authenticated && session.user_name ? session.user_name : t("not_identified")}
           </Row>
+          <Row label={t("stage")}>{stage}</Row>
+          {lastProtocol && (
+            <Row label={t("last_protocol")}>
+              <span className="tabular-nums">{lastProtocol}</span>
+            </Row>
+          )}
         </dl>
       </section>
 
-      {!isAuthenticated && (personas.length > 0 || signupEnabled) && (
-        <section className="border-b border-line px-4 py-3">
+      {showPersonas && (
+        <div className="border-b border-line px-4 py-3">
           <PersonaPicker
-            personas={personas}
-            signupEnabled={signupEnabled}
-            disabled={disabled}
+            personas={demo.personas}
+            signupEnabled={demo.signupEnabled}
+            disabled={pending}
             onSelect={onSelectPersona}
-            onCreateAccount={() => onSelect("criar conta")}
+            onCreateAccount={onCreateAccount}
           />
-        </section>
+        </div>
       )}
 
       <section className="border-b border-line px-4 py-3">
-        <h2 className="text-sm font-semibold text-ink">Serviços</h2>
-        {!isAuthenticated && (
-          <p className="mt-1 text-xs text-ink-muted">Disponíveis após a identificação do cliente.</p>
+        <h2 className="text-sm font-semibold text-ink">{t("services")}</h2>
+        {!ended && (!session.authenticated || flowOpen) && (
+          <p className="mt-1 text-xs text-ink-muted">
+            {t(session.authenticated ? "services_during_flow" : "services_after_sign_in")}
+          </p>
         )}
-        <ul className="mt-1 -mx-2">
-          {SERVICES.map((service) => {
-            const listed = availableActions.includes(service.action);
-            const enabled = servicesEnabled && listed;
-            return (
-              <li key={service.action}>
-                <button
-                  type="button"
-                  disabled={!enabled}
-                  onClick={() => onSelect(service.message)}
-                  className="w-full rounded px-2 py-1.5 text-left text-sm text-ink transition-colors hover:bg-navy-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 disabled:cursor-default disabled:text-ink-muted/70 disabled:hover:bg-transparent"
-                >
-                  {service.label}
-                </button>
-              </li>
-            );
-          })}
+        <ul className="-mx-2 mt-1">
+          {SERVICES.map((service) => (
+            <li key={service}>
+              <button
+                type="button"
+                disabled={!servicesEnabled || !session.available_actions.includes(service)}
+                onClick={() => onChip(service)}
+                className="w-full rounded px-2 py-1.5 text-left text-sm text-ink transition-colors hover:bg-navy-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink disabled:cursor-default disabled:text-ink-muted disabled:hover:bg-transparent"
+              >
+                {tChips(`${service}.label`)}
+              </button>
+            </li>
+          ))}
         </ul>
       </section>
 
       <section className="px-4 py-3 text-xs leading-relaxed text-ink-muted">
-        <p className="flex items-center gap-1.5 font-medium text-ink">
-          <Lock size={12} aria-hidden="true" />
-          Segurança
-        </p>
-        <p className="mt-1">
-          O assistente nunca solicita senha, código do cartão ou token. Se algo parecer estranho,
-          encerre o atendimento.
-        </p>
+        <h2 className="flex items-center gap-1.5 font-medium text-ink">
+          <ShieldCheck size={13} aria-hidden="true" />
+          {t("safety")}
+        </h2>
+        <p className="mt-1">{t("safety_text")}</p>
       </section>
     </aside>
   );

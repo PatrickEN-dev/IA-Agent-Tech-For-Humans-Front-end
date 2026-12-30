@@ -1,94 +1,79 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useChat } from "@/hooks/useChat";
-import type { ConnectionStatus } from "@/types/api";
+import { connectionOf, lastProtocolOf } from "@/lib/conversation/selectors";
+import { AnswerCards } from "./AnswerCards";
+import { ChatFooter } from "./ChatFooter";
 import { ChatHeader } from "./ChatHeader";
 import { ChatMessages } from "./ChatMessages";
-import { ChatFooter } from "./ChatFooter";
 import { SessionPanel } from "./SessionPanel";
 
 export function ChatContainer() {
-  const {
-    messages,
-    personas,
-    demoNotice,
-    signupEnabled,
-    loginAsPersona,
-    isLoading,
-    isReady,
-    isWakingUp,
-    initFailed,
-    sessionId,
-    currentState,
-    isAuthenticated,
-    userName,
-    availableActions,
-    hasPendingOffer,
-    lastAssistantMessage,
-    messagesEndRef,
-    sendMessage,
-    resetChat,
-    retryInit,
-  } = useChat();
-
-  const isInitializing = !isReady && messages.length === 0 && !initFailed;
-  const connection: ConnectionStatus = initFailed ? "offline" : isReady ? "online" : "connecting";
+  const t = useTranslations("conversation");
+  const chat = useChat();
+  const { state } = chat;
+  const { session, demo, messages, pending, phase } = state;
+  const connection = connectionOf(state);
 
   return (
     <div className="flex h-[100dvh] flex-col">
       <ChatHeader
         connection={connection}
-        isAuthenticated={isAuthenticated}
-        userName={userName}
-        onLogout={resetChat}
+        customerName={session.authenticated ? session.user_name : null}
+        onEndService={session.authenticated ? chat.restart : null}
       />
 
       <div className="mx-auto flex w-full max-w-6xl flex-1 gap-4 overflow-hidden md:p-4">
-        <section
+        <main
           className="flex min-w-0 flex-1 flex-col overflow-hidden bg-surface md:rounded md:border md:border-line"
-          aria-label="Conversa com o assistente"
+          aria-label={t("region")}
         >
+          <h1 className="sr-only">{t("heading")}</h1>
           <ChatMessages
             messages={messages}
-            isLoading={isLoading}
-            isInitializing={isInitializing}
-            isWakingUp={isWakingUp}
-            initFailed={initFailed}
-            userName={userName}
-            onRetry={retryInit}
-            messagesEndRef={messagesEndRef}
+            phase={phase}
+            pending={pending}
+            slow={state.slow}
+            failure={state.failure}
+            customerName={session.user_name}
+            onRetryOpening={chat.retryOpening}
+            onRetryMessage={chat.retryMessage}
+            renderCards={(message) => (
+              <AnswerCards
+                message={message}
+                isLatest={message === messages.at(-1)}
+                disabled={pending}
+                onChip={chat.sendChip}
+              />
+            )}
           />
-          {!isInitializing && (
+          {messages.length > 0 && (
             <ChatFooter
-              currentState={currentState}
-              isAuthenticated={isAuthenticated}
-              availableActions={availableActions}
-              hasPendingOffer={hasPendingOffer}
-              lastAssistantMessage={lastAssistantMessage}
-              isLoading={isLoading}
-              personas={personas}
-              signupEnabled={signupEnabled}
-              demoNotice={demoNotice}
-              onSend={sendMessage}
-              onRestart={resetChat}
-              onSelectPersona={loginAsPersona}
+              session={session}
+              demo={demo}
+              pending={pending}
+              onSend={chat.send}
+              onChip={chat.sendChip}
+              onResolveAction={chat.resolveAction}
+              onRestart={chat.restart}
+              onSelectPersona={chat.loginAsPersona}
+              onCreateAccount={chat.startSignup}
             />
           )}
-        </section>
+        </main>
 
-        <div className="hidden w-[300px] shrink-0 md:block">
+        {/* Com rolagem própria: em um notebook de 650 px de altura o painel não cabe inteiro. */}
+        <div className="hidden w-[280px] shrink-0 overflow-y-auto md:block lg:w-[300px]">
           <SessionPanel
             connection={connection}
-            currentState={currentState}
-            isAuthenticated={isAuthenticated}
-            userName={userName}
-            sessionId={sessionId}
-            availableActions={availableActions}
-            personas={personas}
-            signupEnabled={signupEnabled}
-            disabled={isLoading}
-            onSelect={sendMessage}
-            onSelectPersona={loginAsPersona}
+            session={session}
+            demo={demo}
+            lastProtocol={lastProtocolOf(messages)}
+            pending={pending}
+            onChip={chat.sendChip}
+            onSelectPersona={chat.loginAsPersona}
+            onCreateAccount={chat.startSignup}
           />
         </div>
       </div>

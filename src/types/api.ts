@@ -1,39 +1,15 @@
-export interface UnifiedChatRequest {
-  session_id?: string;
-  message: string;
-}
+/**
+ * Contrato HTTP com o back-end (CONTRACT.md, seção 4).
+ *
+ * Os nomes são os da API, sem tradução para camelCase: assim uma busca por `proposed_action`
+ * encontra os dois lados. O que um back-end antigo ainda não manda é completado em
+ * lib/conversation/wire.ts, e daqui para dentro nenhum campo é opcional sem motivo.
+ */
 
-export interface RedirectAction {
-  should_redirect: boolean;
-  target_agent?: string;
-  reason?: string;
-  suggested_action?: string;
-}
+export type Locale = "pt-BR" | "en";
 
-export interface UnifiedChatResponse {
-  session_id: string;
-  message: string;
-  state: OrchestratorState;
-  authenticated: boolean;
-  token?: string | null;
-  user_name?: string | null;
-  current_agent: AgentType;
-  available_actions: string[];
-  redirect_suggestion?: RedirectAction | null;
-}
+// ---------------------------------------------------------------- conversa
 
-// FastAPI devolve `detail` como string nos erros de negocio, como objeto na autenticacao
-// direta e como lista nos erros de validacao (422).
-export type ApiErrorDetail =
-  | string
-  | { message?: string; remaining_attempts?: number }
-  | Array<{ msg?: string; loc?: unknown[] }>;
-
-export interface ApiError {
-  detail?: ApiErrorDetail;
-}
-
-// Valores exatamente como o backend devolve em `state` (src/agents/orchestrator.py)
 export type OrchestratorState =
   | "welcome"
   | "collecting_cpf"
@@ -59,10 +35,232 @@ export type OrchestratorState =
 
 export type AgentType = "triage" | "credit" | "interview" | "exchange";
 
-// Acao listada em `available_actions` enquanto um fluxo de coleta esta aberto
-export const CANCEL_ACTION = "cancelar";
+/** O tipo de resposta que o assistente está esperando. Define teclado, máscara e atalhos. */
+export type Expects =
+  | "cpf"
+  | "date"
+  | "cep"
+  | "name"
+  | "yes_no"
+  | "amount"
+  | "currency"
+  | "employment"
+  | "integer"
+  | "free_text";
 
-export type ConnectionStatus = "connecting" | "online" | "offline";
+export interface PendingOffer {
+  intent: string;
+}
+
+export interface Insight {
+  code: string;
+  message: string;
+  action: string | null;
+}
+
+export interface RedirectAction {
+  should_redirect: boolean;
+  target_agent?: string;
+  reason?: string;
+  suggested_action?: string;
+}
+
+/** Os campos que descrevem em que ponto a conversa está, comuns a cada turno e à retomada. */
+export interface ConversationStatus {
+  session_id: string;
+  state: OrchestratorState;
+  authenticated: boolean;
+  /** Idioma em que o assistente respondeu, que pode não ser o da interface. */
+  locale: Locale;
+  user_name: string | null;
+  current_agent: AgentType;
+  available_actions: string[];
+  expects: Expects | null;
+  pending_offer: PendingOffer | null;
+  proposed_action: ProposedAction | null;
+}
+
+/**
+ * Resposta de um turno.
+ *
+ * A API também devolve `token` no turno do login. Ele fica fora do tipo de propósito: o chat
+ * não o usa, e o que não tem nome aqui não acaba guardado no navegador.
+ */
+export interface ChatResponse extends ConversationStatus {
+  message: string;
+  decision: Decision | null;
+  insight: Insight | null;
+  trace: TurnTrace | null;
+}
+
+export interface SnapshotMessage {
+  role: "user" | "assistant";
+  content: string;
+  id?: string;
+  /** ISO 8601. Sem ele a interface não mostra horário, em vez de mostrar o da recarga. */
+  created_at?: string;
+  locale?: Locale;
+  decision?: Decision | null;
+}
+
+/** GET /api/unified/session: o que permite continuar a conversa depois de recarregar a página. */
+export interface SessionSnapshot extends ConversationStatus {
+  messages: SnapshotMessage[];
+}
+
+// ---------------------------------------------------------------- ações e decisões
+
+export type DecisionOutcome = "approved" | "already_covered" | "pending_review" | "denied";
+export type ActionDecision = "confirm" | "reject";
+
+export interface ProposedAction {
+  id: string;
+  type: "limit_increase" | "limit_decrease" | "profile_update";
+  current: number | null;
+  proposed: number | null;
+  expected_outcome: "approved" | "pending_review" | "denied" | null;
+  expires_at: string;
+  origin: "chat" | "external_agent";
+}
+
+export interface DecisionFactor {
+  code: string;
+  label: string;
+  points: number;
+  max_points: number;
+}
+
+export interface Counterfactual {
+  code: string;
+  text: string;
+  reachable: boolean;
+}
+
+export interface Decision {
+  protocol: string;
+  kind: "limit_increase" | "limit_decrease" | "interview";
+  outcome: DecisionOutcome;
+  requested: number | null;
+  limit_before: number;
+  limit_after: number;
+  score_before: number;
+  score_after: number;
+  ceiling: number;
+  policy_version: string;
+  rule_id: string;
+  decided_by: "policy" | "analyst";
+  analyst_reason: string | null;
+  origin: "chat" | "api" | "external_agent";
+  created_at: string;
+  reasons: { code: string; text: string }[];
+  factors: DecisionFactor[];
+  counterfactuals: Counterfactual[];
+  can_request_review: boolean;
+}
+
+export interface DecisionList {
+  items: Decision[];
+}
+
+export interface ReviewCase extends Decision {
+  customer_name: string;
+  dossier: { label: string; value: string }[];
+}
+
+export interface ReviewCaseList {
+  items: ReviewCase[];
+}
+
+export interface ReviewCaseRequest {
+  decision: "approve" | "reject";
+  reason: string;
+}
+
+/** Corpo de POST /api/credit/simulate. `profile` usa os nomes da entrevista no back-end. */
+export interface SimulationRequest {
+  requested_limit?: number;
+  profile?: {
+    renda_mensal: number;
+    tipo_emprego: "CLT" | "FORMAL" | "PUBLICO" | "AUTONOMO" | "MEI" | "DESEMPREGADO";
+    despesas: number;
+    num_dependentes: number;
+    tem_dividas: boolean;
+  };
+}
+
+export interface Simulation {
+  score_now: number;
+  score_after: number;
+  ceiling_now: number;
+  ceiling_after: number;
+  outcome: DecisionOutcome | null;
+  factors: DecisionFactor[];
+  next_band: { score: number; limit: number; points_missing: number } | null;
+  best_case: { score: number; ceiling: number };
+  counterfactuals: Counterfactual[];
+}
+
+// ---------------------------------------------------------------- bastidores
+
+export interface TraceStep {
+  kind: "intent" | "transition" | "policy" | "tool" | "llm" | "guard";
+  label: string;
+  detail: string;
+  ms: number | null;
+  status: "ok" | "skipped" | "rejected" | "error";
+}
+
+export interface TurnTrace {
+  request_id: string;
+  locale: Locale;
+  total_ms: number;
+  decided_by: "rule" | "model" | "cache" | "state" | "button" | "persona";
+  steps: TraceStep[];
+  llm: {
+    calls: number;
+    model: string | null;
+    input_tokens: number;
+    output_tokens: number;
+    cost_usd: number;
+  };
+  policy_version: string | null;
+}
+
+export interface Metrics {
+  window: number;
+  turns: number;
+  decided_by: Record<string, number>;
+  p50_ms: number;
+  p95_ms: number;
+  llm_calls: number;
+  llm_cost_usd: number;
+  guard: { passed: number; rejected: number };
+  uptime_s: number;
+  version: string;
+  commit: string | null;
+  model: string | null;
+  breaker: "closed" | "open" | "half_open" | "disabled";
+}
+
+export interface GuardVerdict {
+  status: "not_run" | "passed" | "rejected";
+  violations: { rule: string; excerpt: string }[];
+}
+
+export interface GuardLabScenarios {
+  scenarios: { id: string; technical: string }[];
+}
+
+export interface GuardLabRequest {
+  scenario_id: string;
+  rewrite: string;
+  locale?: Locale;
+}
+
+export interface GuardLabResult {
+  verdict: GuardVerdict;
+  delivered: string;
+}
 
 // ---------------------------------------------------------------- demonstração
 
@@ -87,15 +285,17 @@ export interface DemoPersonasResponse {
   personas: DemoPersona[];
 }
 
-// ---------------------------------------------------------------- retomada
+// ---------------------------------------------------------------- erros
 
-/** Estado devolvido por GET /unified/session/{id}, usado para sobreviver a um F5. */
-export interface SessionSnapshot {
-  session_id: string;
-  state: OrchestratorState;
-  authenticated: boolean;
-  user_name?: string | null;
-  current_agent: AgentType;
-  available_actions: string[];
-  messages: { role: "user" | "assistant"; content: string }[];
+/**
+ * O FastAPI devolve `detail` como texto nos erros de negócio, como objeto em alguns erros e
+ * como lista nos de validação (422).
+ */
+export type ApiErrorDetail =
+  | string
+  | { message?: string; code?: string }
+  | Array<{ msg?: string; loc?: unknown[] }>;
+
+export interface ApiError {
+  detail?: ApiErrorDetail;
 }

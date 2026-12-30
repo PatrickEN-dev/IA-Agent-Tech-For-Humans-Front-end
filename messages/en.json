@@ -29,10 +29,8 @@
     "typing": "Typing",
     "still_waiting": "The server is taking longer than usual. Your message was sent, please wait a little longer.",
     "go_to_last": "Latest message",
-    "sending": "Sending",
     "not_sent": "Not sent",
-    "try_again": "Try again",
-    "start_over": "Start a new conversation"
+    "try_again": "Try again"
   },
   "composer": {
     "label": "Message",
@@ -71,7 +69,7 @@
   },
   "chips": {
     "group": "Suggested replies",
-    "sign_in_as": "Sign in as {name} ({score})",
+    "sign_in_as": "<hidden>Sign in as </hidden>{name} · score {score}",
     "yes": { "label": "Yes", "message": "yes" },
     "no": { "label": "No", "message": "no" },
     "cancel": { "label": "Cancel", "message": "cancel" },

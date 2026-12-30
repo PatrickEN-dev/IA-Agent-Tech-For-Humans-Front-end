@@ -29,10 +29,8 @@
     "typing": "Digitando",
     "still_waiting": "O servidor está demorando mais que o normal. Sua mensagem foi enviada, aguarde mais um pouco.",
     "go_to_last": "Última mensagem",
-    "sending": "Enviando",
     "not_sent": "Não enviada",
-    "try_again": "Tentar novamente",
-    "start_over": "Iniciar novo atendimento"
+    "try_again": "Tentar novamente"
   },
   "composer": {
     "label": "Mensagem",
@@ -71,7 +69,7 @@
   },
   "chips": {
     "group": "Respostas sugeridas",
-    "sign_in_as": "Entrar como {name} ({score})",
+    "sign_in_as": "<hidden>Entrar como </hidden>{name} · score {score}",
     "yes": { "label": "Sim", "message": "sim" },
     "no": { "label": "Não", "message": "não" },
     "cancel": { "label": "Cancelar", "message": "cancelar" },

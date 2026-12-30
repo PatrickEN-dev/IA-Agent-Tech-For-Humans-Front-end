@@ -1,11 +1,35 @@
-export type MessageRole = "user" | "assistant";
+import type { Failure } from "@/lib/conversation/failure";
+import type { ActionDecision, Decision, Insight, Locale, ProposedAction, TurnTrace } from "./api";
 
-export type MessageVariant = "default" | "error";
-
-export interface ChatMessage {
+interface BaseMessage {
   id: string;
-  role: MessageRole;
   content: string;
-  timestamp: Date;
-  variant?: MessageVariant;
+  /** `null` quando o servidor não informou o horário (conversa retomada). */
+  timestamp: Date | null;
+  /** Idioma do texto, que não muda quando a interface troca de idioma. */
+  locale: Locale;
 }
+
+export interface UserMessage extends BaseMessage {
+  role: "user";
+  status: "sending" | "sent" | "failed";
+  failure: Failure | null;
+  /** Preenchido quando a mensagem é o clique em um botão de confirmar ou recusar. */
+  action: { id: string; decision: ActionDecision } | null;
+}
+
+/**
+ * Resposta do assistente e o que veio com ela.
+ *
+ * Os campos além do texto são a matéria-prima dos cards exibidos abaixo da resposta (ver
+ * AnswerCards): a mensagem guarda o dado, e não o card, para sobreviver à troca de idioma.
+ */
+export interface AssistantMessage extends BaseMessage {
+  role: "assistant";
+  proposedAction: ProposedAction | null;
+  decision: Decision | null;
+  insight: Insight | null;
+  trace: TurnTrace | null;
+}
+
+export type ChatMessage = UserMessage | AssistantMessage;

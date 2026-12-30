@@ -13,7 +13,7 @@ export function Monogram({ size = 28, tone = "dark", className }: MonogramProps)
     <span
       className={cn(
         "inline-grid shrink-0 select-none place-items-center rounded font-semibold leading-none tracking-tight",
-        tone === "light" ? "bg-surface text-navy" : "bg-navy text-white",
+        tone === "light" ? "bg-white text-brand" : "bg-navy text-white",
         className
       )}
       style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}
@@ -31,12 +31,12 @@ interface WordmarkProps {
 
 export function Wordmark({ tone = "light", className }: WordmarkProps) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
+    <span className={cn("inline-flex shrink-0 items-center gap-2.5", className)}>
       <Monogram size={28} tone={tone} />
       <span
         className={cn(
           "text-[15px] font-semibold tracking-tight",
-          tone === "light" ? "text-white" : "text-navy"
+          tone === "light" ? "text-white" : "text-navy-ink"
         )}
       >
         Banco Ágil

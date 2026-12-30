@@ -1,139 +1,120 @@
+import { parseChatResponse, parseSnapshot } from "@/lib/conversation/wire";
 import { HttpError, requestJson, type RequestOptions } from "@/lib/http";
 import type {
-  UnifiedChatResponse,
+  ActionDecision,
+  ChatResponse,
   DemoPersonasResponse,
+  Locale,
   SessionSnapshot,
 } from "@/types/api";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
-const API_TIMEOUT = Number(process.env.NEXT_PUBLIC_API_TIMEOUT) || 30000;
-// O backend no plano free do Render dorme apos 15 min; a primeira chamada pode levar ~1 min.
-const INIT_TIMEOUT = Math.max(API_TIMEOUT, 60000);
-const TOKEN_KEY = "auth_token";
-const SESSION_KEY = "chat_session_id";
+// O back-end no plano gratuito do Render dorme depois de 15 min parado, e acordar leva cerca de
+// um minuto. Isso pode acontecer no meio de uma conversa, não só na abertura.
+const API_TIMEOUT_MS = Number(process.env.NEXT_PUBLIC_API_TIMEOUT) || 60_000;
 
-function storageGet(key: string): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return sessionStorage.getItem(key);
-  } catch {
-    return null;
-  }
+/** O que toda chamada precisa saber: o idioma da interface e como ser cancelada. */
+interface CallContext {
+  locale: Locale;
+  signal?: AbortSignal;
 }
 
-function storageSet(key: string, value: string | null): void {
-  if (typeof window === "undefined") return;
-  try {
-    if (value === null) sessionStorage.removeItem(key);
-    else sessionStorage.setItem(key, value);
-  } catch {
-    // Navegacao privada ou storage bloqueado: a conversa segue so em memoria.
-  }
+type Call = Pick<RequestOptions, "method" | "body" | "keepalive"> & { sessionId?: string };
+
+function call(path: string, { locale, signal }: CallContext, options: Call = {}): Promise<unknown> {
+  const { sessionId, ...request } = options;
+  return requestJson<unknown>(`${API_BASE_URL}${path}`, {
+    ...request,
+    signal,
+    timeoutMs: API_TIMEOUT_MS,
+    headers: {
+      "Accept-Language": locale,
+      // No cabeçalho, e nunca na URL: o endereço fica gravado nos logs de todo proxy do caminho.
+      ...(sessionId ? { "X-Session-Id": sessionId } : {}),
+    },
+  });
 }
 
-class ApiService {
-  private async request<T>(path: string, options: Omit<RequestOptions, "timeoutMs"> & { timeoutMs?: number } = {}): Promise<T> {
-    const token = this.getToken();
+/** Um 4xx na retomada diz que aquela sessão não serve mais. O resto é falha passageira. */
+function isGone(error: unknown): boolean {
+  if (!(error instanceof HttpError) || error.status === null) return false;
+  return error.status >= 400 && error.status < 500 && ![408, 429].includes(error.status);
+}
+
+/**
+ * Chamadas à API. Sem estado: quem guarda a sessão é o ConversationStore, que é também quem
+ * sabe se uma resposta ainda interessa. Quando este módulo gravava a sessão por conta própria,
+ * a resposta atrasada de um atendimento encerrado trazia o cliente anterior de volta.
+ */
+export const chatApi = {
+  async init(context: CallContext): Promise<ChatResponse> {
+    const body = { locale: context.locale };
+    return parseChatResponse(await call("/unified/init", context, { method: "POST", body }));
+  },
+
+  /** Devolve `null` se a sessão não existe mais. Falha de rede é erro, e não sessão perdida. */
+  async resume(sessionId: string, context: CallContext): Promise<SessionSnapshot | null> {
     try {
-      return await requestJson<T>(`${API_BASE_URL}${path}`, {
-        timeoutMs: API_TIMEOUT,
-        ...options,
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-      });
+      return parseSnapshot(await call("/unified/session", context, { sessionId }));
     } catch (error) {
-      if (error instanceof HttpError && error.status === 401) this.logout();
+      if (isGone(error)) return null;
       throw error;
     }
-  }
+  },
 
-  getToken(): string | null {
-    return storageGet(TOKEN_KEY);
-  }
+  /** Repetir o mesmo `clientMessageId` devolve a resposta já dada, sem executar de novo. */
+  async sendMessage(
+    turn: { sessionId: string; message: string; clientMessageId: string; keepalive?: boolean },
+    context: CallContext
+  ): Promise<ChatResponse> {
+    const body = {
+      session_id: turn.sessionId,
+      message: turn.message,
+      client_message_id: turn.clientMessageId,
+      locale: context.locale,
+    };
+    return parseChatResponse(
+      await call("/unified/chat", context, { method: "POST", body, keepalive: turn.keepalive })
+    );
+  },
 
-  getSessionId(): string | null {
-    return storageGet(SESSION_KEY);
-  }
-
-  private remember(response: UnifiedChatResponse): void {
-    storageSet(SESSION_KEY, response.session_id);
-    if (response.token) {
-      storageSet(TOKEN_KEY, response.token);
-    }
-  }
-
-  /**
-   * Retoma a conversa de uma sessao anterior, se ela ainda existir no servidor.
-   *
-   * Chamado antes do `init` no carregamento da pagina: sem isso, um F5 descarta a
-   * conversa inteira e o cliente precisa se identificar de novo.
-   */
-  async resumeSession(): Promise<SessionSnapshot | null> {
-    const sessionId = this.getSessionId();
-    if (!sessionId) return null;
-
-    try {
-      return await this.request<SessionSnapshot>(
-        `/unified/session/${encodeURIComponent(sessionId)}`
-      );
-    } catch {
-      // 404 (sessao expirada) ou servidor reiniciado: segue para o init normal.
-      return null;
-    }
-  }
-
-  /** Personas de demonstracao. Devolve null fora do modo demo (o back-end responde 404). */
-  async getPersonas(): Promise<DemoPersonasResponse | null> {
-    try {
-      return await this.request<DemoPersonasResponse>("/demo/personas");
-    } catch {
-      return null;
-    }
-  }
+  /** Confirma ou recusa uma ação proposta. O id da ação é a chave de idempotência. */
+  async resolveAction(
+    turn: { sessionId: string; actionId: string; decision: ActionDecision },
+    context: CallContext
+  ): Promise<ChatResponse> {
+    const path = `/unified/actions/${encodeURIComponent(turn.actionId)}`;
+    const body = { session_id: turn.sessionId, decision: turn.decision, locale: context.locale };
+    return parseChatResponse(await call(path, context, { method: "POST", body }));
+  },
 
   /**
-   * Entra como uma persona em uma unica chamada.
+   * Entra como uma persona em uma única chamada.
    *
-   * Nao e o mesmo que enviar CPF e data como duas mensagens: isso exibiria o CPF como
-   * se o visitante o tivesse digitado e deixaria a sessao pela metade se a segunda
-   * chamada falhasse.
+   * Não é o mesmo que enviar CPF e data como duas mensagens: isso exibiria o CPF como se o
+   * visitante o tivesse digitado, e deixaria a sessão pela metade se a segunda chamada falhasse.
    */
-  async demoLogin(personaId: string): Promise<UnifiedChatResponse> {
-    const response = await this.request<UnifiedChatResponse>("/unified/demo-login", {
-      method: "POST",
-      body: { session_id: this.getSessionId(), persona_id: personaId },
-    });
+  async demoLogin(
+    login: { sessionId: string | null; personaId: string },
+    context: CallContext
+  ): Promise<ChatResponse> {
+    const body = {
+      ...(login.sessionId ? { session_id: login.sessionId } : {}),
+      persona_id: login.personaId,
+      locale: context.locale,
+    };
+    return parseChatResponse(await call("/unified/demo-login", context, { method: "POST", body }));
+  },
 
-    this.remember(response);
-    return response;
-  }
+  /** Clientes de demonstração. Fora do modo demo o back-end responde 404, e isso não é erro. */
+  async getPersonas(context: CallContext): Promise<DemoPersonasResponse | null> {
+    try {
+      const data = (await call("/demo/personas", context)) as Partial<DemoPersonasResponse> | null;
+      return data?.demo_mode && Array.isArray(data.personas) ? (data as DemoPersonasResponse) : null;
+    } catch {
+      return null;
+    }
+  },
+};
 
-  async initUnifiedChat(): Promise<UnifiedChatResponse> {
-    // Sessao nova: descarta token/sessao anteriores para nao enviar credencial velha.
-    this.logout();
-
-    const response = await this.request<UnifiedChatResponse>("/unified/init", {
-      method: "POST",
-      timeoutMs: INIT_TIMEOUT,
-    });
-
-    this.remember(response);
-    return response;
-  }
-
-  async sendUnifiedMessage(message: string): Promise<UnifiedChatResponse> {
-    const response = await this.request<UnifiedChatResponse>("/unified/chat", {
-      method: "POST",
-      body: { session_id: this.getSessionId(), message },
-    });
-
-    this.remember(response);
-    return response;
-  }
-
-  logout(): void {
-    storageSet(TOKEN_KEY, null);
-    storageSet(SESSION_KEY, null);
-  }
-}
-
-export const apiService = new ApiService();
+export type ChatApi = typeof chatApi;

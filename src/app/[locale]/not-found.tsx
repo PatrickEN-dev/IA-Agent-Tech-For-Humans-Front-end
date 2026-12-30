@@ -10,7 +10,7 @@ export default function NotFound() {
         <p className="mt-1 text-sm text-ink-muted">{t("text")}</p>
         <Link
           href="/"
-          className="mt-4 inline-block text-sm font-medium text-navy underline underline-offset-4"
+          className="mt-4 inline-block text-sm font-medium text-navy-ink underline underline-offset-4"
         >
           {t("back")}
         </Link>

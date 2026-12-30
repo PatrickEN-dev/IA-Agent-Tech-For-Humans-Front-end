@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { HttpError, type HttpErrorKind } from "@/lib/http";
+import { describeFailure, isUnreachable } from "./failure";
+
+describe("describeFailure", () => {
+  it.each<[HttpErrorKind, number | null, string, boolean]>([
+    ["network", null, "network", true],
+    ["timeout", null, "timeout", true],
+    ["http", 502, "starting", true],
+    ["http", 503, "starting", true],
+    ["http", 504, "starting", true],
+    ["http", 500, "unavailable", false],
+    ["http", 413, "too_long", false],
+    ["http", 422, "not_understood", false],
+    ["http", 429, "rate_limited", false],
+    ["http", 401, "session_ended", false],
+    ["http", 418, "unexpected", false],
+    ["invalid_response", 200, "unexpected", false],
+  ])("%s %s vira %s", (kind, status, reason, unreachable) => {
+    const failure = describeFailure(new HttpError(kind, status));
+    expect(failure.reason).toBe(reason);
+    expect(isUnreachable(failure)).toBe(unreachable);
+  });
+
+  it("mostra a explicação de negócio do servidor, seja texto ou objeto", () => {
+    const text = new HttpError("http", 409, "Esse caso já foi decidido.");
+    const object = new HttpError("http", 409, { message: "Esse caso já foi decidido." });
+    expect(describeFailure(text).detail).toBe("Esse caso já foi decidido.");
+    expect(describeFailure(object).detail).toBe("Esse caso já foi decidido.");
+  });
+
+  it("não mostra ao cliente a lista técnica de um erro de validação", () => {
+    const error = new HttpError("http", 422, [{ msg: "String should have at most 10000 characters" }]);
+    expect(describeFailure(error).detail).toBeNull();
+  });
+
+  it("guarda quanto esperar quando o servidor diz", () => {
+    expect(describeFailure(new HttpError("http", 429, undefined, 12)).retryAfterSeconds).toBe(12);
+  });
+
+  it("um erro que não é de rede não vaza a mensagem interna", () => {
+    expect(describeFailure(new TypeError("x is undefined"))).toEqual({
+      reason: "unexpected",
+      detail: null,
+      retryAfterSeconds: null,
+    });
+  });
+});

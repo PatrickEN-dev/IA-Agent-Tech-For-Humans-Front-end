@@ -14,7 +14,9 @@ export class HttpError extends Error {
   constructor(
     readonly kind: HttpErrorKind,
     readonly status: number | null = null,
-    readonly detail: ApiErrorDetail | undefined = undefined
+    readonly detail: ApiErrorDetail | undefined = undefined,
+    /** Do cabeçalho Retry-After, quando o servidor diz quanto esperar. */
+    readonly retryAfterSeconds: number | null = null
   ) {
     super(`HTTP ${kind}${status ? ` ${status}` : ""}`);
     this.name = "HttpError";
@@ -28,6 +30,14 @@ export interface RequestOptions {
   timeoutMs: number;
   /** Cancelamento de quem chama (ex.: o cliente reiniciou o atendimento). */
   signal?: AbortSignal;
+  /** Deixa a chamada terminar mesmo que a página feche ou a conversa mude. */
+  keepalive?: boolean;
+}
+
+function readRetryAfter(response: Response): number | null {
+  // O cabeçalho também pode ser uma data; só o número de segundos interessa aqui.
+  const seconds = Number(response.headers.get("Retry-After"));
+  return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : null;
 }
 
 async function readErrorDetail(response: Response): Promise<ApiErrorDetail | undefined> {
@@ -40,7 +50,7 @@ async function readErrorDetail(response: Response): Promise<ApiErrorDetail | und
 }
 
 export async function requestJson<T>(url: string, options: RequestOptions): Promise<T> {
-  const { method = "GET", body, headers, timeoutMs, signal } = options;
+  const { method = "GET", body, headers, timeoutMs, signal, keepalive } = options;
 
   // `AbortSignal.any` resolveria isto em uma linha, mas não existe no Safari 16.4, que
   // ainda está na lista de navegadores suportados pelo Next.
@@ -69,6 +79,7 @@ export async function requestJson<T>(url: string, options: RequestOptions): Prom
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: controller.signal,
         cache: "no-store",
+        keepalive,
       });
     } catch {
       throw failure("network");
@@ -77,7 +88,7 @@ export async function requestJson<T>(url: string, options: RequestOptions): Prom
     if (!response.ok) {
       const detail = await readErrorDetail(response);
       if (timedOut || signal?.aborted) throw failure("network");
-      throw new HttpError("http", response.status, detail);
+      throw new HttpError("http", response.status, detail, readRetryAfter(response));
     }
 
     // O prazo cobre também a leitura do corpo: cabeçalho rápido com corpo parado trava igual.

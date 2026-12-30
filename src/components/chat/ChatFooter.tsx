@@ -1,179 +1,98 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
+import { useEffect, useRef } from "react";
+import type { DemoOptions, SessionView } from "@/lib/conversation/store";
+import type { ActionDecision } from "@/types/api";
 import { ChatInput } from "./ChatInput";
+import type { ChipKey } from "./chips";
+import { EndOfService } from "./EndOfService";
 import { FlowProgress } from "./FlowProgress";
-import { PersonaPicker } from "./PersonaPicker";
 import { QuickReplies } from "./QuickReplies";
-import type { DemoPersona, OrchestratorState } from "@/types/api";
 
 interface ChatFooterProps {
-  currentState: OrchestratorState;
-  isAuthenticated: boolean;
-  availableActions: string[];
-  hasPendingOffer: boolean;
-  lastAssistantMessage: string | null;
-  isLoading: boolean;
-  personas: DemoPersona[];
-  signupEnabled: boolean;
-  demoNotice: string | null;
-  onSend: (message: string) => void;
+  session: SessionView;
+  demo: DemoOptions;
+  pending: boolean;
+  onSend: (text: string) => void;
+  onChip: (chip: ChipKey) => void;
+  onResolveAction: (decision: ActionDecision) => void;
   onRestart: () => void;
   onSelectPersona: (personaId: string) => void;
-}
-
-function getPlaceholder(state: OrchestratorState): string {
-  switch (state) {
-    case "welcome":
-    case "collecting_cpf":
-      return "Informe seu CPF (somente números ou com pontos)";
-    case "collecting_birthdate":
-      return "Data de nascimento (DD/MM/AAAA)";
-    case "signup_name":
-      return "Nome e sobrenome";
-    case "signup_birthdate":
-      return "Data de nascimento (DD/MM/AAAA)";
-    case "signup_cpf":
-      return 'CPF, ou escreva "gera um pra mim"';
-    case "signup_cep":
-      return 'CEP, ou escreva "pular"';
-    case "credit_increase_flow":
-      return "Valor do novo limite, ex.: 10 mil";
-    case "interview_income":
-      return "Renda mensal, ex.: 5 mil";
-    case "interview_employment":
-      return "Tipo de trabalho";
-    case "interview_expenses":
-      return "Total das despesas mensais";
-    case "interview_dependents":
-      return "Número de dependentes";
-    case "interview_debts":
-      return "Possui dívidas em aberto? (sim ou não)";
-    case "interview_confirm":
-      return "Confirma os dados? (sim ou não)";
-    case "exchange_from":
-      return "Moeda, ex.: dólar, euro, USD";
-    case "exchange_to":
-      return "Converter para qual moeda? ex.: real, BRL";
-    default:
-      return "Escreva sua mensagem";
-  }
-}
-
-function getInputMode(state: OrchestratorState): "text" | "numeric" | "decimal" {
-  switch (state) {
-    case "collecting_cpf":
-    case "signup_cpf":
-    case "signup_cep":
-    case "interview_dependents":
-      return "numeric";
-    case "credit_increase_flow":
-    case "interview_income":
-    case "interview_expenses":
-      return "decimal";
-    default:
-      return "text";
-  }
+  onCreateAccount: () => void;
 }
 
 /**
- * Fim de atendimento.
+ * Devolve o foco a quem o perdeu, e só a quem o perdeu.
  *
- * No modo de demonstracao o encerramento tambem lista as personas: quem foi bloqueado
- * por errar o CPF tres vezes precisa de uma saida visivel, nao de um beco.
+ * Um botão usado some quando a resposta chega, e o foco cai no <body>: quem navega por teclado
+ * voltaria ao topo da página. Se o foco está em qualquer outro lugar, foi o cliente que o pôs
+ * lá, e ele fica onde está.
  */
-function EndOfService({
-  personas,
-  signupEnabled,
-  isLoading,
-  onRestart,
-  onSelectPersona,
-}: {
-  personas: DemoPersona[];
-  signupEnabled: boolean;
-  isLoading: boolean;
-  onRestart: () => void;
-  onSelectPersona: (personaId: string) => void;
-}) {
-  return (
-    <div className="space-y-3 px-4 py-4 md:px-6">
-      <div className="flex flex-col gap-3 rounded border border-line bg-surface-muted p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-sm font-semibold text-ink">Atendimento encerrado</p>
-          <p className="mt-0.5 text-sm text-ink-muted">Obrigado por falar com o Banco Ágil.</p>
-        </div>
-        <Button onClick={onRestart}>Iniciar novo atendimento</Button>
-      </div>
+function useFocusFallback(settled: boolean, stage: string) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const regionRef = useRef<HTMLDivElement>(null);
 
-      {(personas.length > 0 || signupEnabled) && (
-        <div className="rounded border border-line p-4">
-          <PersonaPicker
-            personas={personas}
-            signupEnabled={signupEnabled}
-            disabled={isLoading}
-            onSelect={onSelectPersona}
-            onCreateAccount={() => {
-              onRestart();
-            }}
-          />
-        </div>
-      )}
-    </div>
-  );
+  useEffect(() => {
+    const active = document.activeElement;
+    if (!settled || (active && active !== document.body)) return;
+
+    // No celular, focar o campo abriria o teclado por cima da resposta.
+    const hasKeyboard = window.matchMedia("(pointer: fine)").matches;
+    const target = hasKeyboard && inputRef.current ? inputRef.current : regionRef.current;
+    target?.focus({ preventScroll: true });
+  }, [settled, stage]);
+
+  return { inputRef, regionRef };
 }
 
 export function ChatFooter({
-  currentState,
-  isAuthenticated,
-  availableActions,
-  hasPendingOffer,
-  lastAssistantMessage,
-  isLoading,
-  personas,
-  signupEnabled,
-  demoNotice,
+  session,
+  demo,
+  pending,
   onSend,
+  onChip,
+  onResolveAction,
   onRestart,
   onSelectPersona,
+  onCreateAccount,
 }: ChatFooterProps) {
-  if (currentState === "goodbye") {
-    return (
-      <div className="border-t border-line bg-surface">
-        <EndOfService
-          personas={personas}
-          signupEnabled={signupEnabled}
-          isLoading={isLoading}
-          onRestart={onRestart}
-          onSelectPersona={onSelectPersona}
-        />
-      </div>
-    );
-  }
+  const { inputRef, regionRef } = useFocusFallback(!pending, session.state);
 
   return (
-    <div className="border-t border-line bg-surface">
-      <FlowProgress state={currentState} className="px-4 pt-3 md:px-6" />
-      {!isLoading && (
-        <QuickReplies
-          state={currentState}
-          isAuthenticated={isAuthenticated}
-          availableActions={availableActions}
-          hasPendingOffer={hasPendingOffer}
-          lastAssistantMessage={lastAssistantMessage}
-          personas={personas}
-          signupEnabled={signupEnabled}
-          onSelect={onSend}
+    <div
+      ref={regionRef}
+      tabIndex={-1}
+      className="max-h-[60%] shrink-0 overflow-y-auto border-t border-line bg-surface focus:outline-none"
+    >
+      {session.state === "goodbye" ? (
+        <EndOfService
+          demo={demo}
+          pending={pending}
+          onRestart={onRestart}
           onSelectPersona={onSelectPersona}
+          onCreateAccount={onCreateAccount}
         />
+      ) : (
+        <>
+          <FlowProgress state={session.state} className="px-4 pt-3 md:px-6" />
+          <QuickReplies
+            session={session}
+            demo={demo}
+            disabled={pending}
+            onChip={onChip}
+            onResolveAction={onResolveAction}
+            onSelectPersona={onSelectPersona}
+          />
+          <ChatInput
+            inputRef={inputRef}
+            state={session.state}
+            expects={session.expects}
+            pending={pending}
+            notice={session.authenticated ? null : demo.notice}
+            onSend={onSend}
+          />
+        </>
       )}
-      <ChatInput
-        onSend={onSend}
-        disabled={isLoading}
-        placeholder={getPlaceholder(currentState)}
-        inputMode={getInputMode(currentState)}
-        currentState={currentState}
-        notice={isAuthenticated ? null : demoNotice}
-      />
     </div>
   );
 }
