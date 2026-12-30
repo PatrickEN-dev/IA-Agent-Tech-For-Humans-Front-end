@@ -1,6 +1,15 @@
 "use client";
 
-import { useId, useState, type ChangeEvent, type FormEvent, type RefObject } from "react";
+import {
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+  type ChangeEvent,
+  type FormEvent,
+  type RefObject,
+} from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { promptFor, type PromptKey } from "@/lib/conversation/expectations";
@@ -31,6 +40,8 @@ const PROMPTS_WITH_HINT = [
   "signup_cpf",
   "signup_cep",
 ] as const satisfies readonly PromptKey[];
+
+const neverChanges = () => () => {};
 
 interface ChatInputProps {
   inputRef: RefObject<HTMLInputElement | null>;
@@ -73,6 +84,16 @@ export function ChatInput({
   const hint = PROMPTS_WITH_HINT.find((known) => known === prompt);
   const mask = expects ? MASKED[expects] : undefined;
 
+  // A tela sai pronta do servidor, e em um 4G lento o app leva uns dois segundos para assumir. Nesse
+  // tempo o Enter enviaria o formulário do jeito antigo, com o CPF digitado no endereço da página. Com o
+  // botão desativado o navegador não envia nada, e o que já foi escrito continua no campo.
+  const isAppReady = useSyncExternalStore(neverChanges, () => true, () => false);
+  const keepTyped = useEffectEvent(() => {
+    const typed = inputRef.current?.value;
+    if (typed && typed !== value) write(mask ? maskWhileTyping(mask, typed, value, true) : typed);
+  });
+  useLayoutEffect(() => keepTyped(), []);
+
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const { value: next, selectionStart } = event.target;
     write(mask ? maskWhileTyping(mask, next, value, selectionStart === next.length) : next);
@@ -108,6 +129,7 @@ export function ChatInput({
         <Button
           type="submit"
           variant={quiet ? "secondary" : "primary"}
+          disabled={!isAppReady}
           aria-disabled={pending || tooLong}
           className="max-md:h-11"
         >
