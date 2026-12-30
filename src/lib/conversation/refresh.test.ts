@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { HttpError } from "@/lib/http";
-import type { ChatApi } from "@/services/api.service";
 import { chatResponse, snapshot } from "@/test/builders";
+import { fakeChatApi, memoryStorage } from "@/test/chat";
 import type { SessionSnapshot } from "@/types/api";
 import { ConversationStore } from "./store";
 
@@ -13,20 +13,15 @@ const messages: SessionSnapshot["messages"] = [
 ];
 
 async function setup() {
-  const api = {
-    init: vi.fn<ChatApi["init"]>(async () => chatResponse({ message_id: "m1", revision: 1 })),
-    resume: vi.fn<ChatApi["resume"]>(async () => snapshot({ revision: 2, messages })),
-    sendMessage: vi.fn<ChatApi["sendMessage"]>(async () =>
-      chatResponse({ message_id: "m2", message: "Seu pedido foi aprovado", revision: 2 })
-    ),
-    resolveAction: vi.fn<ChatApi["resolveAction"]>(),
-    demoLogin: vi.fn<ChatApi["demoLogin"]>(),
-    demoReset: vi.fn<ChatApi["demoReset"]>(async () =>
-      chatResponse({ session_id: "S1", message_id: "r1", message: "De volta ao começo" })
-    ),
-    getPersonas: vi.fn<ChatApi["getPersonas"]>(async () => null),
-  };
-  const store = new ConversationStore(api, { get: () => null, set: () => {} });
+  const api = fakeChatApi({
+    init: async () => chatResponse({ message_id: "m1", revision: 1 }),
+    resume: async () => snapshot({ revision: 2, messages }),
+    sendMessage: async () =>
+      chatResponse({ message_id: "m2", message: "Seu pedido foi aprovado", revision: 2 }),
+    demoReset: async () =>
+      chatResponse({ session_id: "S1", message_id: "r1", message: "De volta ao começo" }),
+  });
+  const store = new ConversationStore(api, memoryStorage());
   await store.start("pt-BR");
   return { api, store, ids: () => store.getState().messages.map((message) => message.id) };
 }

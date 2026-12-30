@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConversationStore } from "@/lib/conversation/store";
 import { HttpError } from "@/lib/http";
-import type { ChatApi } from "@/services/api.service";
 import { chatResponse, persona, snapshot } from "@/test/builders";
+import { fakeChatApi, memoryStorage } from "@/test/chat";
 import type { ChatResponse, Decision, DemoPersonasResponse, ProposedAction } from "@/types/api";
 import { progressOf, SceneRunner } from "./runner";
 
@@ -23,16 +23,15 @@ const PROPOSAL = { id: "acao-1" } as ProposedAction;
 const PENDING = { protocol: "P1", outcome: "pending_review", decided_by: "policy" } as Decision;
 
 function setup(saved: string | null = null) {
-  const api = {
-    init: vi.fn<ChatApi["init"]>(async () => chatResponse()),
-    resume: vi.fn<ChatApi["resume"]>(async () => null),
-    sendMessage: vi.fn<ChatApi["sendMessage"]>(async () => signedIn()),
-    resolveAction: vi.fn<ChatApi["resolveAction"]>(async () => signedIn()),
-    demoLogin: vi.fn<ChatApi["demoLogin"]>(async () => signedIn()),
-    getPersonas: vi.fn<ChatApi["getPersonas"]>(async () => PEOPLE),
-    demoReset: vi.fn<ChatApi["demoReset"]>(async () => signedIn()),
-  };
-  const chat = new ConversationStore(api, { get: () => saved, set: (id) => (saved = id) });
+  const enter = async () => signedIn();
+  const api = fakeChatApi({
+    sendMessage: enter,
+    resolveAction: enter,
+    demoLogin: enter,
+    demoReset: enter,
+    getPersonas: async () => PEOPLE,
+  });
+  const chat = new ConversationStore(api, memoryStorage(saved));
   const runner = new SceneRunner(chat);
   const open = async () => {
     await chat.start("pt-BR");
