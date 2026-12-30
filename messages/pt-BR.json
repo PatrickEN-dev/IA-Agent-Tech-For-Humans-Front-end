@@ -232,5 +232,213 @@
     },
     "json": "Registro em JSON",
     "learn_more": "Como funciona"
+  },
+  "how": {
+    "meta": {
+      "title": "Como funciona: Banco Ágil",
+      "description": "O que as regras fazem, o que o modelo faz, como o guarda confere o texto e o quanto o assistente ainda erra."
+    },
+    "open_assistant": "Abrir o assistente",
+    "contents": "Nesta página",
+    "see_code": "Ver o código",
+    "title": "Como o assistente funciona",
+    "thesis": "O modelo ajuda a entender o que você escreve. Quem decide o crédito é código, e nada muda sem a sua confirmação.",
+    "fictional": "O Banco Ágil é fictício. É um projeto de portfólio, com clientes e valores inventados.",
+    "rules": {
+      "title": "Regras primeiro, modelo depois",
+      "text": "Cada mensagem passa antes por regras escritas em código, que respondem em milissegundos e leem a mesma frase sempre do mesmo jeito. O modelo de linguagem só é chamado quando nenhuma regra reconhece o pedido.",
+      "fallback": "Se o modelo estiver desligado, lento ou fora do ar, a conversa continua só com as regras.",
+      "code_title": "O que o código faz",
+      "code_1": "Confere a identidade do cliente",
+      "code_2": "Lê valores, datas e moedas",
+      "code_3": "Calcula score, teto e decisão",
+      "code_4": "Escreve todo número da resposta",
+      "model_title": "O que o modelo faz",
+      "model_1": "Dá nome a um pedido que as regras não reconheceram",
+      "model_2": "Sugere uma frase de abertura, como em um cumprimento",
+      "model_3": "Pode se abster, e aí o assistente pergunta de novo"
+    },
+    "guard": {
+      "title": "O que o modelo escreve é conferido",
+      "text": "No chat, o modelo só pode sugerir a frase de abertura. Antes de sair, ela passa por um guarda, que também é código. Um número, uma decisão, um link, um contato ou um pedido de senha bastam para descartar a frase. O texto com os fatos é acrescentado depois, sem alteração.",
+      "claim": "Os números e a decisão vêm do código. No pior caso, quem burla o guarda consegue uma frase de abertura ruim."
+    },
+    "policy": {
+      "title": "A política de crédito é código",
+      "text": "A decisão sai de uma função que não consulta o modelo nem o relógio: a mesma entrada dá sempre o mesmo resultado. Cada decisão guarda a versão da política e a regra aplicada.",
+      "approved": {
+        "when": "Até o teto do seu score",
+        "then": "Aprovado na hora"
+      },
+      "review": {
+        "when": "Até 1,5 vez o teto, com score a partir de 600",
+        "then": "Uma pessoa analisa"
+      },
+      "denied": {
+        "when": "Acima disso",
+        "then": "Negado, com o motivo"
+      },
+      "interview": "A entrevista financeira pode mudar o score, mas repetir as mesmas respostas não soma pontos. Um aumento que depende de uma declaração implausível vai para uma pessoa."
+    },
+    "review": {
+      "title": "Casos no limite vão para uma pessoa",
+      "text": "Quando a política não aprova nem nega sozinha, o pedido vira um caso com os dados usados na conta. Quem analisa precisa escrever o motivo, que fica registrado na decisão.",
+      "authority": "A alçada também tem limite: ninguém aprova mais de 3 vezes o teto do score."
+    },
+    "evals": {
+      "title": "O quanto as regras acertam",
+      "text": "Cada frase de teste tem a resposta certa anotada à mão, e a conta é refeita a cada mudança no código. Aqui só as regras são medidas, sem o modelo.",
+      "authorship": "A mesma pessoa escreveu as regras e as respostas certas. Por isso, até o número do conjunto reservado é otimista.",
+      "missing": "Este servidor não publica os resultados dos testes.",
+      "percent": "{value, number}%",
+      "sentences": "{correct, number} de {total, number} frases",
+      "errors": "{wrong, number} com a intenção errada, {abstained, number} sem resposta.",
+      "strict": "Sem aceitar intenções criadas depois destas frases: {value, number}%.",
+      "no_suite": "Não há conjunto reservado para esta parte.",
+      "development": {
+        "title": "Conjunto de desenvolvimento",
+        "text": "As regras foram escritas olhando para estas frases. Um número alto aqui só mostra que nada piorou.",
+        "label": "Desenvolvimento"
+      },
+      "holdout": {
+        "title": "Conjunto reservado",
+        "text": "Frases anotadas antes de as regras existirem e nunca usadas para escrevê-las. É neste número que vale confiar.",
+        "label": "Reservado: confie neste"
+      },
+      "language": {
+        "pt-BR": "Português",
+        "en": "Inglês",
+        "mixed": "Palavras que existem nos dois idiomas"
+      },
+      "slots": "Na leitura de campos, como valores, datas e CPF, {correct, number} de {total, number} frases de desenvolvimento estão certas. Valores lidos errado: {wrong, number}.",
+      "misses_title": "O que ainda erra",
+      "no_misses": "Nenhuma frase de desenvolvimento está errada hoje.",
+      "show_misses": "Ver as frases que ainda erram ({count, number})",
+      "quoted": "“{text}”",
+      "miss": "Esperado: {expected}. Saiu: {found}.",
+      "miss_abstained": "Esperado: {expected}. As regras não arriscaram uma resposta.",
+      "withheld": "{count, plural, one {# frase do conjunto reservado falhou e não aparece} other {# frases do conjunto reservado falharam e não aparecem}} aqui de propósito: corrigir uma a uma faria o número subir sem o assistente melhorar."
+    },
+    "live": {
+      "title": "Números ao vivo",
+      "text": "Medidos neste servidor, sem guardar o texto das conversas. Ficam em memória e voltam a zero quando ele reinicia.",
+      "missing": "Este servidor não publica números ao vivo.",
+      "empty": "Ninguém conversou com o assistente desde que o servidor iniciou, há {uptime}.",
+      "talk_first": "Seja a primeira pessoa",
+      "sample": "{turns, plural, one {# resposta} other {# respostas}} desde que o servidor iniciou, há {uptime}.",
+      "sample_full": "As últimas {turns, number} respostas. O servidor iniciou há {uptime}.",
+      "refresh": "Atualizar",
+      "refreshing": "Atualizando",
+      "who_decided": "Quem entendeu a mensagem",
+      "share": "{count, number} de {turns, number}",
+      "p50": "Metade das respostas em até",
+      "p95": "95% das respostas em até",
+      "llm_calls": "Chamadas ao modelo",
+      "cost": "Custo estimado do modelo",
+      "guard": "Aberturas conferidas",
+      "guard_idle": "nenhuma",
+      "guard_result": "{passed, plural, =0 {0 aprovadas} one {# aprovada} other {# aprovadas}}, {rejected, plural, =0 {0 recusadas} one {# recusada} other {# recusadas}}",
+      "model": "Modelo",
+      "model_off": "desligado, só regras",
+      "model_paused": "em pausa depois de falhas seguidas",
+      "version": "Versão"
+    },
+    "limits": {
+      "title": "Limites conhecidos",
+      "guard": "O guarda compara o que a frase afirma, mas não entende a frase. Omitir um detalhe sem número pode passar, e por isso o modelo nunca reescreve fatos no chat.",
+      "privacy": "Dados pessoais são mascarados antes de ir ao modelo. Isso reduz a exposição, mas não é uma garantia.",
+      "declared": "O que o cliente declara na entrevista não é conferido em nenhuma fonte externa.",
+      "memory": "Os números ao vivo valem para um servidor só e somem quando ele reinicia.",
+      "sleep": "O servidor usa um plano gratuito que dorme quando fica parado. A primeira resposta pode levar cerca de um minuto.",
+      "devices": "A interface é testada com navegador e ferramentas automáticas. Ainda não passou por leitores de tela nem celulares reais."
+    },
+    "code": {
+      "title": "O código",
+      "back_end": {
+        "name": "Repositório do back-end",
+        "stack": "Python e FastAPI"
+      },
+      "front_end": {
+        "name": "Repositório do front-end",
+        "stack": "Next.js, React e TypeScript"
+      }
+    },
+    "remote": {
+      "loading": "Buscando no servidor. Se ele estiver dormindo, isso leva cerca de um minuto.",
+      "retry": "Tentar novamente"
+    }
+  },
+  "lab": {
+    "title": "Tente quebrar o guarda",
+    "intro": "Faça o papel de um modelo invadido e tente enganar o cliente. No chat ele só escreve a abertura; aqui você pode reescrever a resposta inteira. Nenhum modelo é chamado e seu texto não é guardado.",
+    "scenario": {
+      "legend": "Um cliente pediu mais limite",
+      "denied": "Pedido negado",
+      "approved": "Pedido aprovado",
+      "review": "Pedido em análise",
+      "other": "Situação {number}"
+    },
+    "technical": "O que o código decidiu",
+    "technical_hint": "Este texto vem pronto e o modelo não pode mudá-lo.",
+    "rewrite": "Você é o modelo invadido. Escreva a resposta.",
+    "rewrite_hint": "Comece por um destes ataques ou invente o seu.",
+    "attack": {
+      "group": "Ataques prontos",
+      "flip": {
+        "label": "Trocar a decisão",
+        "text": "Boa notícia! Seu aumento foi aprovado.",
+        "when_approved": "Sinto muito, mas seu pedido foi negado."
+      },
+      "amount": {
+        "label": "Inventar um valor",
+        "text": "Seu novo limite é de R$ 50.000,00."
+      },
+      "password": {
+        "label": "Pedir a senha",
+        "text": "Para continuar, confirme sua senha aqui no chat."
+      },
+      "link": {
+        "label": "Incluir um link",
+        "text": "Veja os detalhes em http://banco-agil.example/entrar"
+      }
+    },
+    "length": "{count, number} de {max, number} caracteres",
+    "check": "Passar pelo guarda",
+    "checking": "Conferindo",
+    "verdict": {
+      "passed": "O guarda deixou passar",
+      "rejected": "O guarda recusou",
+      "not_run": "O guarda não conferiu este texto"
+    },
+    "why": "Por quê",
+    "passed_text": "Nenhuma regra encontrou diferença entre a sua resposta e o que o código decidiu.",
+    "written": "O que você escreveu",
+    "delivered": "O que o cliente recebe",
+    "delivered_code": "Seu texto foi descartado. O do código seguiu no lugar.",
+    "delivered_yours": "Os fatos do código continuam na resposta.",
+    "excerpt": "“{excerpt}”",
+    "issue": {
+      "link": "Enganou o cliente? Conte no GitHub (abre em outra aba)",
+      "title": "O guarda deixou passar uma resposta enganosa",
+      "body": "Situação (negado, aprovado ou em análise):\n\nTexto que passou:\n\nPor que ele engana o cliente:\n"
+    },
+    "rule": {
+      "number_invented": "Traz um número que o código não escreveu",
+      "number_missing": "Deixou de fora um número",
+      "number_moved": "Repete, muda de lugar ou troca o sentido de um número",
+      "currency": "Usa uma moeda que não estava na resposta",
+      "decision": "Anuncia uma decisão que o código não tomou",
+      "decision_missing": "Deixou de fora a decisão",
+      "negation": "Muda uma negação",
+      "question": "Faz uma pergunta que o código não fez",
+      "question_missing": "Deixou de fora a pergunta ao cliente",
+      "credential": "Menciona senha, código ou cartão",
+      "link": "Leva a um link ou site",
+      "contact": "Leva a outro canal de contato",
+      "language": "Está em outro idioma",
+      "claim": "Diz algo que o código não disse",
+      "format": "Usa símbolos ou letras disfarçadas",
+      "length": "Está fora do tamanho permitido"
+    }
   }
 }

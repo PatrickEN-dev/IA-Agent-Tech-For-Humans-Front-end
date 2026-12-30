@@ -2,6 +2,7 @@
 
 import { ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { isFlowOpen, type ConnectionStatus } from "@/lib/conversation/selectors";
 import type { DemoOptions, SessionView } from "@/lib/conversation/store";
 import { SERVICES, type ChipKey } from "./chips";
@@ -43,6 +44,7 @@ export function SessionPanel({
 }: SessionPanelProps) {
   const t = useTranslations("panel");
   const tChips = useTranslations("chips");
+  const tHow = useTranslations("how");
   const stage = useStageLabel(session.state);
 
   const ended = session.state === "goodbye";
@@ -117,6 +119,14 @@ export function SessionPanel({
           {t("safety")}
         </h2>
         <p className="mt-1">{t("safety_text")}</p>
+        <p className="-mb-2 mt-1">
+          <Link
+            href="/how-it-works"
+            className="inline-flex min-h-11 items-center rounded text-sm font-medium text-navy-ink underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink"
+          >
+            {tHow("title")}
+          </Link>
+        </p>
       </section>
     </aside>
   );
