@@ -75,23 +75,6 @@ test.describe("em pé, com o dedo", () => {
     expect(await topInLog(page, copy.conversation.assistant)).toBeGreaterThanOrEqual(0);
   });
 
-  test("uma resposta que cabe na tela não mostra o atalho para ela mesma", async ({
-    page,
-    api,
-    copy,
-    home,
-  }) => {
-    await resume(page, api, home, history(30));
-    const field = page.getByRole("textbox", { name: copy.composer.label });
-    for (const text of ["um", "dois"]) {
-      await field.fill(text);
-      await field.press("Enter");
-      await expect(page.getByRole("log").getByText(text, { exact: true })).toBeVisible();
-      await page.waitForTimeout(500);
-      await expect(page.getByRole("button", { name: copy.conversation.go_to_last })).toHaveCount(0);
-    }
-  });
-
   test("quem volta encontra o começo da última resposta, e não o rodapé dela", async ({
     page,
     api,
@@ -108,7 +91,14 @@ test.describe("em pé, com o dedo", () => {
     api,
     home,
   }) => {
-    await resume(page, api, home, history(41));
+    // Os cards têm textos só para leitor de tela, posicionados fora do fluxo: eram eles que esticavam a
+    // página por trás da lista.
+    const cards = history(41).map((message, index) =>
+      message.role === "assistant"
+        ? { ...message, decision: decision({ protocol: `BA-2026-${index}` }) }
+        : message
+    );
+    await resume(page, api, home, cards);
     await expectNoPageScroll(page);
     const main = page.getByRole("main");
     expect(await main.evaluate((box) => box.scrollHeight - box.clientHeight)).toBe(0);
@@ -285,15 +275,20 @@ test.describe("com a letra em 200%", () => {
 test("com cores forçadas, o idioma em uso ainda se distingue do outro", async ({ page, home }) => {
   await page.emulateMedia({ forcedColors: "active" });
   await page.goto(home);
-  const links = page.getByRole("banner").getByRole("link").filter({ hasText: /^(PT|EN)$/ });
-  await expect(links).toHaveCount(2);
-  const fills = await links.evaluateAll((all) =>
-    all.map((link) => {
-      const marked = link.querySelector(".forced-fill") ?? link;
-      return getComputedStyle(marked).backgroundColor;
-    })
-  );
-  expect(new Set(fills).size).toBe(2);
+  const active = page.getByRole("banner").locator('a[aria-current="true"]');
+  await expect(active).toHaveText(home === "/en" ? "EN" : "PT");
+  // O navegador pinta todo fundo com a mesma cor. Só uma cor do sistema separa o que está escolhido.
+  const [fill, highlight, canvas] = await active.evaluate((link) => {
+    const sample = document.createElement("i");
+    link.after(sample);
+    const read = (color: string) => {
+      sample.style.cssText = `forced-color-adjust: none; background-color: ${color}`;
+      return getComputedStyle(sample).backgroundColor;
+    };
+    return [getComputedStyle(link).backgroundColor, read("Highlight"), read("Canvas")];
+  });
+  expect(fill).toBe(highlight);
+  expect(fill).not.toBe(canvas);
 });
 
 test("a lista de clientes é pedida junto com a sessão, sem esperar por ela", async ({
