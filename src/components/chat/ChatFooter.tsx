@@ -13,6 +13,8 @@ interface ChatFooterProps {
   session: SessionView;
   demo: DemoOptions;
   pending: boolean;
+  savedDraft: string;
+  onDraft: (text: string) => void;
   onSend: (text: string) => void;
   onChip: (chip: ChipKey) => void;
   onResolveAction: (decision: ActionDecision) => void;
@@ -49,6 +51,8 @@ export function ChatFooter({
   session,
   demo,
   pending,
+  savedDraft,
+  onDraft,
   onSend,
   onChip,
   onResolveAction,
@@ -89,6 +93,8 @@ export function ChatFooter({
             expects={session.expects}
             pending={pending}
             notice={session.authenticated ? null : demo.notice}
+            savedDraft={savedDraft}
+            onDraft={onDraft}
             onSend={onSend}
           />
         </>

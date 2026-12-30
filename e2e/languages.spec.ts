@@ -53,6 +53,15 @@ test("trocar de idioma mantém a conversa, e o próximo turno já vai no idioma 
   });
 });
 
+test("o que estava escrito e não foi enviado sobrevive à troca de idioma", async ({ page, home, copy }) => {
+  await page.goto(home);
+  await page.getByRole("textbox", { name: copy.composer.label }).fill("quero 10 mil");
+  const other = home === "/en" ? { path: "/pt", link: /^PT/ } : { path: "/en", link: /^EN/ };
+  await page.getByRole("banner").getByRole("link", { name: other.link }).click();
+  await expect(page).toHaveURL(new RegExp(`${other.path}$`));
+  await expect(page.getByRole("textbox")).toHaveValue("quero 10 mil");
+});
+
 test("cada idioma declara o seu par, o canônico e o cartão de compartilhamento", async ({
   page,
   copy,

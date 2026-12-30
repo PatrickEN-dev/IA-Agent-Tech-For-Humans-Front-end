@@ -38,6 +38,7 @@ export function ChatContainer() {
             failure={state.failure}
             customerName={session.user_name}
             onRetryOpening={chat.retryOpening}
+            onStartOver={session.session_id ? chat.restart : null}
             onRetryMessage={chat.retryMessage}
             renderCards={(message) => (
               <AnswerCards
@@ -48,11 +49,13 @@ export function ChatContainer() {
               />
             )}
           />
-          {messages.length > 0 && (
+          {phase === "ready" && (
             <ChatFooter
               session={session}
               demo={demo}
               pending={pending}
+              savedDraft={chat.savedDraft}
+              onDraft={chat.saveDraft}
               onSend={chat.send}
               onChip={chat.sendChip}
               onResolveAction={chat.resolveAction}

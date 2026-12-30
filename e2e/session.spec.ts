@@ -49,6 +49,35 @@ test("uma falha passageira na recarga não descarta a sessão", async ({ page, a
   expect(api.callsTo("unified/init")).toHaveLength(1);
 });
 
+test("uma sessão que nunca mais abre não prende ninguém", async ({ page, api, copy, home }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("chat_session_id")) {
+      sessionStorage.setItem("chat_session_id", "sessao-quebrada");
+    }
+  });
+  await api.reply("unified/session", { detail: "x" }, 500);
+  await page.clock.install();
+  await page.goto(home);
+  const startOver = page.getByRole("button", { name: copy.end.start_over });
+  await expect(async () => {
+    await page.clock.fastForward(3_000);
+    await expect(startOver).toBeVisible({ timeout: 250 });
+  }).toPass();
+  await expect(page.getByRole("button", { name: copy.conversation.try_again })).toBeVisible();
+  expect(api.callsTo("unified/init")).toHaveLength(0);
+
+  await startOver.click();
+  await expect(page.getByRole("log")).toContainText("CPF");
+  expect(await page.evaluate(() => sessionStorage.getItem("chat_session_id"))).toBe("sessao-de-teste");
+});
+
+test("uma conversa retomada sem mensagens ainda tem onde escrever", async ({ page, api, copy, home }) => {
+  await page.addInitScript(() => sessionStorage.setItem("chat_session_id", "sessao-de-maria"));
+  await api.reply("unified/session", api.snapshot([]));
+  await page.goto(home);
+  await expect(page.getByRole("textbox", { name: copy.composer.label })).toBeEditable();
+});
+
 test("só o id da sessão fica no navegador, nunca o token", async ({ page, api, home }) => {
   await api.reply("unified/demo-login", { ...api.signedIn(), token: "jwt-secreto" });
   await page.goto(home);

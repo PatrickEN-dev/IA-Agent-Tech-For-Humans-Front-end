@@ -67,14 +67,15 @@ test("depois de três falhas mostra o erro, e tentar de novo recupera o chat", a
 test.describe("uma mensagem que falha", () => {
   // O FastAPI devolve `detail` como lista nos 422; a Vercel e o Render devolvem HTML.
   const cases = [
-    { status: 422, body: '{"detail":[{"msg":"too long"}]}', reason: "not_understood" },
-    { status: 413, body: "", reason: "too_long" },
-    { status: 504, body: "<html>Gateway Timeout</html>", reason: "starting" },
-    { status: 500, body: '{"detail":"x"}', reason: "unavailable" },
-    { status: 200, body: "<html>Service waking up</html>", reason: "unexpected" },
+    { status: 422, body: '{"detail":[{"msg":"x"}]}', reason: "not_understood", title: "not_sent" },
+    { status: 413, body: "", reason: "too_long", title: "not_sent" },
+    // O pedido pode ter chegado antes de a espera estourar: a tela não afirma que não foi enviado.
+    { status: 504, body: "<html>Timeout</html>", reason: "starting", title: "no_answer" },
+    { status: 500, body: '{"detail":"x"}', reason: "unavailable", title: "not_sent" },
+    { status: 200, body: "<html>Waking up</html>", reason: "unexpected", title: "not_sent" },
   ] as const;
 
-  for (const { status, body, reason } of cases) {
+  for (const { status, body, reason, title } of cases) {
     test(`com ${status} pode ser reenviada com o mesmo id`, async ({ page, api, copy }) => {
       let failing = true;
       await api.on("unified/chat", (route) =>
@@ -87,7 +88,7 @@ test.describe("uma mensagem que falha", () => {
       await field.fill("quero 10 mil");
       await field.press("Enter");
 
-      const alert = page.getByRole("alert").filter({ hasText: copy.conversation.not_sent });
+      const alert = page.getByRole("alert").filter({ hasText: copy.conversation[title] });
       await expect(alert).toContainText(copy.errors[reason]);
 
       failing = false;

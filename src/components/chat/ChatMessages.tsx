@@ -5,7 +5,7 @@ import { AlertCircle, ArrowDown, Loader2, RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
-import type { Failure } from "@/lib/conversation/failure";
+import { isUnreachable, type Failure } from "@/lib/conversation/failure";
 import type { ConversationState } from "@/lib/conversation/store";
 import { formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,8 @@ interface ChatMessagesProps {
   failure: Failure | null;
   customerName: string | null;
   onRetryOpening: () => void;
+  /** Ausente quando não há conversa guardada: aí tentar de novo já abre uma nova. */
+  onStartOver: (() => void) | null;
   onRetryMessage: (messageId: string) => void;
   /** O que vai abaixo do texto de cada resposta (ver AnswerCards). */
   renderCards: (message: AssistantMessage) => ReactNode;
@@ -77,7 +79,11 @@ function UnsentMessage({
   return (
     <div className="flex max-w-full flex-col items-end gap-1.5">
       <FailureNotice>
-        <span className="font-medium">{t("not_sent")}.</span> {failureText(message.failure)}
+        {/* Sem resposta não quer dizer que não chegou: afirmar isso faria o cliente pedir duas vezes. */}
+        <span className="font-medium">
+          {t(isUnreachable(message.failure) ? "no_answer" : "not_sent")}.
+        </span>{" "}
+        {failureText(message.failure)}
       </FailureNotice>
       {/* Uma sessão encerrada não aceita reenvio: a saída é o cartão de encerramento, abaixo. */}
       {message.failure.reason !== "session_ended" && (
@@ -109,15 +115,21 @@ export function ChatMessages({
   failure,
   customerName,
   onRetryOpening,
+  onStartOver,
   onRetryMessage,
   renderCards,
 }: ChatMessagesProps) {
   const t = useTranslations("conversation");
   const tErrors = useTranslations("errors");
+  const tEnd = useTranslations("end");
   const locale = useLocale();
   const failureText = useFailureText();
   const groups = useMemo(() => groupMessages(messages), [messages]);
-  const { listRef, handleScroll, scrollToEnd, isAway } = useFollowConversation(messages, pending);
+  const { listRef, handleScroll, scrollToEnd, isAway } = useFollowConversation({
+    messages,
+    pending,
+    slow,
+  });
 
   const connecting = phase === "connecting" && messages.length === 0;
   const lastAnswer = messages.findLast((message) => message.role === "assistant") ?? null;
@@ -204,10 +216,17 @@ export function ChatMessages({
               </FailureNotice>
             )}
             {phase === "failed" && (
-              <Button variant="secondary" size="sm" onClick={onRetryOpening}>
-                <RefreshCw size={14} aria-hidden="true" />
-                {t("try_again")}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" size="sm" onClick={onRetryOpening}>
+                  <RefreshCw size={14} aria-hidden="true" />
+                  {t("try_again")}
+                </Button>
+                {onStartOver && (
+                  <Button variant="secondary" size="sm" onClick={onStartOver}>
+                    {tEnd("start_over")}
+                  </Button>
+                )}
+              </div>
             )}
           </div>
         )}

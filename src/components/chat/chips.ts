@@ -57,6 +57,7 @@ const BY_EXPECTS: Partial<Record<Expects, Chip[]>> = {
     "employment_self",
     "employment_mei",
     "employment_public",
+    "employment_retired",
     "employment_none"
   ),
 };

@@ -27,15 +27,17 @@
     "connecting": "Connecting to the assistant",
     "waking_up": "The server is starting. On a first visit this can take about a minute.",
     "typing": "Typing",
-    "still_waiting": "The server is taking longer than usual. Your message was sent, please wait a little longer.",
+    "still_waiting": "The server is taking longer than usual. Please wait a little longer.",
     "go_to_last": "Latest message",
     "not_sent": "Not sent",
+    "no_answer": "No answer",
     "try_again": "Try again"
   },
   "composer": {
     "label": "Message",
     "send": "Send",
     "enter_to_send": "Press Enter to send",
+    "too_long": "This message is too long. The limit is {max, number} characters.",
     "placeholder": {
       "free_text": "Write your message",
       "cpf": "Enter your CPF",
@@ -88,6 +90,7 @@
     "employment_self": { "label": "Self-employed", "message": "self-employed" },
     "employment_mei": { "label": "Small business (MEI)", "message": "small business owner (MEI)" },
     "employment_public": { "label": "Civil servant", "message": "civil servant" },
+    "employment_retired": { "label": "Retired", "message": "retired" },
     "employment_none": { "label": "Unemployed", "message": "unemployed" },
     "dependents_0": { "label": "None", "message": "none" },
     "dependents_1": { "label": "1", "message": "1" },

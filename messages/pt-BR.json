@@ -27,15 +27,17 @@
     "connecting": "Conectando ao assistente",
     "waking_up": "O servidor está iniciando. Na primeira visita isso pode levar cerca de um minuto.",
     "typing": "Digitando",
-    "still_waiting": "O servidor está demorando mais que o normal. Sua mensagem foi enviada, aguarde mais um pouco.",
+    "still_waiting": "O servidor está demorando mais que o normal. Aguarde mais um pouco.",
     "go_to_last": "Última mensagem",
     "not_sent": "Não enviada",
+    "no_answer": "Sem resposta",
     "try_again": "Tentar novamente"
   },
   "composer": {
     "label": "Mensagem",
     "send": "Enviar",
     "enter_to_send": "Enter para enviar",
+    "too_long": "Esta mensagem é longa demais. O limite é de {max, number} caracteres.",
     "placeholder": {
       "free_text": "Escreva sua mensagem",
       "cpf": "Digite seu CPF",
@@ -88,6 +90,7 @@
     "employment_self": { "label": "Autônomo", "message": "autônomo" },
     "employment_mei": { "label": "MEI", "message": "MEI" },
     "employment_public": { "label": "Servidor público", "message": "servidor público" },
+    "employment_retired": { "label": "Aposentado", "message": "aposentado" },
     "employment_none": { "label": "Desempregado", "message": "desempregado" },
     "dependents_0": { "label": "Nenhum", "message": "nenhum" },
     "dependents_1": { "label": "1", "message": "1" },

@@ -103,6 +103,21 @@ test.describe("máscaras no campo real", () => {
   });
 });
 
+test("um texto colado longo demais não é cortado em silêncio", async ({ page, api, context, copy, home }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(home);
+  const field = page.getByRole("textbox", { name: copy.composer.label });
+  await expect(field).toBeFocused();
+  const text = "a".repeat(999) + " 10 mil";
+  await page.evaluate((value) => navigator.clipboard.writeText(value), text);
+  await page.keyboard.press("ControlOrMeta+V");
+
+  await expect(field).toHaveValue(text);
+  await field.press("Enter");
+  await expect(page.getByText(home === "/en" ? /1,000 characters/ : /1\.000 caracteres/)).toBeVisible();
+  expect(api.callsTo("unified/chat")).toHaveLength(0);
+});
+
 test("o chat continua utilizável quando a demonstração está desligada", async ({
   page,
   api,

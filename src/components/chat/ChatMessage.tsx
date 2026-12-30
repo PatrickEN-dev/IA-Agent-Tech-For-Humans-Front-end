@@ -38,7 +38,7 @@ function RichContent({ content }: { content: string }) {
                 {block.rows.map((row, position) => (
                   <div key={position} className="flex items-baseline justify-between gap-4 py-1.5">
                     <dt className="text-ink-muted">{row.label}</dt>
-                    <dd className="text-right font-semibold tabular-nums text-ink">
+                    <dd className="min-w-0 text-right font-semibold tabular-nums text-ink [overflow-wrap:anywhere]">
                       {renderInline(row.value)}
                     </dd>
                   </div>

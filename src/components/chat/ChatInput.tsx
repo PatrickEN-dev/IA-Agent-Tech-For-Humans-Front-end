@@ -5,9 +5,11 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { promptFor, type PromptKey } from "@/lib/conversation/expectations";
 import { maskWhileTyping, type MaskKind } from "@/lib/masks";
+import { cn } from "@/lib/utils";
 import type { Expects, OrchestratorState } from "@/types/api";
 
-// Abaixo do MAX_MESSAGE_LENGTH do back-end (2000), que responde com um pedido de resumo.
+// Abaixo do MAX_MESSAGE_LENGTH do back-end (2000). Não vira `maxLength` no campo: o navegador
+// cortaria o fim de um texto colado sem dizer nada, e o cliente enviaria só metade do que quis dizer.
 const MAX_MESSAGE_LENGTH = 1000;
 
 const MASKED: Partial<Record<Expects, MaskKind>> = { cpf: "cpf", date: "date", cep: "cep" };
@@ -38,13 +40,31 @@ interface ChatInputProps {
   pending: boolean;
   /** Aviso fixo abaixo do campo (dados fictícios no ambiente de demonstração). */
   notice: string | null;
+  /** O que já estava escrito antes de a tela ser remontada, e quem guarda o que se escreve. */
+  savedDraft: string;
+  onDraft: (text: string) => void;
   onSend: (text: string) => void;
 }
 
-export function ChatInput({ inputRef, state, expects, pending, notice, onSend }: ChatInputProps) {
+export function ChatInput({
+  inputRef,
+  state,
+  expects,
+  pending,
+  notice,
+  savedDraft,
+  onDraft,
+  onSend,
+}: ChatInputProps) {
   const t = useTranslations("composer");
   const hintId = useId();
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(savedDraft);
+  const tooLong = value.length > MAX_MESSAGE_LENGTH;
+
+  const write = (text: string) => {
+    setValue(text);
+    onDraft(text);
+  };
 
   const prompt = promptFor(state, expects);
   const hint = PROMPTS_WITH_HINT.find((known) => known === prompt);
@@ -52,14 +72,14 @@ export function ChatInput({ inputRef, state, expects, pending, notice, onSend }:
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const { value: next, selectionStart } = event.target;
-    setValue(mask ? maskWhileTyping(mask, next, value, selectionStart === next.length) : next);
+    write(mask ? maskWhileTyping(mask, next, value, selectionStart === next.length) : next);
   };
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (pending || !value.trim()) return;
+    if (pending || tooLong || !value.trim()) return;
     onSend(value);
-    setValue("");
+    write("");
     inputRef.current?.focus();
   };
 
@@ -76,18 +96,28 @@ export function ChatInput({ inputRef, state, expects, pending, notice, onSend }:
           placeholder={t(`placeholder.${prompt}`)}
           inputMode={expects && DIGITS_ONLY.includes(expects) ? "numeric" : "text"}
           enterKeyHint="send"
-          maxLength={MAX_MESSAGE_LENGTH}
           autoComplete="off"
           aria-label={t("label")}
           aria-describedby={hintId}
+          aria-invalid={tooLong}
           className="h-11 min-w-0 flex-1 rounded border border-line-control bg-surface px-3 text-base text-ink placeholder:text-ink-muted focus:border-navy-ink focus:outline-none focus:ring-2 focus:ring-navy-ink/60 md:h-10 md:text-sm"
         />
-        <Button type="submit" aria-disabled={pending} className="max-md:h-11">
+        <Button type="submit" aria-disabled={pending || tooLong} className="max-md:h-11">
           {t("send")}
         </Button>
       </form>
-      <p id={hintId} className="mt-2 text-xs text-ink-muted">
-        {hint ? t(`hint.${hint}`) : <span className="hidden sm:inline">{t("enter_to_send")}</span>}
+      <p
+        id={hintId}
+        role={tooLong ? "alert" : undefined}
+        className={cn("mt-2 text-xs", tooLong ? "text-danger" : "text-ink-muted")}
+      >
+        {tooLong ? (
+          t("too_long", { max: MAX_MESSAGE_LENGTH })
+        ) : hint ? (
+          t(`hint.${hint}`)
+        ) : (
+          <span className="hidden sm:inline">{t("enter_to_send")}</span>
+        )}
       </p>
       {notice && (
         <p className="mt-2 rounded border border-accent/50 bg-accent/5 px-2.5 py-1.5 text-xs leading-relaxed text-ink-muted">
