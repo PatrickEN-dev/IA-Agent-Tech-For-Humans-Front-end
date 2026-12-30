@@ -14,14 +14,14 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
 const API_TIMEOUT_MS = Number(process.env.NEXT_PUBLIC_API_TIMEOUT) || 60_000;
 
 /** O que toda chamada precisa saber: o idioma da interface e como ser cancelada. */
-interface CallContext {
+export interface CallContext {
   locale: Locale;
   signal?: AbortSignal;
 }
 
 type Call = Pick<RequestOptions, "method" | "body" | "keepalive"> & { sessionId?: string };
 
-function call(path: string, { locale, signal }: CallContext, options: Call = {}): Promise<unknown> {
+export function call(path: string, { locale, signal }: CallContext, options: Call = {}): Promise<unknown> {
   const { sessionId, ...request } = options;
   return requestJson<unknown>(`${API_BASE_URL}${path}`, {
     ...request,
@@ -36,7 +36,7 @@ function call(path: string, { locale, signal }: CallContext, options: Call = {})
 }
 
 /** Um 4xx diz que aquilo não existe mais, ou não aqui. O resto é falha passageira. */
-function isGone(error: unknown): boolean {
+export function isGone(error: unknown): boolean {
   if (!(error instanceof HttpError) || error.status === null) return false;
   return error.status >= 400 && error.status < 500 && ![408, 429].includes(error.status);
 }
