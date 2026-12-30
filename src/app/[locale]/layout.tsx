@@ -12,7 +12,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0f2a4a",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0f2a4a" },
+    { media: "(prefers-color-scheme: dark)", color: "#224876" },
+  ],
   width: "device-width",
   initialScale: 1,
 };
@@ -24,7 +27,13 @@ export function generateStaticParams() {
 
 export default async function LocaleLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang={await getLocale()} className={plexSans.variable}>
+    // suppressHydrationWarning: o theme.js põe data-theme aqui antes de o React chegar.
+    <html lang={await getLocale()} className={plexSans.variable} suppressHydrationWarning>
+      <head>
+        {/* Bloqueante de propósito: precisa decidir o tema antes da primeira pintura. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src="/theme.js" />
+      </head>
       <body className="font-sans">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
