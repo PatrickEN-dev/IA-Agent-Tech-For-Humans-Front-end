@@ -16,6 +16,11 @@ export function isFlowOpen(session: SessionView): boolean {
   return session.available_actions.includes(CANCEL_ACTION);
 }
 
+/** Se o back-end mandou algum registro de bastidores. Fora do modo demo ele nunca manda. */
+export function hasTrace(messages: ChatMessage[]): boolean {
+  return messages.some((message) => message.role === "assistant" && message.trace !== null);
+}
+
 /** Protocolo da última decisão, que dá para consultar na API. Sem decisão, não há protocolo. */
 export function lastProtocolOf(messages: ChatMessage[]): string | null {
   const decided = messages.findLast((message) => message.role === "assistant" && message.decision);

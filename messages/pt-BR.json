@@ -184,5 +184,53 @@
     "title": "Esta tela parou de funcionar",
     "text": "Foi uma falha nossa. Sua conversa continua salva no servidor.",
     "retry": "Tentar novamente"
+  },
+  "trace": {
+    "switch": "Bastidores",
+    "switch_hint": "Mostra, abaixo de cada resposta, como ela foi decidida",
+    "prefix": "Como foi decidido:",
+    "title": "Como esta resposta foi decidida",
+    "close": "Fechar",
+    "no_model": "sem modelo",
+    "model_calls": "{calls, plural, one {# chamada ao modelo} other {# chamadas ao modelo}}",
+    "the_model": "de linguagem",
+    "under_1_ms": "menos de 1 ms",
+    "decided_by": {
+      "rule": "Regra",
+      "model": "Modelo",
+      "cache": "Cache",
+      "state": "Etapa da conversa",
+      "button": "Botão",
+      "persona": "Cliente de demonstração",
+      "other": "Outra origem"
+    },
+    "understood": {
+      "rule": "Uma regra escrita em código reconheceu o que você pediu.",
+      "model": "Nenhuma regra teve certeza, então o modelo leu a mensagem.",
+      "cache": "O modelo já tinha lido uma mensagem igual, e essa leitura foi reaproveitada.",
+      "state": "A etapa da conversa já dizia o que vinha a seguir.",
+      "button": "Você usou um botão, então não havia texto para interpretar.",
+      "persona": "Você entrou com um cliente de demonstração, então não havia texto para interpretar.",
+      "other": "O servidor não detalhou como leu esta mensagem."
+    },
+    "author": {
+      "code": "O código escreveu a resposta inteira.",
+      "policy": "A política de crédito, versão {version}, fez as contas, e o código escreveu a resposta inteira.",
+      "model_opening": "O código escreveu os fatos. O modelo sugeriu só a frase de abertura, e o guarda aprovou.",
+      "opening_dropped": "O modelo sugeriu uma abertura e o guarda recusou. Você recebeu só o texto do código."
+    },
+    "cost": {
+      "none": "Levou {time} e não chamou nenhum modelo.",
+      "calls": "Levou {time}, com {calls, plural, one {# chamada} other {# chamadas}} ao modelo {model}.",
+      "price": "Foram {input, number} tokens lidos e {output, number} escritos, cerca de {price}."
+    },
+    "steps": "Passo a passo",
+    "status": {
+      "skipped": "não usado",
+      "rejected": "recusado",
+      "error": "falhou"
+    },
+    "json": "Registro em JSON",
+    "learn_more": "Como funciona"
   }
 }

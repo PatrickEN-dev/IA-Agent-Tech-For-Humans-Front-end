@@ -184,5 +184,53 @@
     "title": "This screen stopped working",
     "text": "That was our fault. Your conversation is still saved on the server.",
     "retry": "Try again"
+  },
+  "trace": {
+    "switch": "Behind the scenes",
+    "switch_hint": "Shows, under each answer, how it was decided",
+    "prefix": "How it was decided:",
+    "title": "How this answer was decided",
+    "close": "Close",
+    "no_model": "no model",
+    "model_calls": "{calls, plural, one {# model call} other {# model calls}}",
+    "the_model": "in use",
+    "under_1_ms": "under 1 ms",
+    "decided_by": {
+      "rule": "Rule",
+      "model": "Model",
+      "cache": "Cache",
+      "state": "Conversation step",
+      "button": "Button",
+      "persona": "Demo customer",
+      "other": "Another source"
+    },
+    "understood": {
+      "rule": "A rule written in code recognised what you asked for.",
+      "model": "No rule was sure, so the model read the message.",
+      "cache": "The model had already read an identical message, and that reading was reused.",
+      "state": "The current step of the conversation already said what came next.",
+      "button": "You used a button, so there was no text to interpret.",
+      "persona": "You signed in as a demo customer, so there was no text to interpret.",
+      "other": "The server did not say how it read this message."
+    },
+    "author": {
+      "code": "Code wrote the whole answer.",
+      "policy": "The credit policy, version {version}, did the maths, and code wrote the whole answer.",
+      "model_opening": "Code wrote the facts. The model only suggested the opening line, and the guard approved it.",
+      "opening_dropped": "The model suggested an opening line and the guard rejected it. You got only the text from the code."
+    },
+    "cost": {
+      "none": "It took {time} and called no model.",
+      "calls": "It took {time}, with {calls, plural, one {# call} other {# calls}} to the model {model}.",
+      "price": "It read {input, number} tokens and wrote {output, number}, at about {price}."
+    },
+    "steps": "Step by step",
+    "status": {
+      "skipped": "not used",
+      "rejected": "rejected",
+      "error": "failed"
+    },
+    "json": "JSON record",
+    "learn_more": "How it works"
   }
 }

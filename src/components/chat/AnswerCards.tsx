@@ -1,5 +1,6 @@
 "use client";
 
+import { TracePanel } from "@/components/trace/TracePanel";
 import type { AssistantMessage } from "@/types/chat";
 import { SERVICES, type ChipKey } from "./chips";
 import { InsightNote } from "./InsightNote";
@@ -33,6 +34,7 @@ export function AnswerCards({ message, isLatest, disabled, onChip }: AnswerCards
           onChip={onChip}
         />
       )}
+      <TracePanel trace={message.trace} />
     </>
   );
 }
