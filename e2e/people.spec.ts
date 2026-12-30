@@ -26,10 +26,19 @@ test.describe("enquanto um pedido espera", () => {
     await log.evaluate((element) => element.scrollTo({ top: 0, behavior: "instant" }));
     await expect(page.getByRole("button", { name: copy.conversation.go_to_last })).toBeVisible();
 
-    await api.reply("unified/session", fernanda.history([fernanda.approvedMessage("Tudo certo.")]));
+    const extra = { id: "m4", role: "assistant" as const, content: "Mais alguma coisa?" };
+    await api.reply(
+      "unified/session",
+      fernanda.history([fernanda.approvedMessage("Tudo certo."), extra])
+    );
     await page.clock.runFor(5_100);
     await expect(log).toContainText(fernanda.text.approved);
-    await expect(page.getByTestId("announcer")).toHaveText(fernanda.text.approved);
+    // As duas respostas novas entram na região viva, depois da que já tinha sido lida.
+    await expect(page.getByTestId("announcer").getByRole("paragraph")).toHaveText([
+      fernanda.text.asked,
+      fernanda.text.approved,
+      extra.content,
+    ]);
     await expect(end).toBeFocused();
     expect(await log.evaluate((element) => element.scrollTop)).toBe(0);
 
