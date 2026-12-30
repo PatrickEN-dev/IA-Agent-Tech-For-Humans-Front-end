@@ -73,7 +73,9 @@ describe("dentro de um fluxo", () => {
     ["credit_increase_flow", "amount", ["limit_5k", "limit_10k", "limit_20k", "cancel"]],
     ["credit_increase_flow", "yes_no", ["yes", "no", "cancel"]],
     ["interview_debts", "yes_no", ["yes", "no", "cancel"]],
-    ["interview_confirm", "yes_no", ["profile_yes", "profile_no", "cancel"]],
+    ["interview_confirm", "yes_no", ["yes", "no", "cancel"]],
+    // O cliente recusou o resumo e a pergunta agora é "o que está errado?".
+    ["interview_confirm", "free_text", ["cancel"]],
     ["interview_income", "amount", ["cancel"]],
   ])("%s esperando %s", (state, expects, expected) => {
     expect(keys({ state, expects, available_actions: ["cancelar"] })).toEqual(expected);

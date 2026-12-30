@@ -115,14 +115,6 @@
       "label": "Pular",
       "message": "pular"
     },
-    "profile_yes": {
-      "label": "Sim, pode atualizar",
-      "message": "sim"
-    },
-    "profile_no": {
-      "label": "Não, quero refazer",
-      "message": "não"
-    },
     "employment_clt": {
       "label": "CLT",
       "message": "CLT"

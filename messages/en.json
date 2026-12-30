@@ -115,14 +115,6 @@
       "label": "Skip",
       "message": "skip"
     },
-    "profile_yes": {
-      "label": "Yes, update it",
-      "message": "yes"
-    },
-    "profile_no": {
-      "label": "No, start over",
-      "message": "no"
-    },
     "employment_clt": {
       "label": "Employee (CLT)",
       "message": "employee (CLT)"

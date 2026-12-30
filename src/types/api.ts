@@ -177,19 +177,11 @@ export interface Decision {
   can_request_review: boolean;
 }
 
-export interface DecisionList {
-  items: Decision[];
-}
-
 export interface ReviewCase extends Decision {
   customer_name: string;
   dossier: { label: string; value: string }[];
   /** O maior valor que a alçada de quem analisa cobre hoje. Sem ele, quem avisa é o 409. */
   authority?: number;
-}
-
-export interface ReviewCaseList {
-  items: ReviewCase[];
 }
 
 export interface ReviewCaseRequest {

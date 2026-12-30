@@ -41,8 +41,6 @@ const CURRENCIES = chips(
 const BY_STATE: Partial<Record<OrchestratorState, Chip[]>> = {
   credit_increase_flow: chips("limit_5k", "limit_10k", "limit_20k"),
   interview_dependents: chips("dependents_0", "dependents_1", "dependents_2", "dependents_3"),
-  // O resumo já está na tela: o cliente só precisa aceitar ou refazer.
-  interview_confirm: [{ key: "profile_yes" }, { key: "profile_no", subtle: true }],
   exchange_to: [...chips("currency_brl"), ...CURRENCIES],
   // Dentro do cadastro, as duas respostas que o visitante não adivinha.
   signup_cpf: chips("generate_cpf"),
@@ -72,8 +70,7 @@ const SIGNUP_STATES: OrchestratorState[] = [
 /** O que o estado costuma perguntar vale enquanto o servidor não disser que espera outra coisa. */
 function repliesFor({ state, expects }: SessionView): Chip[] {
   const byState = BY_STATE[state];
-  const asksSomethingElse = expects === "yes_no" && state !== "interview_confirm";
-  if (byState && !asksSomethingElse) return byState;
+  if (byState && expects !== "yes_no") return byState;
   return (expects && BY_EXPECTS[expects]) ?? [];
 }
 
