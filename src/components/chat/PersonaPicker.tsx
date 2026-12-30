@@ -1,7 +1,7 @@
 "use client";
 
-import { UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { CreateAccountButton } from "@/components/entry/CreateAccountButton";
 import { PersonaList } from "@/components/entry/PersonaList";
 import type { DemoPersona } from "@/types/api";
 
@@ -40,17 +40,7 @@ export function PersonaPicker({
         <PersonaList personas={personas} disabled={disabled} onSelect={onSelect} />
       </div>
 
-      {signupEnabled && (
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={onCreateAccount}
-          className="mt-2 flex w-full items-center justify-center gap-1.5 rounded border border-dashed border-line-strong px-3 py-2 text-sm font-medium text-navy-ink transition-colors hover:border-navy-ink hover:bg-navy-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <UserPlus size={13} aria-hidden="true" />
-          {t("create_account")}
-        </button>
-      )}
+      {signupEnabled && <CreateAccountButton disabled={disabled} onClick={onCreateAccount} />}
     </section>
   );
 }

@@ -32,50 +32,55 @@ export function SceneGuide({ progress, hasEvidence, onSend, onLeave, onAnother }
   const locale = useLocale();
   const { id, index, total, step, blocked } = progress;
   const note = step || hasEvidence ? NOTES[id][index] : "end";
-  const action = "h-auto min-h-11 w-full px-4 py-2 text-left sm:w-auto sm:max-w-[60%] sm:shrink-0";
+  // Em tela larga cabe tudo em uma linha: texto, saída e ação. O painel lateral estreita a conversa
+  // no tablet, então lá vale o mesmo empilhado do celular.
+  const action =
+    "h-auto min-h-11 px-4 py-2 max-lg:col-span-2 max-lg:mt-2.5 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:max-w-sm lg:self-center";
 
   return (
-    <section aria-label={t("guide.region")} className="border-b border-line bg-navy-tint px-4 py-3 md:px-6">
-      <div className="flex items-baseline justify-between gap-3 text-xs">
-        <p className="min-w-0 text-ink-muted">
-          <span className="font-medium text-ink">
-            {step ? t("guide.position", { step: index + 1, total }) : t("guide.finished")}
-          </span>
-          <span className="max-lg:hidden"> · {t(`scene.${id}.title`)}</span>
-        </p>
-        <button
-          type="button"
-          onClick={onLeave}
-          className="-my-3 shrink-0 rounded-sm py-3 text-ink-muted underline underline-offset-4 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink"
-        >
-          {t("guide.leave")}
-        </button>
-      </div>
+    <section
+      aria-label={t("guide.region")}
+      className={cn(
+        "grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 border-b border-line bg-navy-tint px-4 py-3 md:px-6",
+        step?.kind !== "confirm" && "lg:grid-cols-[1fr_auto_auto]"
+      )}
+    >
+      <p className="text-xs font-medium text-ink">
+        {step ? t("guide.position", { step: index + 1, total }) : t("guide.finished")}
+      </p>
+      <button
+        type="button"
+        onClick={onLeave}
+        className="-my-3.5 min-h-11 rounded-sm text-xs text-ink-muted underline underline-offset-4 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy-ink lg:row-span-2 lg:my-0 lg:self-center lg:px-1"
+      >
+        {t("guide.leave")}
+      </button>
+      <p className="text-pretty text-sm leading-relaxed text-ink max-lg:col-span-2 lg:col-start-1">
+        {t(`guide.note.${note}`)}
+      </p>
 
-      <div className="mt-1.5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
-        <p className="text-sm leading-relaxed text-ink">{t(`guide.note.${note}`)}</p>
-        {step?.kind === "message" && (
-          <Button
-            aria-disabled={blocked}
-            onClick={() => {
-              if (!blocked) onSend();
-            }}
-            className={action}
-          >
-            {t("guide.send", { message: step.text[locale] })}
-          </Button>
-        )}
-        {step?.kind === "visit" && (
-          <Link href={step.path} className={cn(buttonVariants(), action)}>
-            {t("guide.open_review")}
-          </Link>
-        )}
-        {!step && (
-          <Button variant="secondary" onClick={onAnother} className={action}>
-            {t("guide.another")}
-          </Button>
-        )}
-      </div>
+      {step?.kind === "message" && (
+        <Button
+          data-next-step
+          aria-disabled={blocked}
+          onClick={() => {
+            if (!blocked) onSend();
+          }}
+          className={action}
+        >
+          {t("guide.send", { message: step.text[locale] })}
+        </Button>
+      )}
+      {step?.kind === "visit" && (
+        <Link href={step.path} data-next-step className={cn(buttonVariants(), action)}>
+          {t("guide.open_review")}
+        </Link>
+      )}
+      {!step && (
+        <Button variant="secondary" data-next-step onClick={onAnother} className={action}>
+          {t("guide.another")}
+        </Button>
+      )}
     </section>
   );
 }

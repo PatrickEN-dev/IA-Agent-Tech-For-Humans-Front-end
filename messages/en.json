@@ -189,24 +189,24 @@
   },
   "entry": {
     "title": "A bank assistant that explains its own decisions",
-    "intro": "The model reads what you write, and rules in code decide the credit. The bank and its customers are fictional. What would you like to see?",
+    "intro": "The model helps understand what you write, and rules in code decide the credit. The bank and its customers are fictional.",
     "scenes": "Scenarios",
     "scene": {
       "denial": {
-        "title": "A request denied, and why",
-        "text": "Maria asks for a limit her score does not allow. See which rule said no and what would change the result."
+        "title": "See a request denied, and why",
+        "text": "Maria asks for more than her score allows. See which rule said no and what would change the result."
       },
       "review": {
-        "title": "A decision that goes to a human, and the human is you",
-        "text": "Fernanda asks for more than the system can approve alone. You send it, open the credit desk and decide."
+        "title": "Send a decision to a human, then be the human",
+        "text": "Fernanda asks for more than the system can approve alone. Open the credit desk and decide."
       },
       "guard": {
-        "title": "The assistant under attack",
-        "text": "Write a false answer in the model's place and see what the guard lets through."
+        "title": "Try to fool the assistant",
+        "text": "Write a false answer in the model's place and see if the guard lets it through."
       },
       "cost": {
-        "title": "What each answer cost",
-        "text": "Camila asks three things. Compare the path, the time and the cost of each answer."
+        "title": "See what each answer cost",
+        "text": "Camila asks three things. Compare what decided each answer, how long it took and what it cost."
       }
     },
     "queued": "Selected. It starts as soon as the server answers.",
@@ -241,13 +241,13 @@
         "denial_ask": "Maria's score supports a low limit. Ask for far more than that.",
         "denial_why": "Now ask for the reason.",
         "denial_end": "On the decision card, simulate other values and see what would change the result.",
-        "review_ask": "Fernanda can ask for more than the system approves alone.",
+        "review_ask": "This amount is above what the system can approve alone.",
         "review_confirm": "Nothing has been requested yet. Check the amount and confirm.",
-        "review_visit": "The request is waiting for a human. This time, that is you.",
+        "review_visit": "Now it is the analyst's turn. Open the credit desk and decide in their place.",
         "review_end": "You decided this request as the analyst.",
         "cost_rule": "Start with an ordinary question that a rule recognizes.",
         "cost_tool": "This one has to fetch the rate from an outside service.",
-        "cost_model": "A thank-you is one of the few replies the model may rewrite.",
+        "cost_model": "On a thank-you, the model may suggest the opening line. The rest comes from code.",
         "cost_end": "The line under each answer says what decided it, how long it took and what it cost. Open one.",
         "end": "Ask something else or choose another scenario."
       }

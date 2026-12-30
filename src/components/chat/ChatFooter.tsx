@@ -42,9 +42,11 @@ function useFocusFallback(settled: boolean, stage: string) {
     const active = document.activeElement;
     if (!settled || (active && active !== document.body)) return;
 
-    // No celular, focar o campo abriria o teclado por cima da resposta.
+    // Em um roteiro, o que vem a seguir é o passo dele. No celular, focar o campo abriria o teclado
+    // por cima da resposta.
+    const nextStep = regionRef.current?.querySelector<HTMLElement>("[data-next-step]");
     const hasKeyboard = window.matchMedia("(pointer: fine)").matches;
-    const target = hasKeyboard && inputRef.current ? inputRef.current : regionRef.current;
+    const target = nextStep ?? (hasKeyboard ? inputRef.current : null) ?? regionRef.current;
     target?.focus({ preventScroll: true });
   }, [settled, stage]);
 

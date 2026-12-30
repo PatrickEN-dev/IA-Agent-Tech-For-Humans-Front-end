@@ -34,6 +34,8 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
     const chosen = rows.getByRole("button", { name: copy.scene.denial.title });
     expect(chosen).toHaveAccessibleDescription(`${copy.scene.denial.text} ${copy.queued}`);
     expect(screen.getByText(new RegExp(copy.wake.text))).toHaveTextContent(copy.wake.queued);
+    // O foco continua no botão, e quem usa leitor de tela precisa ouvir que o clique valeu.
+    expect(screen.getByRole("status")).toHaveTextContent(copy.queued);
 
     fireEvent.click(rows.getByRole("button", { name: copy.scene.review.title }));
     expect(onChoose).toHaveBeenCalledWith("review");
@@ -41,6 +43,7 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
 
   it("um servidor que responde logo não mostra aviso nenhum", () => {
     picker({ pending: true, waitingSince: Date.now() });
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
     expect(screen.queryByText(new RegExp(copy.wake.text))).toBeNull();
   });
 

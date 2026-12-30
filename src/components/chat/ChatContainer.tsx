@@ -8,6 +8,7 @@ import { useChat } from "@/hooks/useChat";
 import { useScenes } from "@/hooks/useScenes";
 import { connectionOf, isAtTheDoor, lastProtocolOf } from "@/lib/conversation/selectors";
 import type { SessionView } from "@/lib/conversation/store";
+import { cn } from "@/lib/utils";
 import { AnswerCards } from "./AnswerCards";
 import { ChatFooter } from "./ChatFooter";
 import { ChatHeader } from "./ChatHeader";
@@ -28,8 +29,8 @@ export function ChatContainer() {
   const scenes = useScenes(state);
   const { progress } = scenes;
   const lastAnswer = messages.findLast((message) => message.role === "assistant");
-  // Com um passo a dar, o menu de serviços só disputaria a atenção com ele.
-  const guiding = progress?.step && session.state === "authenticated";
+  // Com um roteiro aberto, o menu de serviços só disputaria a atenção (e a altura) com ele.
+  const guiding = progress && session.state === "authenticated";
   const footerSession: SessionView = {
     ...session,
     ...(phase !== "ready" && OPENING),
@@ -46,9 +47,18 @@ export function ChatContainer() {
         onEndService={session.authenticated ? chat.restart : null}
       />
 
-      <div className="mx-auto flex w-full max-w-6xl flex-1 gap-4 overflow-hidden md:p-4">
+      <div
+        // Escondida até o React chegar, se há uma conversa a retomar (ver public/theme.js).
+        data-first-screen={atTheDoor || undefined}
+        className="mx-auto flex w-full max-w-6xl flex-1 gap-4 overflow-hidden md:p-4"
+      >
         <main
-          className="flex min-w-0 flex-1 flex-col overflow-hidden bg-surface md:rounded md:border md:border-line"
+          className={cn(
+            "flex min-w-0 flex-1 flex-col overflow-hidden bg-surface md:rounded md:border md:border-line",
+            // No celular a tela inicial é uma página, e o campo vem no fim dela: preso embaixo, ele
+            // deixava à vista um roteiro só.
+            atTheDoor && "max-md:overflow-y-auto"
+          )}
           aria-label={t("region")}
         >
           <h1 className="sr-only">{t("heading")}</h1>
@@ -92,7 +102,8 @@ export function ChatContainer() {
               // Na tela inicial os clientes já estão na lista, acima ou ao lado.
               demo={atTheDoor ? { ...demo, personas: [] } : demo}
               pending={pending}
-              atTheDoor={atTheDoor}
+              // Enquanto um roteiro entra, o foco espera pelo botão do primeiro passo.
+              atTheDoor={atTheDoor || scenes.queued !== null}
               guide={
                 progress && (
                   <SceneGuide

@@ -93,6 +93,82 @@ test("um roteiro escolhido com o servidor dormindo começa sozinho quando ele ac
   expect(api.callsTo("unified/chat")).toHaveLength(0);
 });
 
+test("um servidor que responde 503 enquanto acorda não vira erro na tela", async ({
+  page,
+  api,
+  copy,
+  home,
+}) => {
+  await api.reply("unified/init", {}, 503);
+  await page.clock.install();
+  await page.goto(`${home}?scene=denial`);
+  await expect.poll(() => api.callsTo("unified/init").length).toBe(1);
+  for (let calls = 2; calls <= 6; calls++) {
+    await page.clock.runFor(4_500);
+    await expect.poll(() => api.callsTo("unified/init").length).toBeGreaterThanOrEqual(calls);
+  }
+  await expect(page.getByText(copy.entry.wake.text)).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: copy.errors.init })).toHaveCount(0);
+
+  await api.reply("unified/init", api.response());
+  await page.clock.runFor(4_500);
+  await expect(page.getByRole("log")).toContainText("Maria Helena Santos (");
+});
+
+test("recarregar a tela inicial não a troca por uma espera", async ({ page, api, copy, home }) => {
+  await page.goto(home);
+  await expect(page.getByRole("button", { name: /Maria Helena Santos/ })).toBeEnabled();
+  const server = await asleep(api);
+  await page.reload();
+  await expect(page.getByText(copy.entry.explore.waiting).first()).toBeAttached();
+  await expect(scenes(page, copy)).toBeVisible();
+  server.open();
+});
+
+test("recarregar uma conversa não mostra a tela inicial nem por um instante", async ({
+  page,
+  api,
+  copy,
+  home,
+}) => {
+  await page.goto(home);
+  await page.getByRole("button", { name: /Maria Helena Santos/ }).click();
+  await expect(page.getByRole("banner")).toContainText("Maria");
+
+  // Sem o JavaScript do app, o que sobra na tela é o HTML pronto, que traz a tela inicial.
+  const app = gate();
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await app.opened;
+    await route.continue().catch(() => {});
+  });
+  const saved = api.snapshot([{ role: "assistant", content: api.replies.signedIn }]);
+  await api.reply("unified/session", saved);
+  await page.reload({ waitUntil: "commit" });
+  const title = page.getByRole("heading", { name: copy.entry.title, includeHidden: true });
+  await expect(title).toBeAttached();
+  await expect(title).toBeHidden();
+
+  app.open();
+  await expect(page.getByRole("log")).toContainText("Maria Helena Santos (");
+});
+
+test("entrar como outro cliente tira do endereço o roteiro que falhou", async ({
+  page,
+  api,
+  copy,
+  home,
+}) => {
+  await api.reply("unified/demo-login", {}, 500);
+  await page.goto(`${home}?scene=denial`);
+  await expect(page.getByRole("alert").filter({ hasText: copy.errors.unavailable })).toBeVisible();
+
+  await api.reply("unified/demo-login", api.signedIn());
+  await page.getByRole("button", { name: /Patricia/ }).click();
+  await expect(page.getByRole("banner")).toContainText("Maria");
+  // Com ele lá, recarregar entraria como a Maria do roteiro e apagaria esta conversa.
+  await expect(page).toHaveURL(new RegExp(`${home}$`));
+});
+
 test("trocar de idioma durante a espera não perde a escolha", async ({ page, api, copy, home }) => {
   const server = await asleep(api);
   const other =
@@ -115,6 +191,28 @@ test("trocar de idioma durante a espera não perde a escolha", async ({ page, ap
   });
 });
 
+test("trocar de idioma no meio do roteiro continua do mesmo passo", async ({
+  page,
+  api,
+  copy,
+  home,
+}) => {
+  const other =
+    home === "/en"
+      ? { link: /^PT/, next: "por que foi negado?" }
+      : { link: /^EN/, next: "why was it denied?" };
+  await page.goto(`${home}?scene=denial`);
+  const next = page.getByRole("button", { name: /“/ });
+  await next.click();
+  await expect(page.getByText(copy.entry.guide.note.denial_why)).toBeVisible();
+  await page.getByRole("banner").getByRole("link", { name: other.link }).click();
+
+  await expect(next).toContainText(other.next);
+  await next.click();
+  await expect.poll(() => api.callsTo("unified/chat").at(-1)?.body.message).toBe(other.next);
+  expect(api.callsTo("unified/demo-login")).toHaveLength(1);
+});
+
 test("se o servidor não acorda, a página continua útil e a escolha espera", async ({
   page,
   api,
@@ -123,7 +221,7 @@ test("se o servidor não acorda, a página continua útil e a escolha espera", a
 }) => {
   let awake = false;
   await api.on("unified/init", (route) =>
-    awake ? route.fulfill({ json: api.response() }) : route.fulfill({ status: 503, json: {} })
+    awake ? route.fulfill({ json: api.response() }) : route.fulfill({ status: 500, json: {} })
   );
   await page.clock.install();
   await page.goto(home);
@@ -145,7 +243,7 @@ test("se o servidor não acorda, a página continua útil e a escolha espera", a
 });
 
 test("se a lista de clientes não carrega, dá para tentar de novo", async ({ page, api, copy, home }) => {
-  await api.reply("demo/personas", {}, 503);
+  await api.reply("demo/personas", {}, 500);
   await page.clock.install();
   await page.goto(home);
   const alert = page.getByRole("alert").filter({ hasText: copy.entry.explore.missing });
@@ -162,6 +260,24 @@ test("se a lista de clientes não carrega, dá para tentar de novo", async ({ pa
 
 test.describe("em um celular", () => {
   test.use({ viewport: { width: 375, height: 667 } });
+
+  test("os roteiros vêm antes do campo, que fica no fim da página", async ({ page, copy, home }) => {
+    await page.goto(home);
+    await expect(page.getByRole("button", { name: /Maria Helena Santos/ })).toBeEnabled();
+    const rows = scenes(page, copy);
+    for (const id of ["denial", "review"] as const) {
+      await expect(rows.getByRole("button", { name: copy.entry.scene[id].title })).toBeInViewport({
+        ratio: 1,
+      });
+    }
+    const field = page.getByRole("textbox", { name: copy.composer.label });
+    await expect(field).not.toBeInViewport();
+    await field.scrollIntoViewIfNeeded();
+    await expect(field).toBeInViewport({ ratio: 1 });
+    await expect(
+      page.getByRole("button", { name: copy.chips.create_account.label })
+    ).toBeInViewport({ ratio: 1 });
+  });
 
   const START: Record<SceneId, RegExp> = { denial: /Maria/, review: /Fernanda/, cost: /Camila/ };
 
@@ -253,7 +369,8 @@ test("com o teclado, os roteiros vêm antes do campo, e ninguém puxa o foco", a
   const next = page
     .getByRole("region", { name: copy.entry.guide.region })
     .getByRole("button", { name: /“/ });
-  await next.focus();
+  // O botão escolhido some, e o foco segue para o primeiro passo.
+  await expect(next).toBeFocused();
   await page.keyboard.press("Enter");
   // O mesmo botão vira o próximo passo: dá para seguir o roteiro só com Enter.
   await expect(page.getByText(copy.entry.guide.note.denial_why)).toBeVisible();

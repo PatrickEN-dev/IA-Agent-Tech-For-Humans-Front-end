@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import type { ConversationState } from "@/lib/conversation/store";
+import { CreateAccountButton } from "./CreateAccountButton";
 import { Explore } from "./Explore";
 import { ProjectSection } from "./ProjectLinks";
 
@@ -24,14 +25,7 @@ export function EntryPanel({ chat, onSelectPersona, onCreateAccount }: EntryPane
       <div className="px-4 py-3">
         <Explore chat={chat} onSelect={onSelectPersona} />
         {chat.demo.signupEnabled && (
-          <button
-            type="button"
-            disabled={chat.pending}
-            onClick={onCreateAccount}
-            className="mt-2 w-full rounded border border-dashed border-line-strong px-3 py-2 text-sm font-medium text-navy-ink transition-colors hover:border-navy-ink hover:bg-navy-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {tPersona("create_account")}
-          </button>
+          <CreateAccountButton disabled={chat.pending} onClick={onCreateAccount} />
         )}
       </div>
       <ProjectSection />

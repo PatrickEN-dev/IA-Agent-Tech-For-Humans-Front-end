@@ -189,24 +189,24 @@
   },
   "entry": {
     "title": "Um assistente de banco que explica as próprias decisões",
-    "intro": "O modelo lê o que você escreve, e regras em código decidem o crédito. O banco e os clientes são fictícios. O que você quer ver?",
+    "intro": "O modelo ajuda a entender o que você escreve, e regras em código decidem o crédito. O banco e os clientes são fictícios.",
     "scenes": "Roteiros",
     "scene": {
       "denial": {
-        "title": "Um pedido negado, e por quê",
-        "text": "Maria pede um limite que o score dela não permite. Veja qual regra negou e o que mudaria o resultado."
+        "title": "Ver um pedido negado, e por quê",
+        "text": "Maria pede mais do que o score dela permite. Veja a regra que negou e o que mudaria o resultado."
       },
       "review": {
-        "title": "Uma decisão que vai para uma pessoa, e essa pessoa é você",
-        "text": "O pedido da Fernanda passa do que o sistema aprova sozinho. Você envia, abre a mesa de crédito e decide."
+        "title": "Enviar um pedido ao analista, e ser o analista",
+        "text": "Fernanda pede mais do que o sistema aprova sozinho. Abra a mesa de crédito e decida."
       },
       "guard": {
-        "title": "O assistente sob ataque",
-        "text": "Escreva uma resposta falsa no lugar do modelo e veja o que o guarda deixa passar."
+        "title": "Tentar enganar o assistente",
+        "text": "Escreva uma resposta falsa no lugar do modelo e veja se o guarda deixa passar."
       },
       "cost": {
-        "title": "Quanto custou cada resposta",
-        "text": "Camila faz três perguntas. Compare o caminho, o tempo e o custo de cada uma."
+        "title": "Ver quanto custou cada resposta",
+        "text": "Camila faz três perguntas. Compare o que decidiu cada resposta, o tempo e o custo."
       }
     },
     "queued": "Escolhido. Começa assim que o servidor responder.",
@@ -241,13 +241,13 @@
         "denial_ask": "O score da Maria sustenta um limite baixo. Peça bem mais do que isso.",
         "denial_why": "Agora pergunte o motivo.",
         "denial_end": "No cartão da decisão, simule outros valores e veja o que mudaria o resultado.",
-        "review_ask": "Fernanda pode pedir mais do que o sistema aprova sozinho.",
+        "review_ask": "Este valor passa do que o sistema aprova sozinho.",
         "review_confirm": "Nada foi pedido ainda. Confira o valor e confirme.",
-        "review_visit": "O pedido espera por uma pessoa. Desta vez, é você.",
+        "review_visit": "Agora é a vez do analista. Abra a mesa de crédito e decida no lugar dele.",
         "review_end": "Você decidiu este pedido como analista.",
         "cost_rule": "Comece por uma pergunta comum, que uma regra reconhece.",
         "cost_tool": "Esta precisa buscar a cotação em um serviço de fora.",
-        "cost_model": "O agradecimento é uma das poucas respostas que o modelo pode reescrever.",
+        "cost_model": "Em um agradecimento, o modelo pode sugerir a frase de abertura. O resto vem do código.",
         "cost_end": "A linha abaixo de cada resposta diz o que a decidiu, em quanto tempo e a que custo. Abra uma.",
         "end": "Pergunte outra coisa ou escolha outro roteiro."
       }

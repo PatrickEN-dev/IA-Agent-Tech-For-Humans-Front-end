@@ -138,7 +138,7 @@ export function ChatMessages({
   const lastAnswer = messages.findLast((message) => message.role === "assistant") ?? null;
 
   return (
-    <div className="relative min-h-0 flex-1 bg-surface-muted">
+    <div className={cn("relative min-h-0 flex-1 bg-surface-muted", intro && "max-md:flex-[1_0_auto]")}>
       <Announcer answer={intro ? null : lastAnswer} connecting={connecting} slow={slow} />
       {intro}
 

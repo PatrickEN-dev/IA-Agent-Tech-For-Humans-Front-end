@@ -19,7 +19,7 @@ const ROWS = ["denial", "review", "guard", "cost"] as const satisfies readonly (
  * e o leitor de tela ouve só o título como nome, com a explicação depois.
  */
 const TARGET =
-  "text-left font-medium text-navy-ink after:absolute after:inset-0 focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-navy-ink aria-disabled:cursor-default";
+  "text-balance text-left font-medium text-navy-ink after:absolute after:inset-0 focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-navy-ink aria-disabled:cursor-default";
 
 interface RowProps {
   title: string;
@@ -60,7 +60,7 @@ function Row({ title, text, href, disabled, onClick, status }: RowProps) {
           </button>
         )}
         <div id={descriptionId} className="mt-0.5 text-sm leading-relaxed text-ink-muted">
-          <p>{text}</p>
+          <p className="text-pretty">{text}</p>
           {status && <p className="mt-1 font-medium text-ink">{status}</p>}
         </div>
       </div>
@@ -107,9 +107,13 @@ export function ScenarioPicker({
   );
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-2xl px-4 py-6 md:px-6 md:py-8">
+    <div className="flex flex-col md:h-full">
+      {/* Existe desde o início, vazia: uma região criada já com texto costuma não ser anunciada. */}
+      <p role="status" className="sr-only">
+        {queued && statusOf(queued)}
+      </p>
+      <div className="min-h-0 flex-1 md:overflow-y-auto">
+        <div className="mx-auto max-w-2xl px-4 py-6 md:px-6">
           <h2 className="text-balance text-xl font-semibold leading-snug tracking-tight text-ink md:text-2xl">
             {t("title")}
           </h2>

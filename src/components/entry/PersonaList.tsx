@@ -31,7 +31,7 @@ export function PersonaList({ personas, disabled, onSelect }: PersonaListProps) 
               className="w-full rounded border border-line bg-surface px-3 py-2 text-left transition-colors hover:border-navy-ink hover:bg-navy-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink disabled:cursor-not-allowed disabled:opacity-60"
             >
               <span className="flex flex-wrap items-baseline justify-between gap-x-2">
-                <span className="text-sm font-medium text-ink">{persona.nome}</span>{" "}
+                <span className="min-w-0 break-words text-sm font-medium text-ink">{persona.nome}</span>{" "}
                 <span className="text-xs tabular-nums text-ink-muted">
                   {t("score", { score: persona.score })}
                 </span>

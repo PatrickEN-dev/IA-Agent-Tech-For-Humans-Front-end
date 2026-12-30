@@ -46,8 +46,12 @@ for (const { size, colorScheme } of VARIANTS) {
 
       await page.goto(home);
       await expect(page.getByText("Maria").first()).toBeAttached();
-      await expect(page.getByRole("textbox", { name: copy.composer.label })).toBeInViewport();
       await check("entrada");
+      // No celular o campo está no fim da tela inicial, depois dos roteiros e dos clientes.
+      const field = page.getByRole("textbox", { name: copy.composer.label });
+      await field.scrollIntoViewIfNeeded();
+      await expect(field).toBeInViewport({ ratio: 1 });
+      await check("entrada, no fim da página");
 
       await page.getByRole("button", { name: /Maria/ }).locator("visible=true").first().click();
       const service = page.getByRole("button", { name: copy.chips.consultar_limite.label });
