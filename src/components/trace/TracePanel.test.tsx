@@ -54,6 +54,9 @@ describe.each(LOCALES)("bastidores (%s)", (locale) => {
     const sheet = open(turnTrace({ decided_by: "model", total_ms: 1240, llm }));
     const price = locale === "en" ? "US$ 0.000042" : "US$ 0,000042";
     expect(sheet.getByText(/modelo-x/)).toHaveTextContent(price);
+    // O preço também está na linha: um dos roteiros promete comparar o custo de cada resposta.
+    const line = screen.getByRole("button", { name: new RegExp(copy.prefix), hidden: true });
+    expect(line).toHaveTextContent(price);
     expect(sheet.getByText(copy.understood.model)).toBeInTheDocument();
   });
 

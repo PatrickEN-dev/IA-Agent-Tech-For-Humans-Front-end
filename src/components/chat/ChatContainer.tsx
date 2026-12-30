@@ -110,7 +110,8 @@ export function ChatContainer() {
       >
         <main
           className={cn(
-            "flex min-w-0 flex-1 flex-col overflow-hidden bg-surface md:rounded md:border md:border-line",
+            // relative: sem ele, os textos só para leitor de tela (absolutos) esticavam a página.
+            "relative flex min-w-0 flex-1 flex-col overflow-hidden bg-surface md:rounded md:border md:border-line",
             // No celular a tela inicial é uma página, e o campo vem no fim dela: preso embaixo, ele
             // deixava à vista um roteiro só.
             atTheDoor && "max-md:overflow-y-auto"
@@ -191,7 +192,7 @@ export function ChatContainer() {
         </main>
 
         {/* Com rolagem própria: em um notebook de 650 px de altura o painel não cabe inteiro. */}
-        <div className="hidden w-[280px] shrink-0 overflow-y-auto md:block lg:w-[300px]">
+        <div className="relative hidden w-[280px] shrink-0 overflow-y-auto md:block lg:w-[300px]">
           <SidePanel {...panel} />
         </div>
       </div>

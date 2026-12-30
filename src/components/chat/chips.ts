@@ -94,7 +94,9 @@ export function chipsFor(session: SessionView, signupEnabled: boolean): Chip[] {
     if (!session.authenticated) return [];
     const menu = SERVICES.filter((service) => session.available_actions.includes(service));
     const asksYesOrNo = session.expects === "yes_no" || session.pending_offer !== null;
-    return [...(asksYesOrNo ? chips("yes", "no") : []), ...chips(...menu)];
+    if (!asksYesOrNo) return chips(...menu);
+    // Com uma pergunta aberta, seis botões iguais escondiam qual deles a responde.
+    return [...chips("yes", "no"), ...menu.map((key): Chip => ({ key, subtle: true }))];
   }
 
   const canCancel =

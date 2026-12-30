@@ -16,15 +16,17 @@ import { useQuantity } from "./useQuantity";
  */
 export function useTraceSheet(trace: TurnTrace) {
   const t = useTranslations("trace");
-  const { duration } = useQuantity();
+  const { duration, cost } = useQuantity();
   const [open, setOpen] = useState(false);
   const id = useId();
 
-  const { calls } = trace.llm;
+  const { calls, cost_usd: price } = trace.llm;
   const summary = [
     t(`decided_by.${deciderKey(trace.decided_by)}`),
     duration(trace.total_ms),
     calls === 0 ? t("no_model") : t("model_calls", { calls }),
+    // Só quando houve cobrança: "sem modelo" já diz que a resposta não custou nada.
+    ...(calls > 0 && price > 0 ? [cost(price)] : []),
   ].join(" · ");
 
   const trigger: ComponentProps<"button"> = {

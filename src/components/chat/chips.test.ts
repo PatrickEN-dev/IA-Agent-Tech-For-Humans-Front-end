@@ -55,6 +55,15 @@ describe("menu e ofertas", () => {
     expect(keys({ ...signedIn, ...extra }).slice(0, 2)).toEqual(["yes", "no"]);
   });
 
+  it("com uma pergunta aberta, só as respostas dela ficam em destaque", () => {
+    const subtle = (extra: Partial<ChatResponse>) =>
+      chipsFor(chatResponse({ authenticated: true, expects: null, ...signedIn, ...extra }), false)
+        .filter((chip) => chip.subtle)
+        .map((chip) => chip.key);
+    expect(subtle({ expects: "yes_no" })).toEqual(MENU);
+    expect(subtle({})).toEqual([]);
+  });
+
   it("a pergunta repetida em inglês continua com sim e não", () => {
     // A frase exata que fazia os botões sumirem: a regra antiga procurava "deseja" no texto.
     const message =

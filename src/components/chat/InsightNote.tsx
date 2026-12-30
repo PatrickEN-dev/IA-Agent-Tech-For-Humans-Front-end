@@ -1,6 +1,5 @@
 "use client";
 
-import { Lightbulb } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { keepMoneyTogether } from "@/lib/format";
@@ -16,17 +15,27 @@ interface InsightNoteProps {
   onChip: (chip: ChipKey) => void;
 }
 
-/** Uma observação sobre a situação do cliente, calculada pelo back-end a partir dos dados dele. */
+/**
+ * Uma observação sobre a situação do cliente, calculada pelo back-end a partir dos dados dele.
+ *
+ * A faixa à esquerda é a mesma do aviso urgente, em outra cor. Uma lâmpada diria "dica de IA", e
+ * aqui não há IA: é uma conta.
+ */
 export function InsightNote({ insight, locale, service, disabled, onChip }: InsightNoteProps) {
   const t = useTranslations("chips");
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded border border-accent/50 bg-accent/5 px-3 py-2 text-sm">
-      <Lightbulb size={15} className="shrink-0 text-accent" aria-hidden="true" />
-      <p className="min-w-0 flex-1 basis-40 text-ink" lang={locale}>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded border border-l-4 border-accent/50 border-l-accent bg-accent/5 px-3 py-2.5 text-sm leading-relaxed">
+      <p className="min-w-0 flex-1 basis-48 text-ink" lang={locale}>
         {keepMoneyTogether(insight.message)}
       </p>
       {service && (
-        <Button variant="secondary" size="sm" disabled={disabled} onClick={() => onChip(service)}>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={disabled}
+          onClick={() => onChip(service)}
+          className="max-md:h-11"
+        >
           {t(`${service}.label`)}
         </Button>
       )}

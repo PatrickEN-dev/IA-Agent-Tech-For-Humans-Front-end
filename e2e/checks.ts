@@ -13,6 +13,14 @@ export async function expectNoSidewaysScroll(page: Page) {
   expect(Math.max(...overflow)).toBe(0);
 }
 
+/** O app da conversa ocupa a janela: se a página rola, a barra do topo sai da tela. */
+export async function expectNoPageScroll(page: Page) {
+  const extra = await page.evaluate(
+    () => document.documentElement.scrollHeight - document.documentElement.clientHeight
+  );
+  expect(extra).toBe(0);
+}
+
 export async function expectAccessible(page: Page) {
   // Sem as animações: no meio de uma entrada o texto ainda está claro, e o contraste sai errado.
   await page.emulateMedia({ reducedMotion: "reduce" });
