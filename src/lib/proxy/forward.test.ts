@@ -69,6 +69,22 @@ describe("o que chega à API", () => {
     expect(received).toMatchObject([{ method, url: "/api/unified/actions/a%2F1?x=1&y=%20" }]);
   });
 
+  it.each(["/api/%2e%2e/docs", "/api/x/../../health", "/apidocs", "/api"])(
+    "%s sai de /api, e nem chega à API",
+    async (path) => {
+      expect((await send(path)).status).toBe(404);
+      expect(received).toHaveLength(0);
+    }
+  );
+
+  it.each(["/api//outro.example/x", "/api/@outro.example/", "/api/..%2fdocs"])(
+    "%s continua sendo um caminho da nossa API, e não outro endereço",
+    async (path) => {
+      await send(path);
+      expect(received).toMatchObject([{ url: path }]);
+    }
+  );
+
   it("uma barra no fim do endereço configurado não vira duas", async () => {
     await send("/api/me", {}, { url: `${url}/` });
     expect(received[0].url).toBe("/api/me");
@@ -162,6 +178,14 @@ describe("o que volta ao navegador", () => {
       "cache-control": "no-store",
       "content-type": "application/json",
     });
+  });
+
+  it("uma página de erro da hospedagem volta como texto, e não roda neste site", async () => {
+    answer(503, "<script>1</script>", { "Content-Type": "text/html" });
+    const response = await send("/api/me");
+    expect(response.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
+    answer(200, "{}", { "Content-Type": "application/json; charset=utf-8" });
+    expect((await send("/api/me")).headers.get("Content-Type")).toBe("application/json; charset=utf-8");
   });
 
   it("dois pedidos iguais chegam os dois à API", async () => {
