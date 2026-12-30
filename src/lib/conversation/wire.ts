@@ -1,4 +1,5 @@
 import { parseDecision, parseProposedAction } from "@/lib/credit/parse";
+import { isFields, textOrNull, type Fields } from "@/lib/fields";
 import { HttpError } from "@/lib/http";
 import type {
   AgentType,
@@ -27,8 +28,6 @@ import { expectsFromState } from "./expectations";
  * tentativa, e a conversa continua.
  */
 
-type Fields = Record<string, unknown>;
-
 const EXPECTS: readonly Expects[] = [
   "cpf",
   "date",
@@ -42,10 +41,6 @@ const EXPECTS: readonly Expects[] = [
   "free_text",
 ];
 
-function isFields(value: unknown): value is Fields {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 /**
  * Objeto do contrato, ou `null` se ausente.
  *
@@ -54,10 +49,6 @@ function isFields(value: unknown): value is Fields {
  */
 function objectOrNull<T>(value: unknown, essential: keyof T & string): T | null {
   return isFields(value) && textOrNull(value[essential]) !== null ? (value as T) : null;
-}
-
-export function textOrNull(value: unknown): string | null {
-  return typeof value === "string" && value !== "" ? value : null;
 }
 
 function requireText(fields: Fields, name: string): string {

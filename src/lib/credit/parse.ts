@@ -1,3 +1,4 @@
+import { isFields, isNumber, numberOrNull } from "@/lib/fields";
 import type {
   Counterfactual,
   CreditOutcome,
@@ -15,8 +16,6 @@ import type {
  * "R$ NaN" em um comprovante de crédito é pior do que não ter comprovante.
  */
 
-type Fields = Record<string, unknown>;
-
 const KINDS: readonly Decision["kind"][] = ["limit_increase", "limit_decrease", "interview"];
 const CREDIT_OUTCOMES: readonly CreditOutcome[] = [
   "approved",
@@ -32,18 +31,6 @@ const ACTION_TYPES: readonly ProposedAction["type"][] = [
 ];
 const EXPECTED_OUTCOMES = ["approved", "pending_review", "denied"] as const;
 const REQUIRED_NUMBERS = ["limit_before", "limit_after", "score_before", "score_after", "ceiling"];
-
-export function isFields(value: unknown): value is Fields {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isNumber(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value);
-}
-
-function numberOrNull(value: unknown): number | null {
-  return isNumber(value) ? value : null;
-}
 
 function textOrEmpty(value: unknown): string {
   return typeof value === "string" ? value : "";

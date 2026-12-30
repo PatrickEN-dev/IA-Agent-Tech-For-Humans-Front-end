@@ -1,5 +1,5 @@
-import { textOrNull } from "@/lib/conversation/wire";
-import { isFields, parseDecision } from "@/lib/credit/parse";
+import { parseDecision } from "@/lib/credit/parse";
+import { isFields, textOrNull } from "@/lib/fields";
 import { HttpError } from "@/lib/http";
 import type {
   AgentAccess,

@@ -1,3 +1,4 @@
+import { isFields, type Fields } from "@/lib/fields";
 import { HttpError } from "@/lib/http";
 import type { GuardLabResult, GuardLabScenarios, Metrics } from "@/types/api";
 import type { ConversationReport, EvalReport } from "@/types/evals";
@@ -6,12 +7,6 @@ import type { ConversationReport, EvalReport } from "@/types/evals";
  * A mesma fronteira de lib/conversation/wire.ts, para os endereços de demonstração: um 200 com
  * outra coisa dentro vira um erro comum, e não uma página quebrada.
  */
-
-type Fields = Record<string, unknown>;
-
-function isFields(value: unknown): value is Fields {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function check(valid: boolean): asserts valid {
   if (!valid) throw new HttpError("invalid_response");
