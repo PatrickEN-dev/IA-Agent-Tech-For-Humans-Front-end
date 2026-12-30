@@ -263,6 +263,8 @@
     "not_understood": "I couldn't understand that message. Try writing it another way.",
     "rate_limited": "Too many attempts in a short time. Wait a few seconds and try again.",
     "rate_limited_for": "Too many attempts in a short time. Try again in {seconds, plural, one {# second} other {# seconds}}.",
+    "customer_locked": "For security, this customer is locked after several failed sign-in attempts. Come back later, or sign in as another customer.",
+    "customer_locked_for": "For security, this customer is locked after several failed sign-in attempts. Come back in {minutes, plural, one {# minute} other {# minutes}}, or sign in as another customer.",
     "session_ended": "Your session has ended. Start a new conversation to continue.",
     "unexpected": "Something didn't go as expected. Try again."
   },

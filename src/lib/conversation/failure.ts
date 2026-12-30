@@ -9,6 +9,7 @@ export type FailureReason =
   | "too_long"
   | "not_understood"
   | "rate_limited"
+  | "customer_locked"
   | "session_ended"
   | "unexpected";
 
@@ -38,8 +39,19 @@ export function isUnreachable(failure: Failure): boolean {
  */
 export function wasRefused(failure: Failure): boolean {
   if (failure.reason === "unavailable" || isUnreachable(failure)) return false;
-  const refusals: FailureReason[] = ["too_long", "not_understood", "rate_limited", "session_ended"];
+  const refusals: FailureReason[] = [
+    "too_long",
+    "not_understood",
+    "rate_limited",
+    "customer_locked",
+    "session_ended",
+  ];
   return failure.detail !== null || refusals.includes(failure.reason);
+}
+
+/** Um erro com código é uma regra de negócio, e a frase dela diz mais do que a geral do status. */
+function codeOf(detail: unknown): string | null {
+  return isFields(detail) ? textOrNull(detail.code) : null;
 }
 
 function reasonFor(error: HttpError): FailureReason {
@@ -55,7 +67,9 @@ function reasonFor(error: HttpError): FailureReason {
     case 422:
       return "not_understood";
     case 429:
-      return "rate_limited";
+      // Os dois pedem para esperar, mas só um é sobre a pressa de quem usa. No outro é o cliente que
+      // está bloqueado, e a saída é voltar depois ou entrar com outro.
+      return codeOf(error.detail) === "cpf_locked" ? "customer_locked" : "rate_limited";
     // O Render responde assim enquanto acorda; a Vercel, quando a espera estoura.
     case 502:
     case 503:
@@ -73,11 +87,6 @@ function readableDetail(detail: unknown): string | null {
   return textOrNull(isFields(detail) ? detail.message : detail);
 }
 
-/** Um erro com código é uma regra de negócio, e a frase dela diz mais do que a geral do status. */
-function isBusinessRule(detail: unknown): boolean {
-  return isFields(detail) && Boolean(detail.code);
-}
-
 export function describeFailure(error: unknown): Failure {
   if (!(error instanceof HttpError)) {
     return { reason: "unexpected", detail: null, retryAfterSeconds: null };
@@ -86,7 +95,7 @@ export function describeFailure(error: unknown): Failure {
   return {
     reason,
     detail:
-      reason === "unexpected" || isBusinessRule(error.detail) ? readableDetail(error.detail) : null,
+      reason === "unexpected" || codeOf(error.detail) ? readableDetail(error.detail) : null,
     retryAfterSeconds: error.retryAfterSeconds,
   };
 }

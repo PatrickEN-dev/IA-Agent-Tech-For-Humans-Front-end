@@ -263,6 +263,8 @@
     "not_understood": "Não consegui entender essa mensagem. Tente escrever de outra forma.",
     "rate_limited": "Muitas tentativas em pouco tempo. Espere alguns segundos e tente novamente.",
     "rate_limited_for": "Muitas tentativas em pouco tempo. Tente novamente em {seconds, plural, one {# segundo} other {# segundos}}.",
+    "customer_locked": "Por segurança, o acesso deste cliente está bloqueado depois de várias tentativas sem sucesso. Volte mais tarde ou entre com outro cliente.",
+    "customer_locked_for": "Por segurança, o acesso deste cliente está bloqueado depois de várias tentativas sem sucesso. Volte em {minutes, plural, one {# minuto} other {# minutos}} ou entre com outro cliente.",
     "session_ended": "Sua sessão terminou. Inicie um novo atendimento para continuar.",
     "unexpected": "Algo não saiu como esperado. Tente novamente."
   },
