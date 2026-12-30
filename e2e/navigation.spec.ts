@@ -96,6 +96,9 @@ for (const width of [320, 375, 768, 1280]) {
         // Na barra em tela larga, e no rodapé no celular. Quem decide é a página: o Safari desconta da
         // largura a barra de rolagem, e com 768 px ainda mostra a versão do celular.
         const follow = async (path: string) => {
+          // Uma parte que a API não oferece some quando a resposta chega, e o rodapé sobe. Um clique bem
+          // nessa hora cai onde o link estava.
+          await page.waitForLoadState("networkidle");
           const isWide = await page.evaluate(() => matchMedia("(min-width: 768px)").matches);
           await page
             .getByRole(isWide ? "banner" : "contentinfo")

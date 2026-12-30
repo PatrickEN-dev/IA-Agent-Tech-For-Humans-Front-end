@@ -291,7 +291,9 @@ export const test = base.extend<Fixtures>({
     page.goto = async (url, options) => {
       const response = await goto(url, options);
       if (!options?.waitUntil) {
-        await page.waitForFunction(() => !document.querySelector("form button[type=submit]:disabled"));
+        // Só o campo da conversa: no laboratório o botão fica desativado até alguém escrever.
+        const notReady = "form:has(input[name=message]) button[type=submit]:disabled";
+        await page.waitForFunction((selector) => !document.querySelector(selector), notReady);
       }
       return response;
     };

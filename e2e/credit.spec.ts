@@ -208,6 +208,8 @@ for (const [width, height] of [[320, 568], [375, 812], [768, 1024], [1280, 800]]
         await expectAccessible(page);
 
         await page.getByRole("button", { name: copy.credit.simulator.open }).click();
+        // A primeira conta chega e a folha cresce. Um clique no meio disso cai onde a caixa estava.
+        await expect(page.getByText(copy.credit.simulator.outcome.denied)).toBeInViewport();
         await page.getByRole("checkbox", { name: copy.credit.simulator.with_interview }).check();
         await expect(page.getByText(copy.credit.simulator.outcome.denied)).toBeInViewport();
         // O maior valor aceito cabe inteiro no campo.
