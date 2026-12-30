@@ -77,7 +77,7 @@ interface UseChatReturn {
   availableActions: string[];
   hasPendingOffer: boolean;
   lastAssistantMessage: string | null;
-  messagesEndRef: React.RefObject<HTMLDivElement>;
+  messagesEndRef: React.RefObject<HTMLDivElement | null>;
   sendMessage: (message: string) => Promise<void>;
   resetChat: () => void;
   retryInit: () => void;

@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { maskCEP, maskCPF, maskDate } from "@/lib/utils";
@@ -21,10 +20,6 @@ interface ChatInputProps {
   currentState?: OrchestratorState;
   /** Aviso fixo abaixo do campo (ex.: dados fictícios no ambiente de demonstração). */
   notice?: string | null;
-}
-
-interface FormData {
-  message: string;
 }
 
 /**
@@ -61,11 +56,8 @@ export function ChatInput({
   currentState,
   notice,
 }: ChatInputProps) {
-  const { register, handleSubmit, reset, setValue } = useForm<FormData>({
-    defaultValues: { message: "" },
-  });
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const { ref: registerRef, onChange: registerOnChange, ...field } = register("message");
+  const [value, setValue] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Devolve o foco ao campo assim que a resposta chega, para a conversa fluir so no teclado.
   useEffect(() => {
@@ -76,37 +68,27 @@ export function ChatInput({
 
   const mask = maskFor(currentState);
 
-  const handleChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    await registerOnChange(event);
-
-    if (!mask) return;
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const raw = event.target.value;
-    if (!NUMERIC_ONLY.test(raw)) return;
-
-    const masked = mask(raw);
-    if (masked !== raw) {
-      setValue("message", masked, { shouldDirty: true });
-    }
+    setValue(mask && NUMERIC_ONLY.test(raw) ? mask(raw) : raw);
   };
 
-  const onSubmit = (data: FormData) => {
-    const message = data.message.trim();
-    if (message && !disabled) {
-      onSend(message);
-      reset();
-    }
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const message = value.trim();
+    if (!message || disabled) return;
+    onSend(message);
+    setValue("");
   };
 
   return (
     <div className="px-4 pb-3 pt-3 md:px-6">
-      <form onSubmit={handleSubmit(onSubmit)} className="flex gap-2">
+      <form onSubmit={handleSubmit} className="flex gap-2">
         <input
-          {...field}
+          ref={inputRef}
+          name="message"
+          value={value}
           onChange={handleChange}
-          ref={(element) => {
-            registerRef(element);
-            inputRef.current = element;
-          }}
           type="text"
           placeholder={placeholder || "Escreva sua mensagem"}
           disabled={disabled}

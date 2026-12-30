@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -20,16 +23,19 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
 
       - run: npm ci
+
+      - name: Dependências com falha conhecida
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Lint
         run: npm run lint
 
       - name: Tipos
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       - name: Testes unitários
         run: npm test
@@ -47,7 +53,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
 
       - run: npm ci

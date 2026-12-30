@@ -17,7 +17,7 @@ interface ChatMessagesProps {
   initFailed: boolean;
   userName: string | null;
   onRetry: () => void;
-  messagesEndRef: React.RefObject<HTMLDivElement>;
+  messagesEndRef: React.RefObject<HTMLDivElement | null>;
 }
 
 interface MessageGroup {
