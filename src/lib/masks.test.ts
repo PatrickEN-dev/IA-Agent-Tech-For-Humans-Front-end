@@ -67,6 +67,14 @@ describe("data digitada tecla a tecla", () => {
     ["15 de maio de 1990", "15 de maio de 1990"],
     ["15 May 1990", "15 May 1990"],
     ["criar conta", "criar conta"],
+    // Ano na frente com barra ou ponto: a barra que a máscara pôs no meio do ano precisa sair.
+    ["2005/03/01", "2005/03/01"],
+    ["2010/12/25", "2010/12/25"],
+    ["1912/1/2", "1912/1/2"],
+    ["2005.03.01", "2005.03.01"],
+    // Um ano com um dígito a mais não vira outra data: o cliente vê o erro e corrige.
+    ["15/05/19900", "15/05/19900"],
+    ["150519901", "15/05/19901"],
   ])("%s termina como %s", (typed, expected) => {
     expect(type("date", typed)).toBe(expected);
   });
@@ -84,6 +92,8 @@ describe("data digitada tecla a tecla", () => {
             [brazilian, brazilian],
             [`${day}-${month}-${year}`, brazilian.replaceAll("/", "-")],
             [iso, iso],
+            [iso.replaceAll("-", "/"), iso.replaceAll("-", "/")],
+            [iso.replaceAll("-", "."), iso.replaceAll("-", ".")],
           ];
           for (const [typed, expected] of cases) {
             const shown = type("date", typed);
@@ -109,8 +119,38 @@ describe("CPF e CEP digitados tecla a tecla", () => {
     ["cep", "01310100", "01310-100"],
     ["cep", "01310-100", "01310-100"],
     ["cep", "skip", "skip"],
+    ["cep", "01.310-100", "01310-100"],
+    // Um valor no campo de CPF: "10.000" chegava ao servidor como "100.00".
+    ["cpf", "10.000", "10.000"],
+    ["cpf", "10.000,00", "10.000,00"],
+    ["cpf", "R$ 1.500", "R$ 1.500"],
+    ["cpf", "2005-03-01", "2005-03-01"],
+    ["cpf", "15/05/1990", "15/05/1990"],
+    ["cpf", "12.345.678/0001-95", "12.345.678/0001-95"],
+    ["cpf", "+55 11 98765-4321", "+55 11 98765-4321"],
+    // Tecla repetida sem querer depois do último dígito.
+    ["cpf", "529982247255", "529.982.247-25"],
+    ["cep", "013101000", "01310-100"],
   ])("%s: %s termina como %s", (kind, typed, expected) => {
     expect(type(kind, typed)).toBe(expected);
+  });
+
+  // Colado inteiro, um número maior era cortado e virava outro CPF, com cara de certo.
+  it.each<[MaskKind, string, string]>([
+    ["cpf", "52998224725", "529.982.247-25"],
+    ["cpf", "529982247-25", "529.982.247-25"],
+    ["cpf", "12345678000195", "12345678000195"],
+    ["cpf", "5511987654321", "5511987654321"],
+    ["cpf", "10.000", "10.000"],
+    ["cpf", "2005-03-01", "2005-03-01"],
+    ["cep", "01310100", "01310-100"],
+    ["cep", "11987654321", "11987654321"],
+    ["date", "5/3/1990", "05/03/1990"],
+    ["date", "2005/03/01", "2005/03/01"],
+    ["date", "15/05/19900", "15/05/19900"],
+    ["date", "15051990123", "15051990123"],
+  ])("%s: %s colado vira %s", (kind, pasted, expected) => {
+    expect(maskWhileTyping(kind, pasted, "", true)).toBe(expected);
   });
 });
 
