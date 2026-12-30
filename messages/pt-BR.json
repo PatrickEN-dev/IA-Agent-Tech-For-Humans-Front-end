@@ -11,7 +11,9 @@
     "end_service": "Encerrar atendimento",
     "language": "Idioma",
     "toggle_theme": "Alternar entre tema claro e escuro",
-    "open_panel": "Ver meu atendimento"
+    "open_menu": "Abrir o menu",
+    "menu": "Menu",
+    "display": "Exibição"
   },
   "connection": {
     "connecting": "Conectando",
@@ -487,7 +489,8 @@
     "review": {
       "title": "Casos no limite vão para uma pessoa",
       "text": "Quando a política não aprova nem nega sozinha, o pedido vira um caso com os dados usados na conta. Quem analisa precisa escrever o motivo, que fica registrado na decisão.",
-      "authority": "A alçada também tem limite: ninguém aprova mais de 3 vezes o teto do score."
+      "authority": "A alçada também tem limite: ninguém aprova mais de 3 vezes o teto do score.",
+      "try": "Quer estar do outro lado? <desk>Abra a mesa de crédito</desk>."
     },
     "evals": {
       "title": "O quanto as regras acertam",
@@ -577,22 +580,41 @@
       "privacy": "Dados pessoais são mascarados antes de ir ao modelo. Isso reduz a exposição, mas não é uma garantia.",
       "declared": "O que o cliente declara na entrevista não é conferido em nenhuma fonte externa.",
       "memory": "Os números ao vivo valem para um servidor só e somem quando ele reinicia.",
-      "sleep": "O servidor usa um plano gratuito que dorme quando fica parado. A primeira resposta pode levar cerca de um minuto.",
+      "sleep": "O servidor usa um plano gratuito que dorme quando fica parado. A primeira resposta pode levar cerca de 35 segundos.",
       "devices": "A interface é testada com navegador e ferramentas automáticas. Ainda não passou por leitores de tela nem celulares reais."
+    },
+    "omitted": {
+      "title": "O que escolhi não construir",
+      "agents": {
+        "what": "Um enxame de agentes",
+        "why": "Cada pedido aqui tem um caminho só, que o código já conhece: mais agentes trariam espera e custo, sem uma decisão melhor."
+      },
+      "vectors": {
+        "what": "Um banco de dados vetorial",
+        "why": "O assistente consulta limites, decisões e cotações pela chave exata, e não há textos longos para procurar por semelhança."
+      },
+      "streaming": {
+        "what": "Resposta que aparece palavra por palavra",
+        "why": "O guarda precisa ler a frase inteira antes do cliente, então ela não pode aparecer enquanto o modelo ainda escreve."
+      },
+      "insights": {
+        "what": "Dicas inventadas sobre seus gastos",
+        "why": "Este banco fictício não tem extrato de compras, e uma dica sem transações por trás seria inventada."
+      }
     },
     "code": {
       "title": "O código",
-      "back_end": {
+      "back": {
         "name": "Repositório do back-end",
         "stack": "Python e FastAPI"
       },
-      "front_end": {
+      "front": {
         "name": "Repositório do front-end",
         "stack": "Next.js, React e TypeScript"
       }
     },
     "remote": {
-      "loading": "Buscando no servidor. Se ele estiver dormindo, isso leva cerca de um minuto.",
+      "loading": "Buscando no servidor. Se ele estiver dormindo, isso leva cerca de 35 segundos.",
       "retry": "Tentar novamente"
     }
   },
@@ -676,7 +698,6 @@
   "review": {
     "meta_title": "Mesa de crédito: Banco Ágil",
     "meta_description": "A fila dos pedidos que a política de crédito deixa para uma pessoa decidir, em um banco fictício.",
-    "desk": "Mesa de crédito",
     "banner": "Agora quem analisa o crédito é você. Em um banco de verdade, seria outra pessoa, com outro login.",
     "back": "Voltar ao cliente",
     "heading": "Pedidos para analisar",
@@ -859,17 +880,20 @@
         "cost_rule": "Comece por uma pergunta comum, que uma regra reconhece.",
         "cost_tool": "Esta precisa buscar a cotação em um serviço de fora.",
         "cost_model": "Em um agradecimento, o modelo pode sugerir a frase de abertura. O resto vem do código.",
-        "cost_end": "A linha abaixo de cada resposta diz o que a decidiu, em quanto tempo e a que custo. Abra uma.",
+        "cost_end": "A linha abaixo de cada resposta diz o que a decidiu, em quanto tempo e a que custo. Abra a da última para ver o passo a passo.",
         "end": "Pergunte outra coisa ou escolha outro roteiro."
-      }
+      },
+      "open_trace": "Ver os bastidores"
     },
     "project": {
       "nav": "Sobre o projeto",
       "how": "Como funciona",
       "github": "GitHub",
       "title": "O projeto",
-      "byline": "Projeto de portfólio de <author>Patrick Almeida</author>. Código aberto: <front>interface</front> e <back>API</back>. <how>Como funciona</how>.",
-      "new_tab": "(abre em outra aba)"
+      "byline": "Projeto de portfólio de <author>Patrick Almeida</author>, com código aberto: <front>interface</front> e <back>API</back>. Veja <how>como funciona</how> e a <desk>mesa de crédito</desk>.",
+      "new_tab": "(abre em outra aba)",
+      "assistant": "Assistente",
+      "desk": "Mesa de crédito"
     }
   }
 }

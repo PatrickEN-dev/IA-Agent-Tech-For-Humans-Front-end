@@ -3,8 +3,7 @@
 import type { ReactNode } from "react";
 import type { Messages } from "next-intl";
 import { useTranslations } from "next-intl";
-import { bypassIssueUrl } from "@/components/how/links";
-import { TEXT_LINK } from "@/components/how/Section";
+import { bypassIssueUrl, TEXT_LINK } from "@/components/site/links";
 import { keepMoneyTogether } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { GuardLabResult } from "@/types/api";

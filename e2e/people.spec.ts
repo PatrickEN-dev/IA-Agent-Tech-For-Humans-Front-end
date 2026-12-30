@@ -274,7 +274,7 @@ test.describe("no celular", () => {
     await new Fernanda(api).resume(page);
     await api.reply("unified/chat", api.limit());
     await page.goto(home);
-    const opener = page.getByRole("button", { name: copy.header.open_panel });
+    const opener = page.getByRole("button", { name: copy.header.open_menu });
     await opener.click();
     const sheet = page.getByRole("dialog", { name: copy.panel.title });
     await expect(sheet).toContainText("Fernanda");
@@ -297,7 +297,7 @@ test.describe("no celular", () => {
     home,
   }) => {
     await page.goto(home);
-    await page.getByRole("button", { name: copy.header.open_panel }).click();
+    await page.getByRole("button", { name: copy.header.open_menu }).click();
     const sheet = page.getByRole("dialog", { name: copy.panel.title });
     await expect(sheet).toBeVisible();
     await page.setViewportSize({ width: 1024, height: 700 });
@@ -340,7 +340,7 @@ for (const [width, colorScheme] of [
       await expectAccessible(page);
 
       if (width < 768) {
-        await page.getByRole("button", { name: copy.header.open_panel }).click();
+        await page.getByRole("button", { name: copy.header.open_menu }).click();
         await page.getByRole("dialog").getByRole("button", { name: copy.my_data.delete }).click();
         await expectAccessible(page);
       }

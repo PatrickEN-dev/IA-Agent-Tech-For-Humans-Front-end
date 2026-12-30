@@ -4,15 +4,14 @@ import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useFailureText } from "@/components/chat/useFailureText";
 import { deciderKey } from "@/components/trace/describe";
+import { PageLink } from "@/components/site/ProjectLinks";
 import { useQuantity } from "@/components/trace/useQuantity";
 import { Button } from "@/components/ui/Button";
 import { useRemote } from "@/hooks/useRemote";
-import { Link } from "@/i18n/navigation";
 import { demoApi } from "@/services/demo.service";
 import type { Metrics } from "@/types/api";
 import { Bar } from "./Bar";
 import { RemoteNotice } from "./RemoteNotice";
-import { TEXT_LINK } from "./Section";
 
 const DAY = 86_400;
 
@@ -104,9 +103,9 @@ export function LiveNumbers() {
             ? t("empty", { uptime })
             : t(turns < window ? "sample" : "sample_full", { turns, uptime })}{" "}
           {turns === 0 && (
-            <Link href="/" className={TEXT_LINK}>
+            <PageLink href="/">
               {t("talk_first")}
-            </Link>
+            </PageLink>
           )}
         </p>
         <Button

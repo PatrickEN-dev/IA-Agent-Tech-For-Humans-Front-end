@@ -1,12 +1,16 @@
 "use client";
 
+import { useEffect } from "react";
 import type { Messages } from "next-intl";
 import { useLocale, useTranslations } from "next-intl";
+import { setBehindTheScenes } from "@/components/trace/behindTheScenes";
+import { useTraceSheet } from "@/components/trace/useTraceSheet";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
 import type { SceneId } from "@/lib/scenarios";
 import type { SceneProgress } from "@/lib/scenes/runner";
 import { cn } from "@/lib/utils";
+import type { TurnTrace } from "@/types/api";
 
 type Note = keyof Messages["entry"]["guide"]["note"];
 
@@ -17,32 +21,68 @@ const NOTES: Record<SceneId, readonly Note[]> = {
   cost: ["cost_rule", "cost_tool", "cost_model", "cost_end"],
 };
 
+/** O final do roteiro do custo: o registro da última resposta, a um clique. */
+function OpenTrace({ trace, className }: { trace: TurnTrace; className: string }) {
+  const t = useTranslations("entry.guide");
+  const { trigger, sheet } = useTraceSheet(trace);
+  return (
+    <>
+      <Button {...trigger} data-next-step className={className}>
+        {t("open_trace")}
+      </Button>
+      {sheet}
+    </>
+  );
+}
+
 interface SceneGuideProps {
   progress: SceneProgress;
-  /** O card de que a última frase fala está na tela. Um back-end antigo não manda o dado dele. */
-  hasEvidence: boolean;
+  /** Os bastidores da última resposta, se o servidor os manda. */
+  trace: TurnTrace | null;
+  /** Há um cartão de decisão na conversa. Um back-end antigo não manda o dado dele. */
+  hasDecision: boolean;
   onSend: () => void;
   onLeave: () => void;
   onAnother: () => void;
 }
 
 /** O próximo passo do roteiro, acima do campo. Mostra a frase exata que o clique vai mandar. */
-export function SceneGuide({ progress, hasEvidence, onSend, onLeave, onAnother }: SceneGuideProps) {
+export function SceneGuide({
+  progress,
+  trace,
+  hasDecision,
+  onSend,
+  onLeave,
+  onAnother,
+}: SceneGuideProps) {
   const t = useTranslations("entry");
   const locale = useLocale();
   const { id, index, total, step, blocked } = progress;
+  // A última frase fala de um card. Sem ele na tela, ela apontaria para nada.
+  const hasEvidence = id === "cost" ? trace !== null : hasDecision;
   const note = step || hasEvidence ? NOTES[id][index] : "end";
+  const lastTrace = !step && id === "cost" ? trace : null;
+
+  // Este roteiro é sobre a linha de bastidores: quem a desligou antes não veria nada nele.
+  useEffect(() => {
+    if (id === "cost") setBehindTheScenes(true);
+  }, [id]);
+
   // Em tela larga cabe tudo em uma linha: texto, saída e ação. O painel lateral estreita a conversa
-  // no tablet, então lá vale o mesmo empilhado do celular.
-  const action =
-    "h-auto min-h-11 px-4 py-2 max-lg:col-span-2 max-lg:mt-2.5 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:max-w-sm lg:self-center";
+  // no tablet, então lá vale o mesmo empilhado do celular. Dois botões também não cabem.
+  const inline = step?.kind !== "confirm" && !lastTrace;
+  const button = "h-auto min-h-11 px-4 py-2";
+  const action = cn(
+    button,
+    "max-lg:col-span-2 max-lg:mt-2.5 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:max-w-sm lg:self-center"
+  );
 
   return (
     <section
       aria-label={t("guide.region")}
       className={cn(
         "grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 border-b border-line bg-navy-tint px-4 py-3 md:px-6",
-        step?.kind !== "confirm" && "lg:grid-cols-[1fr_auto_auto]"
+        inline && "lg:grid-cols-[1fr_auto_auto]"
       )}
     >
       <p className="text-xs font-medium text-ink">
@@ -76,10 +116,23 @@ export function SceneGuide({ progress, hasEvidence, onSend, onLeave, onAnother }
           {t("guide.open_review")}
         </Link>
       )}
-      {!step && (
-        <Button variant="secondary" data-next-step onClick={onAnother} className={action}>
-          {t("guide.another")}
-        </Button>
+      {lastTrace ? (
+        <div className="col-span-2 mt-2.5 flex flex-wrap gap-2">
+          <OpenTrace trace={lastTrace} className={cn(button, "max-sm:flex-1")} />
+          <Button
+            variant="secondary"
+            onClick={onAnother}
+            className={cn(button, "max-sm:flex-1")}
+          >
+            {t("guide.another")}
+          </Button>
+        </div>
+      ) : (
+        !step && (
+          <Button variant="secondary" data-next-step onClick={onAnother} className={action}>
+            {t("guide.another")}
+          </Button>
+        )
       )}
     </section>
   );

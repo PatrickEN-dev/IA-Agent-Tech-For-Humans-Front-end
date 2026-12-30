@@ -1,9 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { CODE } from "./links";
-
-export const TEXT_LINK =
-  "rounded font-medium text-navy-ink underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink";
+import { CODE, TEXT_LINK } from "@/components/site/links";
+import { ExternalLink } from "@/components/site/ProjectLinks";
 
 export const SECTIONS = [
   "rules",
@@ -13,6 +11,7 @@ export const SECTIONS = [
   "evals",
   "live",
   "limits",
+  "omitted",
   "code",
 ] as const;
 
@@ -26,7 +25,7 @@ interface SectionProps {
 /** Um bloco da página: título, o arquivo onde conferir e o conteúdo. */
 export function Section({ id, children }: SectionProps) {
   const t = useTranslations("how");
-  const source = id === "limits" || id === "code" ? null : CODE[id];
+  const source = id in CODE ? CODE[id as keyof typeof CODE] : null;
   const titleId = `${id}-title`;
 
   return (
@@ -40,10 +39,10 @@ export function Section({ id, children }: SectionProps) {
           {t(`${id}.title`)}
         </h2>
         {source && (
-          <a href={source} className={`${TEXT_LINK} -my-3 py-3 text-sm`}>
+          <ExternalLink href={source} className={`${TEXT_LINK} -my-3 py-3 text-sm`}>
             {t("see_code")}
             <span className="sr-only">{`: ${t(`${id}.title`)}`}</span>
-          </a>
+          </ExternalLink>
         )}
       </div>
       <div className="mt-3 space-y-4 text-[15px] leading-relaxed text-ink">{children}</div>

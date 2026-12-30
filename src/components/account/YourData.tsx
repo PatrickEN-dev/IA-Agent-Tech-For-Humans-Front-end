@@ -71,21 +71,6 @@ function ConfirmDelete({
 }
 
 /** O lugar do botão que apagou: sem isto o foco se perderia junto com a seção. */
-function Deleted() {
-  const t = useTranslations("my_data");
-  const ref = useRef<HTMLParagraphElement>(null);
-  useEffect(() => ref.current?.focus(), []);
-  return (
-    <p
-      ref={ref}
-      tabIndex={-1}
-      className="border-b border-line px-4 py-3 text-sm text-ink focus:outline-none"
-    >
-      {t("deleted")}
-    </p>
-  );
-}
-
 /** O que o banco guarda deste visitante, e as três coisas que ele pode fazer com isso. */
 export function YourData({ session, pending, onReset, onDeleted }: YourDataProps) {
   const t = useTranslations("my_data");
@@ -95,11 +80,9 @@ export function YourData({ session, pending, onReset, onDeleted }: YourDataProps
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [deleted, setDeleted] = useState(false);
   const { account, session_id: sessionId, user_name: name } = session;
 
-  if (deleted && account) setDeleted(false);
-  if (!account || !sessionId) return deleted ? <Deleted /> : null;
+  if (!account || !sessionId) return null;
 
   const waiting = busy || pending;
 
@@ -127,7 +110,6 @@ export function YourData({ session, pending, onReset, onDeleted }: YourDataProps
     run(async () => {
       await accountApi.deleteData(sessionId, { locale });
       setConfirming(false);
-      setDeleted(true);
       await onDeleted();
     });
 

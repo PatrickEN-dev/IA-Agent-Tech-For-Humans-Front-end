@@ -2,8 +2,11 @@ import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { INITIAL_STATE, type ConversationState } from "@/lib/conversation/store";
 import { SCENARIOS } from "@/lib/scenarios";
-import { persona } from "@/test/builders";
+import { setBehindTheScenes } from "@/components/trace/behindTheScenes";
+import { TracePanel } from "@/components/trace/TracePanel";
+import { persona, turnTrace } from "@/test/builders";
 import { LOCALES, MESSAGES, renderIn } from "@/test/render";
+import type { TurnTrace } from "@/types/api";
 import { PersonaList } from "./PersonaList";
 import { SceneGuide } from "./SceneGuide";
 import { ScenarioPicker } from "./ScenarioPicker";
@@ -82,7 +85,17 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
   });
 
   describe("passo a passo", () => {
-    function guide(id: "denial" | "review" | "cost", index: number, extra = {}) {
+    interface GuideOptions {
+      blocked?: boolean;
+      hasDecision?: boolean;
+      trace?: TurnTrace | null;
+    }
+
+    function guide(
+      id: "denial" | "review" | "cost",
+      index: number,
+      { blocked = false, hasDecision = true, trace = turnTrace() }: GuideOptions = {}
+    ) {
       const { steps } = SCENARIOS[id];
       const handlers = { onSend: vi.fn(), onLeave: vi.fn(), onAnother: vi.fn() };
       const progress = {
@@ -90,11 +103,12 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
         index,
         total: steps.length,
         step: steps[index] ?? null,
-        blocked: false,
-        ...extra,
+        blocked,
       };
-      const hasEvidence = !("noEvidence" in extra);
-      renderIn(locale, <SceneGuide progress={progress} hasEvidence={hasEvidence} {...handlers} />);
+      renderIn(
+        locale,
+        <SceneGuide progress={progress} trace={trace} hasDecision={hasDecision} {...handlers} />
+      );
       return handlers;
     }
 
@@ -127,13 +141,31 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
     });
 
     it("no fim só fala do card que está na tela", () => {
-      guide("cost", 3);
-      expect(screen.getByText(copy.guide.note.cost_end)).toBeVisible();
+      guide("denial", 2);
+      expect(screen.getByText(copy.guide.note.denial_end)).toBeVisible();
       cleanup();
-      const { onAnother } = guide("cost", 3, { noEvidence: true });
+      guide("denial", 2, { hasDecision: false });
+      expect(screen.queryByText(copy.guide.note.denial_end)).toBeNull();
+      cleanup();
+      const { onAnother } = guide("cost", 3, { trace: null });
       expect(screen.queryByText(copy.guide.note.cost_end)).toBeNull();
+      expect(screen.queryByRole("button", { name: copy.guide.open_trace })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: copy.guide.another }));
       expect(onAnother).toHaveBeenCalledTimes(1);
+    });
+
+    it("o roteiro do custo religa os bastidores e, no fim, abre os da última resposta", () => {
+      setBehindTheScenes(false);
+      renderIn(locale, <TracePanel trace={turnTrace()} />);
+      expect(screen.queryByRole("button")).toBeNull();
+
+      guide("cost", 3);
+      expect(screen.getByText(copy.guide.note.cost_end)).toBeVisible();
+      // A linha da resposta voltou, e o botão do roteiro abre o mesmo painel que ela.
+      expect(screen.getByText(MESSAGES[locale].trace.no_model, { exact: false })).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: copy.guide.open_trace }));
+      const sheet = screen.getByRole("dialog", { name: MESSAGES[locale].trace.title });
+      expect(sheet).toHaveTextContent(MESSAGES[locale].trace.understood.rule);
     });
   });
 });

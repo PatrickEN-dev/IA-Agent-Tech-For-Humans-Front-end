@@ -1,11 +1,13 @@
 import { useTranslations } from "next-intl";
 import { GuardLab } from "@/components/lab/GuardLab";
+import { GITHUB, TEXT_LINK } from "@/components/site/links";
+import { ExternalLink, PageLink } from "@/components/site/ProjectLinks";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { SiteHeader } from "@/components/site/SiteHeader";
 import { Link } from "@/i18n/navigation";
 import { EvalResults } from "./EvalResults";
-import { CODE } from "./links";
 import { LiveNumbers } from "./LiveNumbers";
-import { Section, SECTIONS, Text, TEXT_LINK } from "./Section";
-import { SiteHeader } from "./SiteHeader";
+import { Section, SECTIONS, Text } from "./Section";
 
 function WhoDoesWhat() {
   const t = useTranslations("how.rules");
@@ -50,6 +52,21 @@ function PolicyOutcomes() {
   );
 }
 
+/** O que ficou de fora de propósito, com o motivo: também é uma decisão de projeto. */
+function Omitted() {
+  const t = useTranslations("how.omitted");
+  return (
+    <dl className="max-w-[68ch] divide-y divide-line border-y border-line">
+      {(["agents", "vectors", "streaming", "insights"] as const).map((idea) => (
+        <div key={idea} className="py-3">
+          <dt className="font-medium">{t(`${idea}.what`)}</dt>
+          <dd className="mt-0.5 text-ink-muted">{t(`${idea}.why`)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function Contents() {
   const t = useTranslations("how");
   return (
@@ -85,7 +102,7 @@ export function HowItWorks() {
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader current="how" />
       <div className="mx-auto w-full max-w-6xl gap-8 md:p-4 lg:grid lg:grid-cols-[210px_minmax(0,1fr)] lg:py-8">
         <div className="hidden lg:block">
           <Contents />
@@ -99,8 +116,8 @@ export function HowItWorks() {
             <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-ink-muted">
               {t("fictional")}
             </p>
-            {/* Na barra do topo este link só cabe a partir de 640 px. */}
-            <Link href="/" className={`${TEXT_LINK} mt-2 inline-block py-3 text-sm sm:hidden`}>
+            {/* Na barra do topo este link só cabe a partir de 768 px. */}
+            <Link href="/" className={`${TEXT_LINK} mt-2 inline-block py-3 text-sm md:hidden`}>
               {t("open_assistant")}
             </Link>
           </div>
@@ -126,6 +143,11 @@ export function HowItWorks() {
           <Section id="review">
             <Text>{t("review.text")}</Text>
             <Text>{t("review.authority")}</Text>
+            <Text>
+              {t.rich("review.try", {
+                desk: (text) => <PageLink href="/review">{text}</PageLink>,
+              })}
+            </Text>
           </Section>
 
           <Section id="evals">
@@ -147,13 +169,17 @@ export function HowItWorks() {
             </ul>
           </Section>
 
+          <Section id="omitted">
+            <Omitted />
+          </Section>
+
           <Section id="code">
             <ul className="space-y-1">
-              {(["back_end", "front_end"] as const).map((repository) => (
+              {(["back", "front"] as const).map((repository) => (
                 <li key={repository} className="flex flex-wrap items-baseline gap-x-3">
-                  <a href={CODE[repository]} className={`${TEXT_LINK} py-2`}>
+                  <ExternalLink href={GITHUB[repository]} className={`${TEXT_LINK} py-2`}>
                     {t(`code.${repository}.name`)}
-                  </a>
+                  </ExternalLink>
                   <span className="text-sm text-ink-muted">{t(`code.${repository}.stack`)}</span>
                 </li>
               ))}
@@ -161,6 +187,7 @@ export function HowItWorks() {
           </Section>
         </main>
       </div>
+      <SiteFooter />
     </>
   );
 }

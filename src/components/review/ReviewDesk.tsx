@@ -4,6 +4,8 @@ import { useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useFailureText } from "@/components/chat/useFailureText";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { SiteHeader } from "@/components/site/SiteHeader";
 import { Button } from "@/components/ui/Button";
 import { useChat } from "@/hooks/useChat";
 import { useReviewCases } from "@/hooks/useReviewCases";
@@ -12,7 +14,7 @@ import type { Failure } from "@/lib/conversation/failure";
 import { CaseQueue } from "./CaseQueue";
 import { CaseView } from "./CaseView";
 import { EmptyQueue } from "./EmptyQueue";
-import { ReviewHeader } from "./ReviewHeader";
+import { RoleNotice } from "./RoleNotice";
 
 function Loading({ slow }: { slow?: boolean }) {
   const t = useTranslations("review");
@@ -123,7 +125,9 @@ export function ReviewDesk() {
 
   return (
     <div className="flex min-h-[100dvh] flex-col">
-      <ReviewHeader />
+      <SiteHeader current="desk">
+        <RoleNotice />
+      </SiteHeader>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 md:py-6">
         <h1 className="mb-4 text-xl font-semibold tracking-tight text-ink">{t("heading")}</h1>
         {phase === "failed" && failure ? (
@@ -142,6 +146,7 @@ export function ReviewDesk() {
           empty
         )}
       </main>
+      <SiteFooter />
     </div>
   );
 }

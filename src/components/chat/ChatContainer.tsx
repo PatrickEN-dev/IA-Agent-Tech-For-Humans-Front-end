@@ -3,12 +3,9 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { AgentAccessSheet } from "@/components/account/AgentAccessSheet";
-import { AgentAccessTeaser } from "@/components/account/AgentAccessTeaser";
-import { YourData } from "@/components/account/YourData";
-import { EntryPanel } from "@/components/entry/EntryPanel";
+import { DeletedNotice } from "@/components/account/DeletedNotice";
 import { ScenarioPicker } from "@/components/entry/ScenarioPicker";
 import { SceneGuide } from "@/components/entry/SceneGuide";
-import { Sheet } from "@/components/ui/Sheet";
 import { useAgentAccess } from "@/hooks/useAgentAccess";
 import { useChat } from "@/hooks/useChat";
 import { useLiveConversation } from "@/hooks/useLiveConversation";
@@ -16,42 +13,44 @@ import { useScenes } from "@/hooks/useScenes";
 import { openCaseOf } from "@/lib/conversation/merge";
 import {
   connectionOf,
-  hasTrace,
+  hasTrace as anyTrace,
   isAtTheDoor,
   lastDecisionOf,
-  lastProtocolOf,
 } from "@/lib/conversation/selectors";
 import type { SessionView } from "@/lib/conversation/store";
 import { proposalFor } from "@/lib/credit/proposals";
+import { readableTrace } from "@/lib/demo/trace";
 import { cn } from "@/lib/utils";
 import { AnswerCards } from "./AnswerCards";
 import { ChatFooter } from "./ChatFooter";
 import { ChatHeader } from "./ChatHeader";
+import { ChatMenu } from "./ChatMenu";
 import { ChatMessages } from "./ChatMessages";
-import { SessionPanel } from "./SessionPanel";
+import { SidePanel } from "./SidePanel";
 
 /** O que o campo mostra enquanto a primeira sessão não abre: a pergunta que ela sempre faz. */
 const OPENING = { state: "collecting_cpf", expects: "cpf" } as const;
 
 export function ChatContainer() {
   const t = useTranslations("conversation");
-  const tPanel = useTranslations("panel");
   const chat = useChat();
   const { state } = chat;
   const { session, demo, messages, pending, phase } = state;
-  const connection = connectionOf(state);
   const atTheDoor = isAtTheDoor(state);
+  const lastDecision = lastDecisionOf(messages);
+  // Na tela inicial a conversa ainda não aparece, e os bastidores dela também não.
+  const hasTrace = !atTheDoor && anyTrace(messages);
   // Depois da despedida a sessão ainda tem id, mas já não tem cliente.
   const customer =
     session.authenticated && session.session_id
       ? {
           sessionId: session.session_id,
-          limitToday: lastDecisionOf(messages)?.limit_after ?? 0,
+          limitToday: lastDecision?.limit_after ?? 0,
           onChange: chat.updateDecision,
         }
       : null;
 
-  const [sheet, setSheet] = useState<"panel" | "agent" | null>(null);
+  const [sheet, setSheet] = useState<"menu" | "agent" | null>(null);
   const agent = useAgentAccess(session);
   const openCase = openCaseOf(messages);
   // Só na demonstração o visitante pode ser o analista: fora dela a mesa responde que não existe.
@@ -66,38 +65,19 @@ export function ChatContainer() {
     return sessionExists;
   });
 
-  const panel = (embedded: boolean) => {
-    /** No celular o painel cobre a conversa: usar algo dele fecha a janela, para ver o resultado. */
-    const then =
-      <Args extends unknown[]>(action: (...args: Args) => void) =>
-      (...args: Args) => {
-        if (embedded) setSheet(null);
-        action(...args);
-      };
-    return (
-      <SessionPanel
-        connection={connection}
-        session={session}
-        demo={demo}
-        lastProtocol={lastProtocolOf(messages)}
-        pending={pending}
-        embedded={embedded}
-        onChip={then(chat.sendChip)}
-        onSelectPersona={then(chat.loginAsPersona)}
-        onCreateAccount={then(chat.startSignup)}
-      >
-        <YourData
-          session={session}
-          pending={pending}
-          // A cópia nova não tem os acessos da antiga, e o id da sessão pode continuar o mesmo.
-          onReset={then(() => void chat.resetDemo().then(agent.reload))}
-          onDeleted={chat.startAfresh}
-        />
-        {agent.access && (
-          <AgentAccessTeaser active={agent.active} onOpen={() => setSheet("agent")} />
-        )}
-      </SessionPanel>
-    );
+  // Apagar os dados troca o painel inteiro pela tela inicial, então o aviso mora fora dele.
+  const [deleted, setDeleted] = useState(false);
+  if (deleted && session.authenticated) setDeleted(false);
+
+  const panel = {
+    chat,
+    agent,
+    onOpenAgent: () => setSheet("agent"),
+    onDeleted: () => {
+      const restarted = chat.startAfresh();
+      setDeleted(true);
+      return restarted;
+    },
   };
 
   const scenes = useScenes(state);
@@ -116,11 +96,11 @@ export function ChatContainer() {
   return (
     <div className="flex h-[100dvh] flex-col">
       <ChatHeader
-        connection={connection}
+        connection={connectionOf(state)}
         customerName={session.authenticated ? session.user_name : null}
         onEndService={session.authenticated ? chat.restart : null}
-        hasTrace={hasTrace(messages)}
-        onOpenPanel={() => setSheet("panel")}
+        hasTrace={hasTrace}
+        onOpenMenu={() => setSheet("menu")}
       />
 
       <div
@@ -138,6 +118,7 @@ export function ChatContainer() {
           aria-label={t("region")}
         >
           <h1 className="sr-only">{t("heading")}</h1>
+          {deleted && <DeletedNotice />}
           <ChatMessages
             messages={messages}
             phase={phase}
@@ -190,9 +171,8 @@ export function ChatContainer() {
                 progress && (
                   <SceneGuide
                     progress={progress}
-                    hasEvidence={Boolean(
-                      progress.id === "cost" ? lastAnswer?.trace : lastProtocolOf(messages)
-                    )}
+                    trace={readableTrace(lastAnswer?.trace ?? null)}
+                    hasDecision={lastDecision !== null}
                     onSend={scenes.sendStep}
                     onLeave={scenes.leave}
                     onAnother={chat.restart}
@@ -212,22 +192,12 @@ export function ChatContainer() {
 
         {/* Com rolagem própria: em um notebook de 650 px de altura o painel não cabe inteiro. */}
         <div className="hidden w-[280px] shrink-0 overflow-y-auto md:block lg:w-[300px]">
-          {atTheDoor ? (
-            <EntryPanel
-              chat={state}
-              onSelectPersona={chat.loginAsPersona}
-              onCreateAccount={chat.startSignup}
-            />
-          ) : (
-            panel(false)
-          )}
+          <SidePanel {...panel} />
         </div>
       </div>
 
-      {sheet === "panel" && (
-        <Sheet title={tPanel("title")} narrowOnly onClose={() => setSheet(null)}>
-          {panel(true)}
-        </Sheet>
+      {sheet === "menu" && (
+        <ChatMenu {...panel} hasTrace={hasTrace} onClose={() => setSheet(null)} />
       )}
       {sheet === "agent" && (
         <AgentAccessSheet

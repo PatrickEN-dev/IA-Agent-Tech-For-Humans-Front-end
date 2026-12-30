@@ -11,7 +11,9 @@
     "end_service": "End conversation",
     "language": "Language",
     "toggle_theme": "Switch between light and dark theme",
-    "open_panel": "See my conversation details"
+    "open_menu": "Open the menu",
+    "menu": "Menu",
+    "display": "Display"
   },
   "connection": {
     "connecting": "Connecting",
@@ -487,7 +489,8 @@
     "review": {
       "title": "Borderline cases go to a person",
       "text": "When the policy neither approves nor denies on its own, the request becomes a case with the data used in the calculation. The reviewer has to write a reason, which is kept with the decision.",
-      "authority": "Reviewers have a limit too: nobody can approve more than 3 times the ceiling for the score."
+      "authority": "Reviewers have a limit too: nobody can approve more than 3 times the ceiling for the score.",
+      "try": "Want to be on the other side? <desk>Open the credit desk</desk>."
     },
     "evals": {
       "title": "How often the rules get it right",
@@ -577,22 +580,41 @@
       "privacy": "Personal data is masked before anything goes to the model. That reduces exposure; it is not a guarantee.",
       "declared": "What customers declare in the interview is not checked against any outside source.",
       "memory": "The live numbers cover a single server and disappear when it restarts.",
-      "sleep": "The server runs on a free plan that sleeps when idle. The first answer can take about a minute.",
+      "sleep": "The server runs on a free plan that sleeps when idle. The first answer can take about 35 seconds.",
       "devices": "The interface is tested with a browser and automated tools. It has not been tried with real screen readers or phones yet."
+    },
+    "omitted": {
+      "title": "What I chose not to build",
+      "agents": {
+        "what": "An agent swarm",
+        "why": "Each request here has a single path, which the code already knows: more agents would add waiting and cost without a better decision."
+      },
+      "vectors": {
+        "what": "A vector database",
+        "why": "The assistant looks up limits, decisions and rates by their exact key, and there are no long texts to search by similarity."
+      },
+      "streaming": {
+        "what": "Token streaming",
+        "why": "The guard has to read the whole sentence before the customer does, so it cannot appear while the model is still writing."
+      },
+      "insights": {
+        "what": "Invented spending insights",
+        "why": "This fictional bank has no purchase history, and a tip with no transactions behind it would be made up."
+      }
     },
     "code": {
       "title": "The code",
-      "back_end": {
+      "back": {
         "name": "Back-end repository",
         "stack": "Python and FastAPI"
       },
-      "front_end": {
+      "front": {
         "name": "Front-end repository",
         "stack": "Next.js, React and TypeScript"
       }
     },
     "remote": {
-      "loading": "Asking the server. If it is asleep, this takes about a minute.",
+      "loading": "Asking the server. If it is asleep, this takes about 35 seconds.",
       "retry": "Try again"
     }
   },
@@ -676,7 +698,6 @@
   "review": {
     "meta_title": "Credit desk: Banco Ágil",
     "meta_description": "The queue of requests that the credit policy leaves for a person to decide, at a fictional bank.",
-    "desk": "Credit desk",
     "banner": "You are now playing the credit analyst. In a real bank this is another person with another login.",
     "back": "Back to the customer",
     "heading": "Requests to review",
@@ -859,17 +880,20 @@
         "cost_rule": "Start with an ordinary question that a rule recognizes.",
         "cost_tool": "This one has to fetch the rate from an outside service.",
         "cost_model": "On a thank-you, the model may suggest the opening line. The rest comes from code.",
-        "cost_end": "The line under each answer says what decided it, how long it took and what it cost. Open one.",
+        "cost_end": "The line under each answer says what decided it, how long it took and what it cost. Open the last one to see each step.",
         "end": "Ask something else or choose another scenario."
-      }
+      },
+      "open_trace": "See behind the scenes"
     },
     "project": {
       "nav": "About the project",
       "how": "How it works",
       "github": "GitHub",
       "title": "The project",
-      "byline": "A portfolio project by <author>Patrick Almeida</author>. Open source: <front>interface</front> and <back>API</back>. <how>How it works</how>.",
-      "new_tab": "(opens in a new tab)"
+      "byline": "A portfolio project by <author>Patrick Almeida</author>, open source: <front>interface</front> and <back>API</back>. See <how>how it works</how> and the <desk>credit desk</desk>.",
+      "new_tab": "(opens in a new tab)",
+      "assistant": "Assistant",
+      "desk": "Credit desk"
     }
   }
 }

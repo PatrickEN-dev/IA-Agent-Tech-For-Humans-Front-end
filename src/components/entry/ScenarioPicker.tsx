@@ -3,12 +3,12 @@
 import { useId } from "react";
 import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { ProjectByline } from "@/components/site/ProjectLinks";
 import { Link } from "@/i18n/navigation";
 import type { ConversationState } from "@/lib/conversation/store";
 import { personaFor, SCENARIOS, type SceneId } from "@/lib/scenarios";
 import { cn } from "@/lib/utils";
 import { Explore } from "./Explore";
-import { ProjectByline } from "./ProjectLinks";
 import { WakeNotice } from "./WakeNotice";
 
 /** A ordem da tela. `guard` não é uma conversa: é o laboratório da página "Como funciona". */

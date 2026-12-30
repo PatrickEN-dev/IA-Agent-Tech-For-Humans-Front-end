@@ -96,3 +96,5 @@ export function useChat() {
     },
   };
 }
+
+export type Chat = ReturnType<typeof useChat>;

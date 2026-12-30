@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useFailureText } from "@/components/chat/useFailureText";
+import { GITHUB } from "@/components/site/links";
+import { ExternalLink, PageLink } from "@/components/site/ProjectLinks";
 import { Button } from "@/components/ui/Button";
 import type { ConversationState } from "@/lib/conversation/store";
-import { ExternalLink, GITHUB, HowItWorksLink } from "./ProjectLinks";
 
 /** Segundos desde o começo da espera. Só conta o que passou: quanto falta ninguém sabe. */
 function Elapsed({ since }: { since: number }) {
@@ -60,7 +61,7 @@ export function WakeNotice({ chat, queued, onRetry }: WakeNoticeProps) {
           {cannotOpen && (
             <p className="mt-0.5 text-ink">
               {t.rich("wake.meanwhile", {
-                how: (text) => <HowItWorksLink>{text}</HowItWorksLink>,
+                how: (text) => <PageLink href="/how-it-works">{text}</PageLink>,
                 code: (text) => <ExternalLink href={GITHUB.front}>{text}</ExternalLink>,
               })}
             </p>
