@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import type { DemoOptions, SessionView } from "@/lib/conversation/state";
 import { ChatInput } from "./ChatInput";
 import type { ChipKey } from "./chips";
@@ -71,6 +72,7 @@ export function ChatFooter({
   onSelectPersona,
   onCreateAccount,
 }: ChatFooterProps) {
+  const t = useTranslations();
   // Uma proposta respondida, ou um roteiro fechado, leva embora os botões dela sem que o estado mude.
   const stage = `${session.state} ${session.proposed_action?.id} ${Boolean(guide)}`;
   const { inputRef, regionRef } = useFocusFallback(!pending && !atTheDoor, stage);
@@ -79,6 +81,9 @@ export function ChatFooter({
     <div
       ref={regionRef}
       tabIndex={-1}
+      // No celular o foco vem parar aqui. Sem um nome, o leitor de tela lia todos os botões de uma vez.
+      role="group"
+      aria-label={t(session.state === "goodbye" ? "end.title" : "composer.region")}
       // relative: um texto só para leitor de tela, que é absoluto, esticaria a página por fora daqui.
       className="relative max-h-[60%] shrink-0 overflow-y-auto border-t border-line bg-surface focus:outline-none"
     >

@@ -145,7 +145,7 @@ export function ChatMessages({
     .filter((message) => message.role === "assistant");
 
   return (
-    <div className={cn("relative min-h-0 flex-1 bg-surface-muted", intro && "max-md:flex-[1_0_auto]")}>
+    <div className={cn("relative min-h-0 flex-1 bg-surface-muted", intro && "max-md:flex-[1_0_auto] short:flex-[1_0_auto]")}>
       <Announcer answers={intro ? [] : newAnswers} connecting={connecting} slow={slow} />
       {intro}
 
@@ -159,7 +159,9 @@ export function ChatMessages({
         aria-busy={pending}
         tabIndex={0}
         className={cn(
-          "h-full overflow-y-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy-ink",
+          // relative: os textos só para leitor de tela são absolutos. Presos fora daqui, eles davam à
+          // área da conversa uma rolagem escondida, e focar um deles tirava a tela do lugar.
+          "relative h-full overflow-y-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy-ink",
           intro && "hidden"
         )}
       >
@@ -199,6 +201,7 @@ export function ChatMessages({
                       <div
                         key={message.id}
                         data-message-id={message.id}
+                        data-group-start={message === first || undefined}
                         className={cn(
                           "flex min-w-0 max-w-full flex-col gap-2",
                           isUser && "items-end"

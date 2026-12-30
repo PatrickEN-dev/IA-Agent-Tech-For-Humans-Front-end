@@ -25,9 +25,10 @@ const simulate = vi.spyOn(creditApi, "simulate");
 const requestReview = vi.spyOn(creditApi, "requestReview");
 
 /** Como na conversa: a decisão que muda volta para o card. */
-function Conversation({ initial, limitToday, onChange }: {
+function Conversation({ initial, limitToday, hasOpenCase, onChange }: {
   initial: Decision;
   limitToday: number;
+  hasOpenCase?: boolean;
   onChange: (decision: Decision, locale: Locale) => void;
 }) {
   const [current, setCurrent] = useState(initial);
@@ -37,6 +38,7 @@ function Conversation({ initial, limitToday, onChange }: {
         decision={current}
         sessionId="S1"
         limitToday={limitToday}
+        hasOpenCase={hasOpenCase}
         onChange={(changed, locale) => {
           setCurrent(changed);
           onChange(changed, locale);
@@ -50,11 +52,21 @@ function Conversation({ initial, limitToday, onChange }: {
   );
 }
 
-function show(locale: Locale, overrides: Partial<Decision> = {}, limitToday = 500) {
+function show(
+  locale: Locale,
+  overrides: Partial<Decision> = {},
+  limitToday = 500,
+  hasOpenCase = false
+) {
   const onChange = vi.fn();
   renderIn(
     locale,
-    <Conversation initial={decision(overrides)} limitToday={limitToday} onChange={onChange} />
+    <Conversation
+      initial={decision(overrides)}
+      limitToday={limitToday}
+      hasOpenCase={hasOpenCase}
+      onChange={onChange}
+    />
   );
   return onChange;
 }
@@ -124,6 +136,25 @@ describe("quando pedir revisão não dá certo", () => {
     expect(alert).toHaveTextContent(/Muitas tentativas.*20 segundos/);
     expect(alert).not.toHaveTextContent(/mensage/);
   });
+
+  it("o aviso é trazido para a tela, porque em um celular baixo nascia atrás do campo", async () => {
+    const reveal = vi.spyOn(Element.prototype, "scrollIntoView");
+    const alert = await ask(new HttpError("http", 404, "Not Found"));
+    await waitFor(() => expect(reveal.mock.contexts).toContain(alert));
+    reveal.mockRestore();
+  });
+});
+
+it("o aviso de envio é trazido para a tela, porque o Safari não segura a rolagem", async () => {
+  requestReview.mockResolvedValue(decision({ outcome: "pending_review", can_request_review: false }));
+  const reveal = vi.spyOn(Element.prototype, "scrollIntoView");
+  const { review } = MESSAGES["pt-BR"].credit;
+  show("pt-BR");
+  fireEvent.click(button(review.open));
+  fireEvent.click(button(review.send));
+  const sent = await screen.findByText(review.sent);
+  await waitFor(() => expect(reveal.mock.contexts).toContain(sent));
+  reveal.mockRestore();
 });
 
 it("depois que alguém decide, o aviso de que falta decidir sai da tela", async () => {
@@ -143,6 +174,12 @@ describe("quais botões aparecem", () => {
   const names = () => within(screen.getByRole("article"))
       .queryAllByRole("button")
       .map((found) => found.textContent);
+
+  it("com um pedido já em análise, não oferece outra que o servidor recusaria", () => {
+    show("pt-BR", {}, 500, true);
+    expect(names()).toContain(simulator.open);
+    expect(names()).not.toContain(review.open);
+  });
 
   it("só pede revisão quando o servidor diz que dá", () => {
     show("pt-BR", { can_request_review: false });

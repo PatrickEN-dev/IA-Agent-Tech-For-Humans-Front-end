@@ -71,7 +71,8 @@
       "signup_cpf": "CPF is the Brazilian tax ID. You can write \"generate one for me\".",
       "signup_cep": "Only used to fill in the city and state. You can skip it.",
       "employment": "CLT is a job on the books in Brazil. MEI is a registered one-person business."
-    }
+    },
+    "region": "Your reply"
   },
   "chips": {
     "group": "Suggested replies",
@@ -880,7 +881,8 @@
       "text": "This is a free server that sleeps when nobody is using it. It is waking up now, which usually takes about 35 seconds.",
       "elapsed": "Waiting for {seconds} s",
       "queued": "Your scenario will then start by itself.",
-      "meanwhile": "The scenarios stay here. Meanwhile, see <how>how it works</how> or <code>the code</code>."
+      "meanwhile": "The scenarios stay here. Meanwhile, see <how>how it works</how> or <code>the code</code>.",
+      "ready": "The server is awake. The customer list is ready."
     },
     "guide": {
       "region": "Scenario",

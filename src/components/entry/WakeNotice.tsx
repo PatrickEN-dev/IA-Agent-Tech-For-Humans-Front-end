@@ -46,7 +46,7 @@ function FailureNotice({ chat, onRetry }: Pick<WakeNoticeProps, "chat" | "onRetr
     <div
       ref={ref}
       role="alert"
-      className="flex shrink-0 flex-col gap-3 border-t border-danger/40 bg-danger-tint px-4 py-3 text-sm max-md:sticky max-md:bottom-0 sm:flex-row sm:items-center sm:justify-between md:px-6"
+      className="flex shrink-0 flex-col gap-3 border-t border-danger/40 bg-danger-tint px-4 py-3 text-sm max-md:sticky max-md:bottom-0 short:sticky short:bottom-0 sm:flex-row sm:items-center sm:justify-between md:px-6"
     >
       <div className="leading-relaxed">
         <p className="font-medium text-danger">
@@ -90,7 +90,7 @@ export function WakeNotice({ chat, queued, onRetry }: WakeNoticeProps) {
 
   if (!slow || waitingSince === null) return null;
   return (
-    <div className="shrink-0 border-t border-accent/50 bg-surface px-4 py-3 text-sm leading-relaxed text-ink max-md:sticky max-md:bottom-0 md:px-6">
+    <div className="shrink-0 border-t border-accent/50 bg-surface px-4 py-3 text-sm leading-relaxed text-ink max-md:sticky max-md:bottom-0 short:sticky short:bottom-0 md:px-6">
       {phase === "ready" ? (
         <p>{tConversation("still_waiting")}</p>
       ) : (

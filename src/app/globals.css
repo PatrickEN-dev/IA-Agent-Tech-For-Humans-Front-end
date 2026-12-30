@@ -77,6 +77,21 @@ body {
   border-radius: 6px;
 }
 
+/*
+  Com as cores do sistema (o alto contraste do Windows) o navegador apaga os fundos, e com eles o que
+  só o fundo dizia: a opção marcada, o idioma atual, o quanto andou. Esta classe devolve o destaque, na
+  cor que a pessoa escolheu para isso, e não muda nada fora desse modo.
+*/
+@layer utilities {
+  @media (forced-colors: active) {
+    .forced-fill {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse,
   .animate-spin,

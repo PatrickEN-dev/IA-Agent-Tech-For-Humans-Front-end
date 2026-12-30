@@ -4,7 +4,9 @@ import type { ReactNode } from "react";
 export function SiteBar({ children }: { children: ReactNode }) {
   return (
     <div className="border-b-2 border-accent bg-navy text-white">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 px-4 sm:gap-4">
+      {/* Altura mínima, e não fixa: com a letra do navegador em 200% os botões descem para uma segunda
+          linha, em vez de empurrar a página para o lado. */}
+      <div className="mx-auto flex min-h-14 w-full max-w-6xl flex-wrap items-center gap-x-3 px-4 py-1.5 short:min-h-11 short:py-0 sm:gap-x-4">
         {children}
       </div>
     </div>

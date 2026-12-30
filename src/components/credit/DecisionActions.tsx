@@ -18,6 +18,8 @@ export interface CustomerActions {
   sessionId: string;
   /** O limite de agora, que pode não ser mais o desta decisão. */
   limitToday: number;
+  /** Já há um pedido com o analista. O servidor só aceita um por vez. */
+  hasOpenCase?: boolean;
   /** A decisão mudou por aqui, e não por uma resposta do assistente. Traz o idioma das frases. */
   onChange: (decision: Decision, locale: Locale) => void;
 }
@@ -35,6 +37,10 @@ function ReviewForm({ id, protocol, sessionId, onChange }: ReviewFormProps) {
   const [reason, setReason] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+
+  // O aviso entra acima do botão, e em um celular baixo ficava metade atrás do campo da conversa.
+  useEffect(() => errorRef.current?.scrollIntoView({ block: "nearest" }), [error]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -64,7 +70,7 @@ function ReviewForm({ id, protocol, sessionId, onChange }: ReviewFormProps) {
         className="block w-full resize-y rounded border border-line-control bg-surface px-3 py-2 text-base text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink"
       />
       {error && (
-        <p role="alert" className="flex items-start gap-2 text-danger">
+        <p ref={errorRef} role="alert" className="flex scroll-m-3 items-start gap-2 text-danger">
           <AlertCircle size={16} className="mt-[3px] shrink-0" aria-hidden="true" />
           {error}
         </p>
@@ -81,6 +87,7 @@ export function DecisionActions({
   decision,
   sessionId,
   limitToday,
+  hasOpenCase,
   onChange,
 }: CustomerActions & { decision: Decision }) {
   const t = useTranslations("credit.review");
@@ -92,13 +99,19 @@ export function DecisionActions({
   const sentRef = useRef<HTMLParagraphElement>(null);
 
   const canSimulate = decision.kind !== "limit_decrease";
-  const canAsk = decision.can_request_review;
+  // Oferecer outra análise com uma em aberto deixava o cliente escrever o motivo inteiro para depois
+  // ouvir que não pode.
+  const canAsk = decision.can_request_review && !hasOpenCase;
   // Depois que alguém decide, "agora quem decide é uma pessoa" já não é verdade.
   const waiting = sent && decision.outcome === "pending_review";
 
   // O formulário sai da tela com o foco dentro dele. O aviso de envio é o lugar natural para ele.
   useEffect(() => {
-    if (waiting) sentRef.current?.focus({ preventScroll: true });
+    if (!waiting) return;
+    sentRef.current?.focus({ preventScroll: true });
+    // O formulário que saiu era alto. O Chrome segura a posição de quem lê quando isso acontece, e o
+    // Safari não: no iPhone o aviso ficava cortado na borda.
+    sentRef.current?.scrollIntoView({ block: "nearest" });
   }, [waiting]);
 
   if (!canSimulate && !canAsk && !waiting) return null;
@@ -107,7 +120,7 @@ export function DecisionActions({
     <div className="border-t border-line px-4 py-3">
       <div className="space-y-3">
         {waiting && (
-          <p ref={sentRef} tabIndex={-1} className="rounded focus:outline-none">
+          <p ref={sentRef} tabIndex={-1} className="scroll-m-3 rounded focus:outline-none">
             {t("sent")}
           </p>
         )}

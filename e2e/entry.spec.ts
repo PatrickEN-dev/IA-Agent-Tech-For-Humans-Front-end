@@ -84,6 +84,57 @@ test("recarregar a tela inicial não a troca por uma espera", async ({ page, api
   server.open();
 });
 
+test("sem a sessão aberta, a tela não mostra clientes que não daria para usar", async ({
+  page,
+  api,
+  copy,
+  home,
+}) => {
+  await api.reply("unified/init", {}, 500);
+  await page.clock.install();
+  const answered = page.waitForResponse("**/api/demo/personas");
+  await page.goto(home);
+  await answered;
+  const maria = page.getByRole("button", { name: /Maria Helena Santos/ });
+  await expect(page.getByText(copy.entry.explore.waiting).locator("visible=true")).toBeVisible();
+  await expect(maria).toHaveCount(0);
+
+  // A abertura falhou de vez: a lista que chegou não serve para nada, e a tela diz isso.
+  const missing = page.getByText(copy.entry.explore.missing).locator("visible=true");
+  await expect(async () => {
+    await page.clock.runFor(3_000);
+    await expect(missing).toBeVisible({ timeout: 250 });
+  }).toPass();
+  await expect(maria).toHaveCount(0);
+});
+
+test("o que se escreve antes de o app carregar fica no campo, e nunca vai para o endereço", async ({
+  page,
+  api,
+  copy,
+  home,
+}) => {
+  const app = gate();
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await app.opened;
+    await route.continue().catch(() => {});
+  });
+  await page.goto(home, { waitUntil: "commit" });
+  const field = page.getByRole("textbox", { name: copy.composer.label });
+  await field.fill("quero 10 mil");
+  await field.press("Enter");
+  await page.waitForTimeout(300);
+  expect(new URL(page.url()).search).toBe("");
+
+  app.open();
+  await expect(page.getByRole("button", { name: copy.composer.send, exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: /Maria Helena Santos/ })).toBeEnabled();
+  await expect(field).toHaveValue("quero 10 mil");
+  await field.press("Enter");
+  await expect.poll(() => api.callsTo("unified/chat").length).toBe(1);
+  expect(api.callsTo("unified/chat")[0].body).toMatchObject({ message: "quero 10 mil" });
+});
+
 test("recarregar uma conversa não mostra a tela inicial nem por um instante", async ({
   page,
   api,

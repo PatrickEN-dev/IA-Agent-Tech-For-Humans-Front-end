@@ -94,7 +94,7 @@ export function FlowProgress({ state, className }: { state: OrchestratorState; c
         aria-valuetext={t("progress_text", { step, index, total })}
       >
         <div
-          className="h-full bg-navy-ink transition-[width] duration-300"
+          className="forced-fill h-full bg-navy-ink transition-[width] duration-300"
           style={{ width: `${Math.round((index / total) * 100)}%` }}
         />
       </div>

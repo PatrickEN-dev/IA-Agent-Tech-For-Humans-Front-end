@@ -47,11 +47,12 @@ export function ChatHeader({
         <span className="hidden h-5 w-px bg-white/25 lg:block" aria-hidden="true" />
         <span className="hidden text-sm text-white/80 lg:block">{t("assistant")}</span>
 
-        <div className="ml-auto flex items-center gap-3 text-sm sm:gap-4">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm sm:gap-x-4">
           <ConnectionBadge connection={connection} className="text-white/85" compact onNavy />
 
           {customerName ? (
-            <span className="hidden items-center gap-2 border-l border-white/25 pl-4 md:inline-flex">
+            // Com pouca altura a barra não pode ganhar outra linha, e o painel ao lado já diz quem é.
+            <span className="hidden items-center gap-2 border-l border-white/25 pl-4 md:inline-flex md:short:hidden">
               <span className="text-white/75">{t("customer")}</span>
               <span className="max-w-32 truncate font-medium">{customerName}</span>
             </span>

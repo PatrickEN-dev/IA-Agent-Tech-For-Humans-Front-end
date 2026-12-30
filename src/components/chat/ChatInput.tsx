@@ -1,6 +1,15 @@
 "use client";
 
-import { useId, useState, type ChangeEvent, type FormEvent, type RefObject } from "react";
+import {
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+  type ChangeEvent,
+  type FormEvent,
+  type RefObject,
+} from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { promptFor, type PromptKey } from "@/lib/conversation/expectations";
@@ -32,6 +41,8 @@ const PROMPTS_WITH_HINT = [
   "signup_cpf",
   "signup_cep",
 ] as const satisfies readonly PromptKey[];
+
+const neverChanges = () => () => {};
 
 interface ChatInputProps {
   inputRef: RefObject<HTMLInputElement | null>;
@@ -74,6 +85,16 @@ export function ChatInput({
   const hint = PROMPTS_WITH_HINT.find((known) => known === prompt);
   const mask = expects ? MASKED[expects] : undefined;
 
+  // A tela sai pronta do servidor, e em um 4G lento o app leva uns dois segundos para assumir. Nesse
+  // tempo o Enter enviaria o formulário do jeito antigo, com o CPF digitado no endereço da página. Com o
+  // botão desativado o navegador não envia nada, e o que já foi escrito continua no campo.
+  const isAppReady = useSyncExternalStore(neverChanges, () => true, () => false);
+  const keepTyped = useEffectEvent(() => {
+    const typed = inputRef.current?.value;
+    if (typed && typed !== value) write(mask ? maskWhileTyping(mask, typed, value, true) : typed);
+  });
+  useLayoutEffect(() => keepTyped(), []);
+
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const { value: next, selectionStart } = event.target;
     write(mask ? maskWhileTyping(mask, next, value, selectionStart === next.length) : next);
@@ -88,7 +109,7 @@ export function ChatInput({
   };
 
   return (
-    <div className="px-4 pb-3 pt-3 md:px-6">
+    <div className="px-4 pb-3 pt-3 short:pb-2 short:pt-2 md:px-6">
       <form onSubmit={handleSubmit} className="flex gap-2">
         {/* 16 px no celular: abaixo disso o Safari do iPhone dá zoom na página ao focar. */}
         <input
@@ -109,6 +130,7 @@ export function ChatInput({
         <Button
           type="submit"
           variant={quiet ? "secondary" : "primary"}
+          disabled={!isAppReady}
           aria-disabled={pending || tooLong}
           className="max-md:h-11"
         >
@@ -125,7 +147,8 @@ export function ChatInput({
         ) : hint ? (
           t(`hint.${hint}`)
         ) : (
-          <span className="hidden sm:inline">{t("enter_to_send")}</span>
+          // Um teclado na tela já tem a tecla de enviar.
+          <span className="hidden sm:inline sm:touch:hidden">{t("enter_to_send")}</span>
         )}
       </p>
       {notice && (

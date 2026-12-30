@@ -10,7 +10,7 @@ import type { ConversationState } from "@/lib/conversation/state";
 
 /** Perto o bastante do fim para dizer que o cliente está acompanhando a conversa. */
 const NEAR_BOTTOM_PX = 160;
-const MARGIN_PX = 16;
+const MARGIN_PX = 12;
 
 function scrollBehavior(): ScrollBehavior {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
@@ -21,7 +21,8 @@ function scrollBehavior(): ScrollBehavior {
  *
  * Quem subiu para reler não é puxado de volta por uma resposta que chegou. E uma resposta maior
  * que a tela é mostrada do começo: antes a lista ia sempre ao fim, e o cliente tinha que subir
- * para ler a primeira linha.
+ * para ler a primeira linha. Vale também para quem volta à conversa: a decisão que o analista tomou
+ * abria no rodapé do card, com o "Aprovado" fora da tela.
  */
 export function useFollowConversation({
   messages,
@@ -72,26 +73,43 @@ export function useFollowConversation({
     const last = messages.at(-1);
     if (!list || !last) return;
 
+    // O "Digitando" que saiu, ou um card que se fechou, encolhe a lista, e o navegador puxa a rolagem
+    // para cima. O aviso disso chega depois da resposta nova, e parecia o cliente subindo: aparecia
+    // "Última mensagem" por cima da própria última mensagem, e a próxima já não era acompanhada.
+    lastTop.current = list.scrollTop;
+
     const isFirstRender = lastSeen.current === null;
     const isNew = lastSeen.current !== last.id;
     lastSeen.current = last.id;
 
-    if (isFirstRender) {
-      scrollToEnd("auto");
-      return;
-    }
     // A própria mensagem sempre aparece; a do assistente, só para quem está acompanhando.
     if (isNew && last.role === "user") following.current = true;
     if (!following.current) return;
 
+    // A mesma resposta de antes mudou por dentro: o pedido foi para análise, ou outra chamada começou.
+    // Voltar ao começo dela tirava da tela o botão que o cliente tinha acabado de usar.
+    if (!isNew && last.role === "assistant") {
+      if (atEnd.current) scrollToEnd();
+      return;
+    }
+
     const bubble = list.querySelector<HTMLElement>(`[data-message-id="${last.id}"]`);
+    // A primeira mensagem de um remetente leva junto a linha com o nome e a hora dele: parar no balão
+    // deixava essa linha cortada ao meio na borda de cima.
+    const block = bubble?.matches("[data-group-start]") ? bubble.parentElement : bubble;
     const end = list.scrollHeight - list.clientHeight;
-    const start = bubble
-      ? bubble.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop
+    const start = block
+      ? block.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop
       : end;
-    const top = last.role === "assistant" ? Math.min(end, start - MARGIN_PX) : end;
+    // Quem volta com um pedido ainda na mesa já leu a resposta: o que falta é o convite no fim dela.
+    const isWaiting =
+      isFirstRender && last.role === "assistant" && last.decision?.outcome === "pending_review";
+    const top = last.role === "assistant" && !isWaiting ? Math.min(end, start - MARGIN_PX) : end;
     atEnd.current = top === end;
-    list.scrollTo({ top, behavior: scrollBehavior() });
+    // Subir por conta própria não pode parecer o cliente subindo: vai de uma vez, e já fica anotado.
+    const goesUp = top < list.scrollTop;
+    if (goesUp) lastTop.current = top;
+    list.scrollTo({ top, behavior: isFirstRender || goesUp ? "auto" : scrollBehavior() });
   }, [messages, pending, slow, scrollToEnd]);
 
   return { listRef: listRef as RefObject<HTMLDivElement | null>, handleScroll, scrollToEnd, isAway };

@@ -20,11 +20,11 @@ export function ChoiceField<T extends string | number | boolean>({
   return (
     <fieldset>
       <legend className="font-medium text-ink">{label}</legend>
-      <div className="mt-2 flex">
+      <div className="mt-2 flex flex-wrap">
         {options.map((option) => (
           <label
             key={String(option.value)}
-            className="relative -ml-px flex min-h-11 flex-1 cursor-pointer items-center justify-center border border-line-control px-3 text-center text-ink transition-colors first:ml-0 first:rounded-l last:rounded-r hover:bg-surface-muted has-[:checked]:z-10 has-[:checked]:border-navy-ink has-[:checked]:bg-navy has-[:checked]:font-medium has-[:checked]:text-white has-[:focus-visible]:z-20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-navy-ink has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface"
+            className="relative -ml-px flex min-h-11 flex-1 cursor-pointer items-center justify-center border border-line-control px-3 text-center text-ink transition-colors first:ml-0 first:rounded-l last:rounded-r hover:bg-surface-muted has-[:checked]:forced-fill has-[:checked]:z-10 has-[:checked]:border-navy-ink has-[:checked]:bg-navy has-[:checked]:font-medium has-[:checked]:text-white has-[:focus-visible]:z-20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-navy-ink has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface"
           >
             <input
               type="radio"

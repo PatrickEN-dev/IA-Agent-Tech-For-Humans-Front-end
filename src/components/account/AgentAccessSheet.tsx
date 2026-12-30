@@ -225,12 +225,22 @@ export function AgentAccessSheet({ agent, proposal, onClose }: AgentAccessSheetP
   useEffect(() => {
     if (shown.current === active) return;
     shown.current = active;
-    bodyRef.current?.focus();
+    bodyRef.current?.focus({ preventScroll: true });
+    // O botão de criar fica no fim da folha. Sem voltar ao começo, em um celular o token, que só
+    // aparece esta vez, ficava acima da borda.
+    bodyRef.current?.scrollIntoView();
   }, [active]);
 
   return (
     <Sheet title={t("title")} onClose={onClose}>
-      <div ref={bodyRef} tabIndex={-1} className="space-y-5 px-4 py-4 focus:outline-none">
+      <div
+        ref={bodyRef}
+        tabIndex={-1}
+        // Um nome curto para quando o foco chega aqui: sem ele, o leitor de tela lia a folha inteira.
+        role="group"
+        aria-label={t(active ? "active" : "title")}
+        className="space-y-5 px-4 py-4 focus:outline-none"
+      >
         {proposal?.origin === "external_agent" && (
           <div
             role="status"

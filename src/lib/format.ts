@@ -29,8 +29,11 @@ export function keepMoneyTogether(text: string): string {
 /**
  * Um código com hífens, como BA-2026-7F3K9Q ou R4-ABOVE-CEILING. O navegador quebra a linha em
  * qualquer hífen, e meio protocolo no fim de uma linha parece outro número.
+ *
+ * A pontuação encostada vai junto. O código é desenhado como um bloco, e depois de um bloco a linha
+ * pode quebrar: um ")" sozinho abria a linha seguinte.
  */
-const CODE = /(\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b)/g;
+const CODE = /(\(?\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b[).,:;!?]*)/g;
 
 /** O texto em pedaços, com cada código inteiro em um deles. */
 export function splitCodes(text: string): { text: string; isCode: boolean }[] {

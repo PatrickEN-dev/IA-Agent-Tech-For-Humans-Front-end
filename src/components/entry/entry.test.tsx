@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { INITIAL_STATE, type ConversationState } from "@/lib/conversation/state";
 import { SCENARIOS } from "@/lib/scenarios";
@@ -43,6 +44,29 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
 
     fireEvent.click(rows.getByRole("button", { name: copy.scene.review.title }));
     expect(onChoose).toHaveBeenCalledWith("review");
+  });
+
+  it("quem ouviu que o servidor estava acordando ouve também que ele acordou", () => {
+    const handlers = { onChoose: vi.fn(), onSelectPersona: vi.fn(), onRetry: vi.fn() };
+    const at = (changes: Partial<ConversationState>) => (
+      <NextIntlClientProvider locale={locale} messages={MESSAGES[locale]}>
+        <ScenarioPicker chat={{ ...INITIAL_STATE, ...changes }} queued={null} {...handlers} />
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(at(ASLEEP));
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    rerender(at(AWAKE));
+    expect(screen.getByRole("status")).toHaveTextContent(copy.wake.ready);
+  });
+
+  it("quem não esperou não ouve nada sobre o servidor", () => {
+    picker(AWAKE);
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+
+  it("terminada a entrada, não volta a dizer que falta o servidor responder", () => {
+    picker({ ...AWAKE, pending: false }, "denial");
+    expect(screen.getByRole("status")).not.toHaveTextContent(copy.queued);
   });
 
   it("um servidor que responde logo não mostra aviso nenhum", () => {

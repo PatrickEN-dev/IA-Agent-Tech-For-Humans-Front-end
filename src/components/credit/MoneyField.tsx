@@ -20,8 +20,8 @@ const THUMB_PX = 20;
 /** O cursor da régua, igual nos dois motores. O nativo fica marrom no tema escuro do Chrome. */
 const RANGE = cn(
   "absolute inset-0 h-full w-full cursor-pointer appearance-none rounded bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink",
-  "[&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-surface [&::-webkit-slider-thumb]:bg-navy-ink",
-  "[&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-surface [&::-moz-range-thumb]:bg-navy-ink"
+  "[&::-webkit-slider-thumb]:forced-fill [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-surface [&::-webkit-slider-thumb]:bg-navy-ink",
+  "[&::-moz-range-thumb]:forced-fill [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-surface [&::-moz-range-thumb]:bg-navy-ink"
 );
 
 /** O mesmo valor em dois controles: o campo, para quem sabe o número, e a régua, para explorar. */
@@ -49,13 +49,14 @@ export function MoneyField({ label, value, scale, onChange }: MoneyFieldProps) {
 
   return (
     <div className="-mb-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <label htmlFor={inputId} className="font-medium text-ink">
+      {/* Com a letra do navegador em 200% o campo desce para a linha de baixo, em vez de sair da tela. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <label htmlFor={inputId} className="min-w-0 flex-1 basis-24 font-medium text-ink">
           {label}
         </label>
         <div
           className={cn(
-            "flex h-11 w-44 shrink-0 items-center gap-1.5 rounded border bg-surface px-3 focus-within:ring-2 focus-within:ring-navy-ink",
+            "flex h-11 w-44 max-w-full shrink-0 items-center gap-1.5 rounded border bg-surface px-3 focus-within:ring-2 focus-within:ring-navy-ink",
             invalid ? "border-danger" : "border-line-control"
           )}
         >
@@ -89,9 +90,12 @@ export function MoneyField({ label, value, scale, onChange }: MoneyFieldProps) {
         </p>
       )}
       <div className="relative flex h-11 items-center">
-        <span className="h-1 w-full rounded-full bg-line-strong" aria-hidden="true" />
         <span
-          className="absolute left-0 h-1 rounded-full bg-navy-ink"
+          className="h-1 w-full rounded-full bg-line-strong forced-colors:border-t"
+          aria-hidden="true"
+        />
+        <span
+          className="forced-fill absolute left-0 h-1 rounded-full bg-navy-ink"
           // O cursor anda dentro da régua, e não até a borda: o trecho cheio acompanha o centro dele.
           style={{ width: `calc(${THUMB_PX / 2}px + ${share} * (100% - ${THUMB_PX}px))` }}
           aria-hidden="true"

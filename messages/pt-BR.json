@@ -71,7 +71,8 @@
       "signup_cpf": "Se preferir, escreva \"gera um pra mim\".",
       "signup_cep": "Só serve para preencher cidade e estado. Você pode pular.",
       "employment": "CLT é carteira assinada. MEI é quem tem CNPJ de microempreendedor."
-    }
+    },
+    "region": "Sua resposta"
   },
   "chips": {
     "group": "Respostas sugeridas",
@@ -880,7 +881,8 @@
       "text": "O servidor é gratuito e dorme quando ninguém usa. Está acordando agora, o que costuma levar cerca de 35 segundos.",
       "elapsed": "Esperando há {seconds} s",
       "queued": "Seu roteiro começa sozinho em seguida.",
-      "meanwhile": "Os roteiros continuam aqui. Enquanto isso, veja <how>como funciona</how> ou <code>o código</code>."
+      "meanwhile": "Os roteiros continuam aqui. Enquanto isso, veja <how>como funciona</how> ou <code>o código</code>.",
+      "ready": "O servidor acordou. A lista de clientes está pronta."
     },
     "guide": {
       "region": "Roteiro",

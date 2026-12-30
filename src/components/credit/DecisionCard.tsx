@@ -140,6 +140,7 @@ export function DecisionCard(props: DecisionCardProps) {
           decision={decision}
           sessionId={props.sessionId}
           limitToday={props.limitToday}
+          hasOpenCase={props.hasOpenCase}
           onChange={props.onChange}
         />
       )}
