@@ -16,6 +16,8 @@ describe("etapas", () => {
     // Faltavam na tabela: a barra sumia justo na conferência e durante o cadastro.
     ["interview_confirm", 6, 6],
     ["exchange_to", 2, 2],
+    // O painel dizia "Início" enquanto perguntava o valor da redução.
+    ["credit_flow", 1, 1],
   ])("%s é a %d de %d", (state, index, total) => {
     expect(getFlowStep(state)).toMatchObject({ index, total });
   });

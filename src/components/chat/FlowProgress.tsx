@@ -26,6 +26,8 @@ const FLOWS: Record<FlowName, [StepName, ...OrchestratorState[]][]> = {
     ["cep", "signup_cep"],
   ],
   increase: [["limit", "credit_increase_flow"]],
+  // O estado se chama `credit_flow` por herança, e só pergunta o valor de uma redução.
+  decrease: [["limit", "credit_flow"]],
   profile: [
     ["income", "interview_flow", "interview_income"],
     ["employment", "interview_employment"],

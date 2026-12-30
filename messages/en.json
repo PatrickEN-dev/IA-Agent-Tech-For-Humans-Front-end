@@ -221,6 +221,7 @@
       "identification": "Identification",
       "signup": "Test account",
       "increase": "Limit increase",
+      "decrease": "Limit reduction",
       "profile": "Financial profile",
       "exchange": "Exchange rates"
     },
