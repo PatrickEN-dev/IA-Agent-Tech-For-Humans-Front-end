@@ -66,6 +66,7 @@ export class MockApi {
       pending_offer: null,
       proposed_action: null,
       revision: 0,
+      account: null,
       decision: null,
       insight: null,
       trace: null,
@@ -111,6 +112,7 @@ export class MockApi {
       pending_offer: null,
       proposed_action: null,
       revision: 0,
+      account: null,
       messages,
       ...overrides,
     } satisfies SessionSnapshot;
@@ -163,6 +165,8 @@ export class MockApi {
     await this.reply("unified/init", this.response());
     await this.reply("unified/demo-login", this.signedIn());
     await this.reply("unified/chat", this.limit());
+    await this.reply("agent-access", { detail: "Not Found" }, 404);
+    await this.reply("review/cases", { items: [] });
   }
 }
 
