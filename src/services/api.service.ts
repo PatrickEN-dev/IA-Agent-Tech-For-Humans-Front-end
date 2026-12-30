@@ -14,14 +14,14 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
 const API_TIMEOUT_MS = Number(process.env.NEXT_PUBLIC_API_TIMEOUT) || 60_000;
 
 /** O que toda chamada precisa saber: o idioma da interface e como ser cancelada. */
-interface CallContext {
+export interface CallContext {
   locale: Locale;
   signal?: AbortSignal;
 }
 
 type Call = Pick<RequestOptions, "method" | "body" | "keepalive"> & { sessionId?: string };
 
-function call(path: string, { locale, signal }: CallContext, options: Call = {}): Promise<unknown> {
+export function call(path: string, { locale, signal }: CallContext, options: Call = {}): Promise<unknown> {
   const { sessionId, ...request } = options;
   return requestJson<unknown>(`${API_BASE_URL}${path}`, {
     ...request,
@@ -36,7 +36,7 @@ function call(path: string, { locale, signal }: CallContext, options: Call = {})
 }
 
 /** Um 4xx diz que aquilo não existe mais, ou não aqui. O resto é falha passageira. */
-function isGone(error: unknown): boolean {
+export function isGone(error: unknown): boolean {
   if (!(error instanceof HttpError) || error.status === null) return false;
   return error.status >= 400 && error.status < 500 && ![408, 429].includes(error.status);
 }
@@ -104,6 +104,12 @@ export const chatApi = {
       locale: context.locale,
     };
     return parseChatResponse(await call("/unified/demo-login", context, { method: "POST", body }));
+  },
+
+  /** Troca a cópia da persona por uma nova, igual à do começo. */
+  async demoReset(sessionId: string, context: CallContext): Promise<ChatResponse> {
+    const body = { session_id: sessionId, locale: context.locale };
+    return parseChatResponse(await call("/unified/demo-reset", context, { method: "POST", body }));
   },
 
   /** Devolve `null` fora do modo demo, em que o back-end responde 404. O resto das falhas é erro. */

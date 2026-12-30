@@ -17,6 +17,7 @@ export function chatResponse(overrides: Partial<ChatResponse> = {}): ChatRespons
     pending_offer: null,
     proposed_action: null,
     revision: 0,
+    account: null,
     decision: null,
     insight: null,
     trace: null,
@@ -38,6 +39,7 @@ export function snapshot(overrides: Partial<SessionSnapshot> = {}): SessionSnaps
     pending_offer: null,
     proposed_action: null,
     revision: 0,
+    account: null,
     messages: [],
     ...overrides,
   };

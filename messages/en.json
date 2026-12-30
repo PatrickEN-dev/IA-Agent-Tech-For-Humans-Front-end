@@ -10,6 +10,7 @@
     "customer": "Customer",
     "end_service": "End conversation",
     "language": "Language",
+    "open_panel": "See my conversation details",
     "toggle_theme": "Switch between light and dark theme"
   },
   "connection": {
@@ -227,5 +228,131 @@
       "review": "Goes to a person up to",
       "requested": "Amount requested"
     }
+  },
+  "sheet": {
+    "close": "Close"
+  },
+  "review": {
+    "meta_title": "Credit desk: Banco Ágil",
+    "meta_description": "The queue of requests that the credit policy leaves for a person to decide, at a fictional bank.",
+    "desk": "Credit desk",
+    "banner": "You are now playing the credit analyst. In a real bank this is another person with another login.",
+    "back": "Back to the customer",
+    "heading": "Requests to review",
+    "queue": "Request queue",
+    "loading": "Loading the queue",
+    "status": {
+      "open": "Waiting for a decision",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "case": {
+      "asks": "Asks for {requested}. Has {limit} today.",
+      "asks_unknown": "Request with no amount. Limit today: {limit}.",
+      "dossier": "Case file",
+      "dossier_note": "Built by code, only from what the bank has on record. No model wrote any of this."
+    },
+    "decision": {
+      "title": "Your decision",
+      "reason": "Reason",
+      "reason_hint": "The customer reads this. Write at least {min} characters.",
+      "reason_short": "Write a reason with at least {min} characters.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "sending": "Sending your decision",
+      "above_authority": "This amount is above what an analyst may approve.",
+      "above_authority_max": "An analyst may approve up to {maximum} for this customer.",
+      "can_still_reject": "You can still reject it.",
+      "already_decided": "This request was already decided on another screen. That decision is the one that counts."
+    },
+    "done": {
+      "approved": "Request approved",
+      "rejected": "Request rejected",
+      "limit_changed": "The limit went from {before} to {after}.",
+      "limit_kept": "The limit stays at {limit}.",
+      "told": "The customer already has the answer in the conversation."
+    },
+    "empty": {
+      "title": "No requests in the queue",
+      "text": "A request lands here when it is above the score ceiling but a person can still approve it.",
+      "how": "To see a case",
+      "step_ask": "Sign in as {name} and ask for a limit of {amount}.",
+      "step_confirm": "Confirm the request in the conversation.",
+      "step_decide": "Come back here and decide.",
+      "start": "Sign in as {name} and make the request",
+      "start_note": "This ends the current conversation.",
+      "request": "I want to raise my limit to 20k"
+    },
+    "unavailable": {
+      "title": "The credit desk is closed",
+      "text": "It only exists in demo mode, and this server is not running in it."
+    },
+    "urgent": {
+      "title": "This bank is fictional.",
+      "text": "If this really happened, call your own bank now, on the number in its app or on its official website."
+    },
+    "handoff": {
+      "text": "A person decides now. In this demo, that can be you.",
+      "action": "Be the analyst"
+    }
+  },
+  "my_data": {
+    "title": "Your data",
+    "sandbox": "Your own private copy of {name}. Deleted when you leave, or after a while without use.",
+    "signup": "Your test account, seen only by you.",
+    "contents": "It keeps the profile, the interview answers, the decisions and the score history.",
+    "reset": "Reset my demo",
+    "download": "Download my data (JSON)",
+    "file_name": "banco-agil-my-data.json",
+    "delete": "Delete my data",
+    "confirm_title": "Delete everything now?",
+    "confirm_text": "The profile, the decisions and this conversation are removed from the server. This can't be undone.",
+    "confirm": "Delete",
+    "keep": "Keep",
+    "deleted": "Your data was deleted.",
+    "unavailable": "This server doesn't offer that yet."
+  },
+  "agent_access": {
+    "title": "Connect your AI",
+    "teaser": "An outside assistant can look at this account and prepare requests. Only you approve.",
+    "teaser_active": "An outside assistant has access to this account.",
+    "open": "Set it up",
+    "manage": "See the active access",
+    "intro": "Use the assistant you already know, over MCP, with this demo account. It prepares the request and you confirm it here, in the conversation.",
+    "can": "What it can do",
+    "cannot": "What it can never do",
+    "scope": {
+      "read": "Read your limit, your score and your decisions",
+      "propose": "Propose an increase, which waits for you to confirm"
+    },
+    "never_approve": "Approve, confirm or change anything on its own",
+    "max_amount": "Maximum amount per request",
+    "max_amount_hint": "In Brazilian reais. A request above this is refused on the spot.",
+    "max_amount_invalid": "Enter an amount above zero.",
+    "create": "Create access",
+    "active": "Active access",
+    "expires": "Valid until {date}",
+    "limit": "Up to {amount} per request",
+    "token": "Token",
+    "token_once": "Copy it now: it won't be shown again. Anyone with this token can read this account.",
+    "token_gone": "The token is only shown when it is created. If you lost it, revoke this access and create another.",
+    "token_placeholder": "YOUR_TOKEN",
+    "url": "Address",
+    "config": "Configuration",
+    "config_hint": "JSON in the mcpServers format. Which file it goes in depends on the MCP client you use.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copy_of": "Copy: {what}",
+    "revoke": "Revoke",
+    "calls": "Last calls",
+    "no_calls": "No calls yet.",
+    "outcome": {
+      "ok": "Answered",
+      "refused": "Refused",
+      "error": "Failed"
+    },
+    "waiting": "A request from this assistant is waiting for you to confirm it in the conversation.",
+    "see_request": "See the request",
+    "demo_note": "This is demo authentication with a simple token, not OAuth."
   }
 }

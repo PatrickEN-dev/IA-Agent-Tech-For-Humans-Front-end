@@ -28,7 +28,7 @@ import { expectsFromState } from "./expectations";
  * tentativa, e a conversa continua.
  */
 
-type Fields = Record<string, unknown>;
+export type Fields = Record<string, unknown>;
 
 const EXPECTS: readonly Expects[] = [
   "cpf",
@@ -43,7 +43,7 @@ const EXPECTS: readonly Expects[] = [
   "free_text",
 ];
 
-function isFields(value: unknown): value is Fields {
+export function isFields(value: unknown): value is Fields {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -54,11 +54,11 @@ function isFields(value: unknown): value is Fields {
  * página, e uma proposta sem id confirmaria a ação "undefined". O resto é tipado pelo contrato, e
  * não conferido.
  */
-function objectOrNull<T>(value: unknown, essential: keyof T & string): T | null {
+export function objectOrNull<T>(value: unknown, essential: keyof T & string): T | null {
   return isFields(value) && textOrNull(value[essential]) !== null ? (value as T) : null;
 }
 
-function textOrNull(value: unknown): string | null {
+export function textOrNull(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }
 
@@ -101,6 +101,7 @@ function parseStatus(fields: Fields): ConversationStatus {
     proposed_action: objectOrNull<ProposedAction>(fields.proposed_action, "id"),
     // Sem o campo, toda resposta vale como a mais recente, que é como o back-end antigo funciona.
     revision: typeof fields.revision === "number" ? fields.revision : 0,
+    account: fields.account === "sandbox" || fields.account === "signup" ? fields.account : null,
   };
 }
 

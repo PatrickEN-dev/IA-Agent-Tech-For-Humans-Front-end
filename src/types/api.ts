@@ -48,6 +48,12 @@ export type Expects =
   | "integer"
   | "free_text";
 
+/**
+ * De quem é a conta em uso: a cópia particular de uma persona, ou a criada pelo visitante no
+ * cadastro. Só com ela a interface oferece reiniciar, baixar e apagar.
+ */
+export type AccountKind = "sandbox" | "signup";
+
 export interface PendingOffer {
   intent: string;
 }
@@ -80,6 +86,8 @@ export interface ConversationStatus {
   proposed_action: ProposedAction | null;
   /** Cresce a cada mudança da sessão. Diz qual de duas respostas é a mais recente. */
   revision: number;
+  /** `null` sem cliente identificado, ou em um back-end que ainda não isola os visitantes. */
+  account: AccountKind | null;
 }
 
 /**
@@ -176,6 +184,8 @@ export interface DecisionList {
 export interface ReviewCase extends Decision {
   customer_name: string;
   dossier: { label: string; value: string }[];
+  /** O maior valor que a alçada de quem analisa cobre hoje. Sem ele, quem avisa é o 409. */
+  authority?: number;
 }
 
 export interface ReviewCaseList {
@@ -301,6 +311,37 @@ export interface DemoPersonasResponse {
   signup_enabled: boolean;
   aviso: string;
   personas: DemoPersona[];
+}
+
+// ---------------------------------------------------------------- agente de fora
+
+/** O que um agente de fora pode fazer com o token. Nenhum escopo confirma nada. */
+export type AgentScope = "read" | "propose";
+
+export interface AgentCall {
+  tool: string;
+  at: string;
+  outcome: "ok" | "refused" | "error";
+}
+
+/**
+ * GET, POST e DELETE /api/agent-access.
+ *
+ * Sem acesso ativo, o GET responde 200 com `expires_at: null`. Um 404 diz que o servidor não
+ * oferece o recurso, e a interface nem o menciona.
+ */
+export interface AgentAccess {
+  /** Só vem na resposta do POST. O servidor guarda apenas o hash. */
+  token?: string;
+  url: string;
+  scopes: AgentScope[];
+  max_amount: number | null;
+  expires_at: string | null;
+  calls: AgentCall[];
+}
+
+export interface AgentAccessRequest {
+  max_amount: number;
 }
 
 // ---------------------------------------------------------------- erros

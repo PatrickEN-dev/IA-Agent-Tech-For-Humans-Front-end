@@ -91,6 +91,9 @@ export async function requestJson<T>(url: string, options: RequestOptions): Prom
       throw new HttpError("http", response.status, detail, readRetryAfter(response));
     }
 
+    // Apagar e revogar respondem sem corpo.
+    if (response.status === 204) return undefined as T;
+
     // O prazo cobre também a leitura do corpo: cabeçalho rápido com corpo parado trava igual.
     try {
       return (await response.json()) as T;
