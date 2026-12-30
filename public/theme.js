@@ -15,4 +15,12 @@
   }
   apply();
   dark.addEventListener("change", apply);
+
+  // A tela inicial vem pronta no HTML. Quem recarrega no meio de uma conversa a veria piscar antes
+  // de o React chegar: esta marca a esconde (ver globals.css), e o useChat tira a marca.
+  try {
+    if (sessionStorage.getItem("chat_session_id")) document.documentElement.dataset.resuming = "";
+  } catch {
+    // Sem armazenamento não há conversa a retomar.
+  }
 })();

@@ -41,6 +41,8 @@ export function useChat() {
 
   useEffect(() => {
     void store.start(locale);
+    // A partir daqui é o estado que diz o que mostrar (ver public/theme.js).
+    delete document.documentElement.dataset.resuming;
   }, [locale]);
 
   useEffect(() => {

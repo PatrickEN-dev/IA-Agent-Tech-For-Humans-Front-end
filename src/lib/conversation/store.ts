@@ -13,6 +13,8 @@ import { describeFailure, isUnreachable, type Failure } from "./failure";
 
 const ATTEMPTS = 3;
 const RETRY_DELAY_MS = 1500;
+/** Por quanto tempo insistir com um servidor que responde que ainda está iniciando. */
+const WAKING_MS = 90_000;
 /** Depois disso sem resposta, avisamos que o servidor pode estar acordando. */
 const SLOW_AFTER_MS = 4000;
 
@@ -94,14 +96,22 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Repete uma chamada que falhou, com pausas crescentes: o servidor gratuito pode estar acordando. */
+/**
+ * Repete uma chamada que falhou, com pausas crescentes.
+ *
+ * Três tentativas bastam para um tropeço, mas não para o servidor gratuito acordando: um 503 volta
+ * na hora, e a tela desistiria em cinco segundos de uma espera que leva mais de trinta.
+ */
 async function insist<T>(call: () => Promise<T>, isOver: () => boolean): Promise<T> {
+  const startedAt = Date.now();
   for (let attempt = 1; ; attempt++) {
     try {
       return await call();
     } catch (error) {
-      if (isOver() || attempt === ATTEMPTS) throw error;
-      await sleep(RETRY_DELAY_MS * attempt);
+      const waking =
+        describeFailure(error).reason === "starting" && Date.now() - startedAt < WAKING_MS;
+      if (isOver() || (attempt >= ATTEMPTS && !waking)) throw error;
+      await sleep(RETRY_DELAY_MS * Math.min(attempt, ATTEMPTS));
       if (isOver()) throw error;
     }
   }
@@ -368,8 +378,11 @@ export class ConversationStore {
       return;
     }
 
-    // Sempre o id da resposta: ele muda no login e quando a sessão anterior expirou.
-    this.storage.set(response.session_id);
+    // Sempre o id da resposta: ele muda no login e quando a sessão anterior expirou. Uma sessão em
+    // que ninguém entrou nem escreveu não tem o que retomar: guardá-la faria a recarga esperar pelo
+    // servidor no lugar de mostrar a tela inicial.
+    const hasBegun = response.authenticated || messages.some(({ role }) => role === "user");
+    this.storage.set(hasBegun ? response.session_id : null);
     this.update({ session: sessionFrom(response), messages: [...messages, answer] });
   }
 

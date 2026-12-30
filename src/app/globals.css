@@ -51,6 +51,11 @@
   --danger-tint: 56 28 29;
 }
 
+/* data-resuming também vem do theme.js: há uma conversa a retomar, e não uma visita nova. */
+:root[data-resuming] [data-first-screen] {
+  visibility: hidden;
+}
+
 body {
   color: rgb(var(--ink));
   background-color: rgb(var(--canvas));

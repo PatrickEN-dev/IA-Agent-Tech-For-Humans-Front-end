@@ -42,7 +42,7 @@ test("depois de três falhas mostra o erro, e tentar de novo recupera o chat", a
 }) => {
   let online = false;
   await api.on("unified/init", (route) =>
-    online ? route.fulfill({ json: api.response() }) : route.fulfill({ status: 503, json: {} })
+    online ? route.fulfill({ json: api.response() }) : route.fulfill({ status: 500, json: {} })
   );
 
   await page.clock.install();
@@ -56,7 +56,7 @@ test("depois de três falhas mostra o erro, e tentar de novo recupera o chat", a
   }).toPass();
 
   const alert = page.getByRole("alert").filter({ hasText: copy.errors.init });
-  await expect(alert).toContainText(copy.errors.starting);
+  await expect(alert).toContainText(copy.errors.unavailable);
   await expect(page.getByRole("banner")).toContainText(copy.connection.offline);
 
   online = true;
@@ -141,9 +141,7 @@ test("encerrar com uma resposta a caminho não traz o cliente anterior de volta"
 
   await expect(page.getByRole("banner")).not.toContainText("Maria");
   await expect(page.getByRole("log")).toHaveCount(0);
-  expect(await page.evaluate(() => ({ ...sessionStorage }))).toEqual({
-    chat_session_id: "sessao-nova",
-  });
+  expect(await page.evaluate(() => ({ ...sessionStorage }))).toEqual({});
   // O servidor também fica sabendo que a sessão acabou.
   const farewell = api.callsTo("unified/chat").at(-1)!.body;
   expect(farewell).toMatchObject({
