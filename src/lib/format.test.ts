@@ -42,8 +42,14 @@ describe("splitCodes", () => {
       .map((part) => part.text);
 
   it("separa protocolos e regras, e nada se perde", () => {
-    const text = "Protocolo BA-2026-7F3K9Q, regra R4-ABOVE-CEILING.";
+    const text = "Protocolo BA-2026-7F3K9Q e regra R4-ABOVE-CEILING";
     expect(codes(text)).toEqual(["BA-2026-7F3K9Q", "R4-ABOVE-CEILING"]);
+    expect(splitCodes(text).map((part) => part.text).join("")).toBe(text);
+  });
+
+  it("a pontuação encostada fica com o código, para não abrir sozinha a linha seguinte", () => {
+    const text = "Pedido (protocolo BA-2026-7F3K9Q): recusado pela regra (R4-ABOVE-CEILING).";
+    expect(codes(text)).toEqual(["BA-2026-7F3K9Q):", "(R4-ABOVE-CEILING)."]);
     expect(splitCodes(text).map((part) => part.text).join("")).toBe(text);
   });
 
