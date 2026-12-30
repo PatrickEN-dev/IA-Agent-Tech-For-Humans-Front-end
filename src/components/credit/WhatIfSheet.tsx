@@ -104,10 +104,11 @@ export function WhatIfSheet({ decision, sessionId, limitToday, onClose }: WhatIf
         </div>
       </div>
 
+      {/* Sem os detalhes embaixo (calculando ou com falha), o resumo ocupa a coluna inteira. */}
       <div
         aria-live="polite"
         aria-busy={loading}
-        className="sticky bottom-0 z-10 border-y border-line bg-surface-muted px-4 py-3 md:static md:border-t-0"
+        className="sticky bottom-0 z-10 border-y border-line bg-surface-muted px-4 py-3 last:border-b-0 md:static md:border-t-0 md:last:row-span-2"
       >
         {failure ? (
           <SimulationFailure failure={failure} onRetry={retry} />
@@ -118,15 +119,11 @@ export function WhatIfSheet({ decision, sessionId, limitToday, onClose }: WhatIf
         )}
       </div>
 
-      <div className="px-4 py-4">
-        {result && !failure && (
-          <SimulationDetails
-            simulation={result}
-            limit={limitToday}
-            requested={amount || null}
-          />
-        )}
-      </div>
+      {result && !failure && (
+        <div className="px-4 py-4">
+          <SimulationDetails simulation={result} limit={limitToday} requested={amount || null} />
+        </div>
+      )}
     </Dialog>
   );
 }
