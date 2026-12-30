@@ -24,6 +24,9 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
+/** Um idioma que não existe, como em /foo.txt, é da 404 global. Aqui dentro ele sairia sem texto. */
+export const dynamicParams = false;
+
 export default async function LocaleLayout({ children }: { children: React.ReactNode }) {
   return (
     <RootDocument locale={await getLocale()}>

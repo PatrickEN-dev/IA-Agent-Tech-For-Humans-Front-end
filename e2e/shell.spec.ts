@@ -32,6 +32,12 @@ test("a 404 já sai escrita do servidor, no idioma do endereço", async ({ reque
   expect(html).toMatch(new RegExp(`<a [^>]*href="${home}"`));
 });
 
+test("um endereço fora dos idiomas também tem texto", async ({ request }) => {
+  const response = await request.get("/foo.txt");
+  expect(response.status()).toBe(404);
+  expect(await response.text()).toMatch(/<h1[^>]*>[^<]+<\/h1>/);
+});
+
 test("uma falha ao desenhar a tela mostra a saída, e recarregar resolve", async ({
   page,
   copy,
