@@ -1,6 +1,9 @@
 "use client";
 
+import { UrgentNotice } from "@/components/account/UrgentNotice";
+import { ChatCard } from "@/components/credit/ChatCard";
 import { CreditCards, type CreditCardsContext } from "@/components/credit/CreditCards";
+import { AnalystHandoff } from "@/components/review/AnalystHandoff";
 import { TracePanel } from "@/components/trace/TracePanel";
 import type { AssistantMessage } from "@/types/chat";
 import { SERVICES, type ChipKey } from "./chips";
@@ -14,6 +17,8 @@ export interface AnswerCardsProps {
   onChip: (chip: ChipKey) => void;
   /** O que liga os cards de crédito à conversa. Sem isto, a decisão aparece só para leitura. */
   credit?: CreditCardsContext;
+  /** Id da resposta com o pedido que ainda espera uma pessoa. */
+  openCase?: string | null;
 }
 
 /**
@@ -22,13 +27,23 @@ export interface AnswerCardsProps {
  * É o único lugar que liga um dado da mensagem (proposta, decisão, bastidores) ao card que o
  * desenha. Um card novo entra aqui, sem mexer na lista de mensagens.
  */
-export function AnswerCards({ message, isLatest, disabled, onChip, credit }: AnswerCardsProps) {
+export function AnswerCards({
+  message,
+  isLatest,
+  disabled,
+  onChip,
+  credit,
+  openCase,
+}: AnswerCardsProps) {
   const { insight } = message;
   const service = SERVICES.find((known) => known === insight?.action);
+  // Quem teve o cartão roubado precisa de um aviso só, e não de uma dica ao lado dele.
+  const isUrgent = insight?.code === "urgent_security";
 
   return (
     <>
-      {insight && (
+      {isUrgent && <UrgentNotice />}
+      {insight && !isUrgent && (
         <InsightNote
           insight={insight}
           locale={message.locale}
@@ -38,6 +53,11 @@ export function AnswerCards({ message, isLatest, disabled, onChip, credit }: Ans
         />
       )}
       <CreditCards message={message} disabled={disabled} context={credit} />
+      {message.id === openCase && (
+        <ChatCard>
+          <AnalystHandoff />
+        </ChatCard>
+      )}
       <TracePanel trace={message.trace} />
     </>
   );

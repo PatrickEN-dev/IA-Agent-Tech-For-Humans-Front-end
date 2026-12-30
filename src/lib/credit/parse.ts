@@ -33,7 +33,7 @@ const ACTION_TYPES: readonly ProposedAction["type"][] = [
 const EXPECTED_OUTCOMES = ["approved", "pending_review", "denied"] as const;
 const REQUIRED_NUMBERS = ["limit_before", "limit_after", "score_before", "score_after", "ceiling"];
 
-function isFields(value: unknown): value is Fields {
+export function isFields(value: unknown): value is Fields {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 

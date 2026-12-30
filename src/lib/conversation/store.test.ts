@@ -52,6 +52,9 @@ function setup(savedId: string | null = null) {
       chatResponse({ session_id: "S-MARIA", authenticated: true, user_name: "Maria" })
     ),
     getPersonas: vi.fn<ChatApi["getPersonas"]>(async () => null),
+    demoReset: vi.fn<ChatApi["demoReset"]>(async () =>
+      chatResponse({ session_id: "S-MARIA", message: "Tudo de volta ao começo", authenticated: true })
+    ),
   };
   const storage = memoryStorage(savedId);
   const store = new ConversationStore(api, storage);

@@ -11,6 +11,7 @@ import type {
 } from "@/types/api";
 import type { AssistantMessage, ChatMessage, UserMessage } from "@/types/chat";
 import { describeFailure, isUnreachable, type Failure } from "./failure";
+import { mergeSnapshot } from "./merge";
 
 const ATTEMPTS = 3;
 const RETRY_DELAY_MS = 1500;
@@ -54,6 +55,7 @@ const NO_SESSION: SessionView = {
   pending_offer: null,
   proposed_action: null,
   revision: 0,
+  account: null,
 };
 
 export const INITIAL_STATE: ConversationState = {
@@ -157,6 +159,7 @@ function sessionFrom(status: ConversationStatus): SessionView {
     pending_offer: status.pending_offer,
     proposed_action: status.proposed_action,
     revision: status.revision,
+    account: status.account,
   };
 }
 
@@ -180,6 +183,8 @@ export class ConversationStore {
   private state = INITIAL_STATE;
   private readonly listeners = new Set<() => void>();
   private epoch = 0;
+  /** Quantas chamadas do atendimento já saíram, para saber se uma resposta foi ultrapassada. */
+  private requests = 0;
   private abort = new AbortController();
   private opening = false;
   private demoLocale: Locale | null = null;
@@ -280,22 +285,43 @@ export class ConversationStore {
     await this.deliver(failed, failed.id, locale);
   }
 
-  async loginAsPersona(personaId: string, locale: Locale): Promise<void> {
-    if (this.state.pending) return;
+  /** Devolve se entrou, para quem quer continuar já como a persona. */
+  loginAsPersona(personaId: string, locale: Locale): Promise<boolean> {
     const { session_id: sessionId } = this.state.session;
+    return this.enter((signal) => this.api.demoLogin({ sessionId, personaId }, { locale, signal }));
+  }
 
-    const result = await this.request((signal) =>
-      this.api.demoLogin({ sessionId, personaId }, { locale, signal })
-    );
-    if (!result) return;
-    if (!result.ok) {
-      this.update({ failure: result.failure });
-      return;
+  /** Volta a cópia da persona ao começo: limite, score e decisões. */
+  async resetDemo(locale: Locale): Promise<void> {
+    const { session_id: sessionId } = this.state.session;
+    if (sessionId) await this.enter((signal) => this.api.demoReset(sessionId, { locale, signal }));
+  }
+
+  /**
+   * Busca o que outra pessoa fez nesta sessão: a decisão do analista, a proposta de um agente.
+   *
+   * Em silêncio: não é um turno do cliente, então nada mostra espera nem erro. Devolve `false` se
+   * a sessão não existe mais, para quem chama parar de perguntar.
+   */
+  async refresh(locale: Locale): Promise<boolean> {
+    const { session_id: sessionId } = this.state.session;
+    if (!sessionId || this.state.pending || this.state.phase !== "ready") return true;
+
+    const asked = this.requests;
+    let snapshot: SessionSnapshot | null;
+    try {
+      snapshot = await this.api.resume(sessionId, { locale, signal: this.abort.signal });
+    } catch {
+      return true;
     }
-    // Entrar começa uma conversa limpa: o que outro cliente leu aqui não é deste.
-    this.update({ messages: [] });
-    this.applyTurn(result.value);
-    this.update({ phase: "ready" });
+    // O cliente enviou algo, saiu, reiniciou ou trocou de conta nesse meio tempo: já é passado. A
+    // revisão não bastaria, porque a cópia reiniciada pode contar de novo do zero.
+    if (this.requests !== asked) return true;
+    if (!snapshot) return false;
+
+    const messages = mergeSnapshot(this.state, snapshot, messagesFrom(snapshot));
+    if (messages) this.update({ session: sessionFrom(snapshot), messages });
+    return true;
   }
 
   // ------------------------------------------------------------ arredores
@@ -347,6 +373,21 @@ export class ConversationStore {
     this.listeners.forEach((listener) => listener());
   }
 
+  /** Entrar começa uma conversa limpa: o que outro cliente leu aqui não é deste. */
+  private async enter(run: (signal: AbortSignal) => Promise<ChatResponse>): Promise<boolean> {
+    if (this.state.pending) return false;
+    const result = await this.request(run);
+    if (!result) return false;
+    if (!result.ok) {
+      this.update({ failure: result.failure });
+      return false;
+    }
+    this.update({ messages: [], session: NO_SESSION });
+    this.applyTurn(result.value);
+    this.update({ phase: "ready" });
+    return true;
+  }
+
   private patchMessage(id: string, changes: Partial<UserMessage>): void {
     this.update({
       messages: this.state.messages.map((message) =>
@@ -356,8 +397,10 @@ export class ConversationStore {
   }
 
   private applyTurn(response: ChatResponse): void {
-    const { session, messages } = this.state;
+    const { session } = this.state;
     const answer = answerFrom(response);
+    // A resposta pode já ter chegado pela consulta em segundo plano (ver refresh).
+    const messages = this.state.messages.filter((message) => message.id !== answer.id);
 
     // Reenviar uma mensagem antiga devolve a resposta guardada dela. O texto interessa, mas os
     // botões e a proposta são de um momento que já passou.
@@ -441,6 +484,7 @@ export class ConversationStore {
   /** Executa uma chamada do atendimento atual. Devolve `null` se ele acabou no meio do caminho. */
   private async request<T>(run: (signal: AbortSignal) => Promise<T>): Promise<Outcome<T> | null> {
     const epoch = this.epoch;
+    this.requests += 1;
     const isCurrent = () => epoch === this.epoch;
 
     this.update({ pending: true, slow: false, failure: null });

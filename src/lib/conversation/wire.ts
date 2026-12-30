@@ -56,7 +56,7 @@ function objectOrNull<T>(value: unknown, essential: keyof T & string): T | null 
   return isFields(value) && textOrNull(value[essential]) !== null ? (value as T) : null;
 }
 
-function textOrNull(value: unknown): string | null {
+export function textOrNull(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }
 
@@ -99,6 +99,7 @@ function parseStatus(fields: Fields): ConversationStatus {
     proposed_action: parseProposedAction(fields.proposed_action),
     // Sem o campo, toda resposta vale como a mais recente, que é como o back-end antigo funciona.
     revision: typeof fields.revision === "number" ? fields.revision : 0,
+    account: fields.account === "sandbox" || fields.account === "signup" ? fields.account : null,
   };
 }
 

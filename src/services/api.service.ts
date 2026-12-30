@@ -106,6 +106,12 @@ export const chatApi = {
     return parseChatResponse(await call("/unified/demo-login", context, { method: "POST", body }));
   },
 
+  /** Troca a cópia da persona por uma nova, igual à do começo. */
+  async demoReset(sessionId: string, context: CallContext): Promise<ChatResponse> {
+    const body = { session_id: sessionId, locale: context.locale };
+    return parseChatResponse(await call("/unified/demo-reset", context, { method: "POST", body }));
+  },
+
   /** Devolve `null` fora do modo demo, em que o back-end responde 404. O resto das falhas é erro. */
   async getPersonas(context: CallContext): Promise<DemoPersonasResponse | null> {
     try {

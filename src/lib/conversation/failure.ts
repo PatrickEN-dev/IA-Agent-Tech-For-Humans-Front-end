@@ -73,6 +73,11 @@ function readableDetail(detail: ApiErrorDetail | undefined): string | null {
   return detail.message ?? null;
 }
 
+/** Um erro com código é uma regra de negócio, e a frase dela diz mais do que a geral do status. */
+function isBusinessRule(detail: ApiErrorDetail | undefined): boolean {
+  return typeof detail === "object" && !Array.isArray(detail) && Boolean(detail.code);
+}
+
 export function describeFailure(error: unknown): Failure {
   if (!(error instanceof HttpError)) {
     return { reason: "unexpected", detail: null, retryAfterSeconds: null };
@@ -80,7 +85,8 @@ export function describeFailure(error: unknown): Failure {
   const reason = reasonFor(error);
   return {
     reason,
-    detail: reason === "unexpected" ? readableDetail(error.detail) : null,
+    detail:
+      reason === "unexpected" || isBusinessRule(error.detail) ? readableDetail(error.detail) : null,
     retryAfterSeconds: error.retryAfterSeconds,
   };
 }

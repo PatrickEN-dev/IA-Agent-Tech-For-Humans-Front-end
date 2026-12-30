@@ -10,7 +10,8 @@
     "customer": "Cliente",
     "end_service": "Encerrar atendimento",
     "language": "Idioma",
-    "toggle_theme": "Alternar entre tema claro e escuro"
+    "toggle_theme": "Alternar entre tema claro e escuro",
+    "open_panel": "Ver meu atendimento"
   },
   "connection": {
     "connecting": "Conectando",
@@ -264,8 +265,8 @@
     "unavailable": "O servidor teve um problema. Tente novamente em alguns segundos.",
     "too_long": "Essa mensagem é longa demais. Tente escrever de forma mais curta.",
     "not_understood": "Não consegui entender essa mensagem. Tente escrever de outra forma.",
-    "rate_limited": "Muitas mensagens em pouco tempo. Espere alguns segundos e tente novamente.",
-    "rate_limited_for": "Muitas mensagens em pouco tempo. Tente novamente em {seconds, plural, one {# segundo} other {# segundos}}.",
+    "rate_limited": "Muitas tentativas em pouco tempo. Espere alguns segundos e tente novamente.",
+    "rate_limited_for": "Muitas tentativas em pouco tempo. Tente novamente em {seconds, plural, one {# segundo} other {# segundos}}.",
     "session_ended": "Sua sessão terminou. Inicie um novo atendimento para continuar.",
     "unexpected": "Algo não saiu como esperado. Tente novamente."
   },
@@ -668,5 +669,133 @@
       "format": "Usa símbolos ou letras disfarçadas",
       "length": "Está fora do tamanho permitido"
     }
+  },
+  "sheet": {
+    "close": "Fechar"
+  },
+  "review": {
+    "meta_title": "Mesa de crédito: Banco Ágil",
+    "meta_description": "A fila dos pedidos que a política de crédito deixa para uma pessoa decidir, em um banco fictício.",
+    "desk": "Mesa de crédito",
+    "banner": "Agora quem analisa o crédito é você. Em um banco de verdade, seria outra pessoa, com outro login.",
+    "back": "Voltar ao cliente",
+    "heading": "Pedidos para analisar",
+    "queue": "Fila de pedidos",
+    "loading": "Carregando a fila",
+    "unnamed": "Cliente sem nome",
+    "status": {
+      "open": "Esperando decisão",
+      "approved": "Aprovado",
+      "rejected": "Recusado"
+    },
+    "case": {
+      "asks": "Pede {requested}. Hoje tem {limit}.",
+      "asks_unknown": "Pedido sem valor. Limite de hoje: {limit}.",
+      "dossier": "Dossiê",
+      "dossier_note": "Montado por código, só com o que o banco tem registrado. Nenhuma IA escreveu isto."
+    },
+    "decision": {
+      "title": "Sua decisão",
+      "reason": "Motivo",
+      "reason_hint": "O cliente lê este texto. Escreva pelo menos {min} caracteres.",
+      "reason_short": "Escreva um motivo com pelo menos {min} caracteres.",
+      "approve": "Aprovar",
+      "reject": "Recusar",
+      "sending": "Enviando a decisão",
+      "above_authority": "Este valor passa da alçada de um analista.",
+      "above_authority_max": "Um analista aprova até {maximum} para este cliente.",
+      "can_still_reject": "Você ainda pode recusar.",
+      "already_decided": "Este pedido já tinha sido encerrado, então nada mudou agora. O resultado está na conversa do cliente."
+    },
+    "done": {
+      "approved": "Pedido aprovado",
+      "rejected": "Pedido recusado",
+      "limit_changed": "O limite passou de {before} para {after}.",
+      "limit_kept": "O limite continua em {limit}.",
+      "told": "O cliente já recebeu a resposta na conversa."
+    },
+    "empty": {
+      "title": "Nenhum pedido na fila",
+      "text": "Um pedido chega aqui quando passa do teto do score, mas ainda pode ser aprovado por uma pessoa.",
+      "how": "Para ver um caso",
+      "step_ask": "Entre como {name} e peça {amount} de limite.",
+      "step_confirm": "Confirme o pedido na conversa.",
+      "step_decide": "Volte aqui e decida.",
+      "start": "Entrar como {name} e fazer o pedido",
+      "start_note": "Isso encerra a conversa atual.",
+      "request": "quero aumentar meu limite para 20 mil"
+    },
+    "unavailable": {
+      "title": "A mesa de crédito está fechada",
+      "text": "Ela só existe no modo de demonstração, e este servidor não está nele."
+    },
+    "urgent": {
+      "title": "Este banco é fictício.",
+      "text": "Se isso aconteceu de verdade, ligue agora para o seu banco, pelo número que está no aplicativo ou no site oficial dele."
+    },
+    "handoff": {
+      "text": "Quem decide agora é uma pessoa. Nesta demonstração, pode ser você.",
+      "action": "Decidir como analista"
+    }
+  },
+  "my_data": {
+    "title": "Seus dados",
+    "sandbox": "Sua cópia particular de {name}. É apagada quando você encerra, ou depois de um tempo sem uso.",
+    "signup": "Sua conta de teste, que só você acessa.",
+    "contents": "Ela guarda seu perfil, as respostas da entrevista, as decisões e o histórico do score.",
+    "reset": "Reiniciar minha demo",
+    "download": "Baixar meus dados (JSON)",
+    "file_name": "banco-agil-meus-dados.json",
+    "delete": "Apagar meus dados",
+    "confirm_title": "Apagar tudo agora?",
+    "confirm_text": "Seu perfil, as decisões e esta conversa serão apagados do servidor. Não dá para desfazer.",
+    "confirm": "Apagar",
+    "keep": "Manter",
+    "deleted": "Seus dados foram apagados.",
+    "not_found": "O servidor não encontrou estes dados. A sessão pode ter terminado."
+  },
+  "agent_access": {
+    "title": "Conecte sua IA",
+    "teaser": "Um assistente de fora pode consultar esta conta e preparar pedidos. Só você aprova.",
+    "teaser_active": "Há um assistente de fora com acesso a esta conta.",
+    "open": "Configurar",
+    "manage": "Ver o acesso ativo",
+    "intro": "Use o assistente que você já conhece, por MCP, com esta conta de demonstração. Ele prepara o pedido e você confirma aqui, na conversa.",
+    "can": "O que ele pode",
+    "cannot": "O que ele nunca pode",
+    "scope": {
+      "read": "Ler seu limite, seu score e suas decisões",
+      "propose": "Propor um aumento, que fica esperando a sua confirmação"
+    },
+    "never_approve": "Aprovar, confirmar ou mudar qualquer coisa sozinho",
+    "max_amount": "Valor máximo por pedido",
+    "max_amount_hint": "Em reais. Um pedido acima disso é recusado na hora.",
+    "max_amount_invalid": "Escreva um valor maior que zero, como 5.000.",
+    "create": "Criar acesso",
+    "active": "Acesso ativo",
+    "expires": "Vale até {date}",
+    "limit": "Até {amount} por pedido",
+    "token": "Token",
+    "token_once": "Copie agora: ele não aparece de novo. Quem tem este token pode ler esta conta e preparar pedidos.",
+    "token_gone": "O token só aparece na criação. Se você o perdeu, revogue este acesso e crie outro.",
+    "token_placeholder": "SEU_TOKEN",
+    "url": "Endereço",
+    "config": "Configuração",
+    "config_hint": "JSON no formato mcpServers. O arquivo em que ele entra depende do cliente de MCP que você usa.",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copy_of": "Copiar: {what}",
+    "copy_failed": "Não deu para copiar. O texto ficou selecionado para você copiar.",
+    "revoke": "Revogar",
+    "calls": "Últimas chamadas",
+    "no_calls": "Nenhuma chamada ainda.",
+    "outcome": {
+      "ok": "Atendida",
+      "refused": "Recusada",
+      "error": "Falhou"
+    },
+    "waiting": "Um pedido deste assistente espera a sua confirmação na conversa.",
+    "see_request": "Ver o pedido",
+    "demo_note": "Esta é uma autenticação de demonstração, com um token simples, e não OAuth."
   }
 }

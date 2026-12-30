@@ -74,6 +74,14 @@ export function useChat() {
     retryOpening: () => void store.start(locale),
     restart: () => void restart(),
     loginAsPersona: (personaId: string) => void store.loginAsPersona(personaId, locale),
+    refresh: () => store.refresh(locale),
+    resetDemo: () => store.resetDemo(locale),
+    /** Depois de apagar a conta não há de quem se despedir: a sessão já não existe no servidor. */
+    startAfresh: () => store.restart(locale),
+    /** Entra como a persona e já faz o pedido, para quem quer ver um caso sem digitar nada. */
+    loginAndAsk: async (personaId: string, request: string) => {
+      if (await store.loginAsPersona(personaId, locale)) await store.send(request, locale);
+    },
     savedDraft: store.draft,
     saveDraft: (text: string) => {
       store.draft = text;
