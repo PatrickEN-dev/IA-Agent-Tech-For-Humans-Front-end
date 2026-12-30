@@ -69,7 +69,18 @@ export function parseBlocks(content: string): Block[] {
   return blocks;
 }
 
+// Só dois asteriscos de cada lado. O CPF mascarado ("450.***.***-78") tem três, e virava negrito.
+const BOLD = /(?<!\*)\*\*([^*]+)\*\*(?!\*)/g;
+
+/** Os trechos de um texto, na ordem, com o que está em negrito marcado. */
+export function splitBold(text: string): { text: string; bold: boolean }[] {
+  return text
+    .split(BOLD)
+    .map((part, index) => ({ text: part, bold: index % 2 === 1 }))
+    .filter((part) => part.text !== "");
+}
+
 /** O texto como deve ser lido em voz alta, sem as marcas de negrito. */
 export function plainText(content: string): string {
-  return content.replaceAll("**", "");
+  return content.replace(BOLD, "$1");
 }

@@ -194,6 +194,10 @@
     "goodbye": {
       "label": "Encerrar",
       "message": "tchau"
+    },
+    "limit_max": {
+      "label": "O máximo na hora",
+      "message": "o máximo que der na hora"
     }
   },
   "persona": {
@@ -218,7 +222,8 @@
       "signup": "Conta de teste",
       "increase": "Aumento de limite",
       "profile": "Perfil financeiro",
-      "exchange": "Câmbio"
+      "exchange": "Câmbio",
+      "decrease": "Redução de limite"
     },
     "step": {
       "cpf": "CPF",
@@ -308,7 +313,8 @@
       "factor_points": "{points} de {max}",
       "about_policy": "Sobre esta política",
       "about_policy_text": "São regras de um banco fictício, criadas para um desafio técnico. Nelas, o tipo de trabalho e o número de dependentes mudam o score. Um banco de verdade teria que justificar isso.",
-      "policy": "Política {version} · regra {rule}"
+      "policy": "Política {version} · regra {rule}",
+      "closed": "Pedido encerrado"
     },
     "confirm": {
       "confirm": "Confirmar",
@@ -775,7 +781,7 @@
     "title": "Seus dados",
     "sandbox": "Sua cópia particular de {name}. É apagada quando você encerra, ou depois de um tempo sem uso.",
     "signup": "Sua conta de teste, que só você acessa.",
-    "contents": "Ela guarda seu perfil, as respostas da entrevista, as decisões e o histórico do score.",
+    "contents": "Ela guarda seu perfil, as respostas da entrevista, as decisões, os atendimentos e o histórico do score.",
     "reset": "Reiniciar minha demo",
     "download": "Baixar meus dados (JSON)",
     "file_name": "banco-agil-meus-dados.json",

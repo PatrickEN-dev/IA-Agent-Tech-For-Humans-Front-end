@@ -39,6 +39,14 @@ describe.each(LOCALES)("comprovante da decisão (%s)", (locale) => {
   });
 });
 
+it.each(LOCALES)("um pedido que o cliente cancelou não aparece como recusado (%s)", (locale) => {
+  const copy = MESSAGES[locale].credit;
+  const reasons = [{ code: "WITHDRAWN_BY_CUSTOMER", text: "Você cancelou este pedido." }];
+  renderIn(locale, <DecisionCard decision={decision({ outcome: "denied", reasons })} readOnly />);
+  expect(screen.getByText(copy.decision.closed)).toBeInTheDocument();
+  expect(screen.queryByText(copy.outcome.denied)).toBeNull();
+});
+
 describe("o que só aparece quando existe", () => {
   const copy = MESSAGES["pt-BR"].credit;
 

@@ -39,7 +39,8 @@ const CURRENCIES = chips(
 
 /** Atalhos que dependem da pergunta exata, e não só do tipo de resposta. */
 const BY_STATE: Partial<Record<OrchestratorState, Chip[]>> = {
-  credit_increase_flow: chips("limit_5k", "limit_10k", "limit_20k"),
+  // Os valores prontos podem ser todos recusados, ou todos já cobertos. O máximo serve a qualquer um.
+  credit_increase_flow: chips("limit_max", "limit_5k", "limit_10k", "limit_20k"),
   interview_dependents: chips("dependents_0", "dependents_1", "dependents_2", "dependents_3"),
   exchange_to: [...chips("currency_brl"), ...CURRENCIES],
   // Dentro do cadastro, as duas respostas que o visitante não adivinha.

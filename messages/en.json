@@ -194,6 +194,10 @@
     "goodbye": {
       "label": "End",
       "message": "goodbye"
+    },
+    "limit_max": {
+      "label": "The most right now",
+      "message": "the maximum you can approve right away"
     }
   },
   "persona": {
@@ -218,7 +222,8 @@
       "signup": "Test account",
       "increase": "Limit increase",
       "profile": "Financial profile",
-      "exchange": "Exchange rates"
+      "exchange": "Exchange rates",
+      "decrease": "Limit reduction"
     },
     "step": {
       "cpf": "CPF",
@@ -308,7 +313,8 @@
       "factor_points": "{points} of {max}",
       "about_policy": "About this policy",
       "about_policy_text": "These are the rules of a fictional bank, written for a technical challenge. In them, type of work and number of dependents change the score. A real bank would have to justify that.",
-      "policy": "Policy {version} · rule {rule}"
+      "policy": "Policy {version} · rule {rule}",
+      "closed": "Request closed"
     },
     "confirm": {
       "confirm": "Confirm",
@@ -775,7 +781,7 @@
     "title": "Your data",
     "sandbox": "Your own private copy of {name}. Deleted when you leave, or after a while without use.",
     "signup": "Your test account. Only you can open it.",
-    "contents": "It holds your profile, interview answers, decisions and score history.",
+    "contents": "It holds your profile, interview answers, decisions, support cases and score history.",
     "reset": "Reset my demo",
     "download": "Download my data (JSON)",
     "file_name": "banco-agil-my-data.json",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseBlocks, plainText } from "./blocks";
+import { parseBlocks, plainText, splitBold } from "./blocks";
 
 /** Rótulos das linhas que viraram tabela. */
 function labels(content: string): string[] {
@@ -65,5 +65,17 @@ describe("parágrafos e listas", () => {
 
   it("a leitura em voz alta não soletra os asteriscos", () => {
     expect(plainText("Limite: **R$ 500,00**")).toBe("Limite: R$ 500,00");
+  });
+
+  it("o CPF mascarado não é negrito", () => {
+    // Aparecia como "450.*.*-78": os asteriscos do meio sumiam como se fossem uma marca.
+    const line = "CPF: 450.***.***-78";
+    expect(splitBold(line)).toEqual([{ text: line, bold: false }]);
+    expect(plainText(line)).toBe(line);
+    expect(splitBold("Seu **limite** hoje")).toEqual([
+      { text: "Seu ", bold: false },
+      { text: "limite", bold: true },
+      { text: " hoje", bold: false },
+    ]);
   });
 });

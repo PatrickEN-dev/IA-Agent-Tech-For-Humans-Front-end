@@ -33,6 +33,13 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** Os motivos de um pedido que terminou por um ato do cliente, e não por uma recusa. */
+const CLOSED_BY_CUSTOMER = new Set([
+  "WITHDRAWN_BY_CUSTOMER",
+  "SUPERSEDED_BY_DECREASE",
+  "SUPERSEDED_BY_INCREASE",
+]);
+
 /** O que a decisão mudou, em uma linha. Nada quando não mudou nada. */
 function useChange(decision: Decision): string | null {
   const t = useTranslations("credit.decision");
@@ -60,6 +67,7 @@ export function DecisionCard(props: DecisionCardProps) {
   const locale = useLocale();
   const titleId = useId();
   const change = useChange(decision);
+  const closed = decision.reasons.some((reason) => CLOSED_BY_CUSTOMER.has(reason.code));
   const decidedAt = formatDateTime(decision.created_at, locale);
 
   return (
@@ -78,8 +86,8 @@ export function DecisionCard(props: DecisionCardProps) {
             </time>
           )}
         </div>
-        <OutcomeLabel outcome={decision.outcome} className="mt-1">
-          {tOutcome(decision.outcome)}
+        <OutcomeLabel outcome={decision.outcome} closed={closed} className="mt-1">
+          {closed ? t("closed") : tOutcome(decision.outcome)}
         </OutcomeLabel>
         {change && <p className="mt-0.5 tabular-nums">{change}</p>}
         {decision.origin === "external_agent" && (

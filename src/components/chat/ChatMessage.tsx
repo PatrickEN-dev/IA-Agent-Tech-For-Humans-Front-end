@@ -2,18 +2,18 @@
 
 import type { ReactNode } from "react";
 import { Unbroken } from "@/components/ui/Unbroken";
-import { parseBlocks } from "@/lib/blocks";
+import { parseBlocks, splitBold } from "@/lib/blocks";
 import { cn } from "@/lib/utils";
 import type { ChatMessage as Message } from "@/types/chat";
 
 function renderInline(text: string): ReactNode {
-  return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
-    part.startsWith("**") && part.endsWith("**") ? (
+  return splitBold(text).map((part, index) =>
+    part.bold ? (
       <strong key={index} className="font-semibold">
-        <Unbroken>{part.slice(2, -2)}</Unbroken>
+        <Unbroken>{part.text}</Unbroken>
       </strong>
     ) : (
-      <Unbroken key={index}>{part}</Unbroken>
+      <Unbroken key={index}>{part.text}</Unbroken>
     )
   );
 }

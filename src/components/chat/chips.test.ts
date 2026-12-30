@@ -79,7 +79,7 @@ describe("menu e ofertas", () => {
 
 describe("dentro de um fluxo", () => {
   it.each<[OrchestratorState, ChatResponse["expects"], string[]]>([
-    ["credit_increase_flow", "amount", ["limit_5k", "limit_10k", "limit_20k", "cancel"]],
+    ["credit_increase_flow", "amount", ["limit_max", "limit_5k", "limit_10k", "limit_20k", "cancel"]],
     ["credit_increase_flow", "yes_no", ["yes", "no", "cancel"]],
     ["interview_debts", "yes_no", ["yes", "no", "cancel"]],
     ["interview_confirm", "yes_no", ["yes", "no", "cancel"]],
