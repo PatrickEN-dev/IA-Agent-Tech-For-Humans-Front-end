@@ -191,7 +191,7 @@ export class MockApi {
       proposed_action: null,
       revision: 1,
       account: "sandbox",
-      messages,
+      messages: messages.map((message) => ({ locale, insight: null, ...message })),
       ...overrides,
     } satisfies SessionSnapshot;
   }
@@ -250,12 +250,32 @@ export class MockApi {
     await this.reply("unified/demo-login", this.signedIn());
     await this.reply("unified/chat", this.limit());
     await this.notOffered("agent-access");
+    await this.reply("me/data", { support_cases: [] });
     await this.reply("review/cases", { items: [] });
   }
 }
 
+/**
+ * Roda também no motor do Safari (ver o projeto `safari` em playwright.config.ts): celular, janelas e
+ * foco, a primeira tela e um roteiro inteiro. É onde ele já se comportou diferente do Chrome.
+ */
+export const SAFARI = { tag: "@safari" };
+
+/** Das telas medidas em várias larguras e nos dois temas, uma de telefone e uma de notebook bastam lá. */
+export const onSafari = (width: number, colorScheme: "light" | "dark") =>
+  (width === 375 && colorScheme === "light") || (width === 1280 && colorScheme === "dark") ? SAFARI : {};
+
+interface Clipboard {
+  /** Cola no campo com foco, como uma pessoa. */
+  paste(text: string): Promise<void>;
+  /** O que a página copiou. */
+  read(): Promise<string>;
+}
+
 interface Fixtures {
   api: MockApi;
+  /** A área de transferência, nos navegadores que deixam um teste usá-la e nos que não deixam. */
+  clipboard: Clipboard;
   /** Catálogo do idioma do teste: o texto esperado é o mesmo que o app usa. */
   copy: typeof ptBR;
   /** Endereço da página inicial no idioma do teste. */
@@ -263,6 +283,20 @@ interface Fixtures {
 }
 
 export const test = base.extend<Fixtures>({
+  // `goto` volta quando a página carregou, e o React ainda pode levar um instante para assumir: um
+  // Enter nesse meio tempo não envia nada, e o teste esperava para sempre. O WebKit perdia mais vezes.
+  // Um teste sobre esse instante diz `waitUntil`, e aí nada espera por ele.
+  page: async ({ page }, provide) => {
+    const goto = page.goto.bind(page);
+    page.goto = async (url, options) => {
+      const response = await goto(url, options);
+      if (!options?.waitUntil) {
+        await page.waitForFunction(() => !document.querySelector("form button[type=submit]:disabled"));
+      }
+      return response;
+    };
+    await provide(page);
+  },
   // `auto`: a API é simulada mesmo no teste que não a menciona, e nada escapa para a rede.
   api: [
     async ({ page, locale }, provide) => {
@@ -272,6 +306,28 @@ export const test = base.extend<Fixtures>({
     },
     { auto: true },
   ],
+  clipboard: async ({ page, context, browserName }, provide) => {
+    // Só o Chromium tem estas permissões. No WebKit a página escreve em uma de mentira, e o texto colado
+    // chega de uma vez pelo teclado, que passa pelos mesmos eventos do campo.
+    const isReal = browserName === "chromium";
+    if (isReal) await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    else {
+      await page.addInitScript(() => {
+        let copied = "";
+        const writeText = async (text: string) => void (copied = text);
+        const value = { writeText, readText: async () => copied };
+        Object.defineProperty(navigator, "clipboard", { value });
+      });
+    }
+    await provide({
+      read: () => page.evaluate(() => navigator.clipboard.readText()),
+      async paste(text) {
+        if (!isReal) return page.keyboard.insertText(text);
+        await page.evaluate((value) => navigator.clipboard.writeText(value), text);
+        await page.keyboard.press("ControlOrMeta+V");
+      },
+    });
+  },
   copy: async ({ locale }, provide) => provide(locale === "en-US" ? en : ptBR),
   home: async ({ locale }, provide) => provide(locale === "en-US" ? "/en" : "/pt"),
 });

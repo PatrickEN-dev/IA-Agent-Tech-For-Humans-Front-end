@@ -4,10 +4,12 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useFailureText } from "@/components/chat/useFailureText";
 import { Button } from "@/components/ui/Button";
+import { Unbroken } from "@/components/ui/Unbroken";
 import { describeFailure } from "@/lib/conversation/failure";
 import type { SessionView } from "@/lib/conversation/state";
 import { saveJson } from "@/lib/download";
 import { accountApi } from "@/services/people.service";
+import type { SupportCase } from "@/types/api";
 import { PanelAction } from "./PanelAction";
 
 interface YourDataProps {
@@ -70,6 +72,55 @@ function ConfirmDelete({
   );
 }
 
+/**
+ * Os atendimentos do cliente. O registro de um cartão roubado só existia no texto da resposta, que
+ * sobe com a conversa, e no arquivo baixado.
+ *
+ * Nenhum campo da resposta diz que um caso foi aberto, então a pergunta se repete quando a conversa
+ * anda (`revision`). Em silêncio: sem a lista, o painel só não mostra a linha.
+ */
+function useSupportCases({ account, session_id: sessionId, revision }: SessionView): SupportCase[] {
+  const locale = useLocale();
+  const [known, setKnown] = useState<{ sessionId: string; cases: SupportCase[] } | null>(null);
+
+  useEffect(() => {
+    if (!account || !sessionId) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    accountApi.listSupportCases(sessionId, { locale, signal }).then(
+      (cases) => {
+        if (!signal.aborted) setKnown({ sessionId, cases });
+      },
+      () => {}
+    );
+    return () => controller.abort();
+  }, [account, sessionId, revision, locale]);
+
+  // Os casos do cliente anterior não podem aparecer nem por um instante para o próximo.
+  return known?.sessionId === sessionId ? known.cases : [];
+}
+
+/** Em uma linha: quantos são e, do mais recente, o que é, o número e em que pé está. */
+function SupportCases({ cases }: { cases: SupportCase[] }) {
+  const t = useTranslations("my_data");
+  const [latest] = cases;
+  if (!latest) return null;
+  return (
+    <p className="mt-1.5 text-xs leading-relaxed text-ink">
+      {t.rich("cases", {
+        count: cases.length,
+        kind: t(`case_kind.${latest.kind}`),
+        status: t(`case_status.${latest.closed_at ? "closed" : "open"}`),
+        number: () => (
+          <span className="font-medium">
+            <Unbroken>{latest.protocol}</Unbroken>
+          </span>
+        ),
+      })}
+    </p>
+  );
+}
+
 /** O que o banco guarda deste visitante, e as três coisas que ele pode fazer com isso. */
 export function YourData({ session, pending, onReset, onDeleted }: YourDataProps) {
   const t = useTranslations("my_data");
@@ -79,6 +130,7 @@ export function YourData({ session, pending, onReset, onDeleted }: YourDataProps
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const cases = useSupportCases(session);
   const { account, session_id: sessionId, user_name: name } = session;
 
   if (!account || !sessionId) return null;
@@ -118,6 +170,7 @@ export function YourData({ session, pending, onReset, onDeleted }: YourDataProps
       <p className="mt-1 text-xs leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
         {account === "sandbox" && name ? t("sandbox", { name }) : t("signup")} {t("contents")}
       </p>
+      <SupportCases cases={cases} />
       <ul className="-mx-2 mt-1">
         {account === "sandbox" && (
           <li>

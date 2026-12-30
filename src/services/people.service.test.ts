@@ -113,6 +113,8 @@ describe("acesso de um agente", () => {
     expect(await accountApi.getAgentAccess("S1", context)).toMatchObject({ expires_at: null });
     answer({}, 404);
     expect(await accountApi.getAgentAccess("S1", context)).toBeNull();
+    fetchMock.mockImplementation(async () => new Response(null, { status: 204 }));
+    expect(await accountApi.getAgentAccess("S1", context)).toBeNull();
   });
 
   it("uma chamada sem data não derruba a lista, e uma página no lugar do JSON é erro", async () => {

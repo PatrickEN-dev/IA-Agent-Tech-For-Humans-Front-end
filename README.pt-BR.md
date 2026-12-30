@@ -117,15 +117,16 @@ npm run dev                  # http://localhost:3000
 ## Como é medido
 
 ```bash
-npm test                          # testes unitários (Vitest)
-npx playwright install chromium   # só na primeira vez
-npm run test:e2e                  # testes de tela (Playwright)
+npm test                                 # testes unitários (Vitest)
+npx playwright install chromium webkit   # só na primeira vez
+npm run test:e2e                         # testes de tela (Playwright)
 ```
 
 São mais de 700 testes unitários e 400 de tela, e cada comando mostra a contagem do dia. Todo teste de tela
-roda uma vez em cada idioma. As telas principais são conferidas em 320, 375, 768 e 1280 px, no claro e no
-escuro, para ver se algo fica cortado e com o axe (WCAG 2.2 AA). O CI roda tudo isso em cada pull request,
-junto com auditoria de dependências, lint, tipos e build.
+roda no Chromium uma vez em cada idioma, e os de celular, janelas, foco, primeira tela e um roteiro inteiro
+rodam de novo no WebKit, o motor do Safari. As telas principais são conferidas em 320, 375, 768 e 1280 px, no
+claro e no escuro, para ver se algo fica cortado e com o axe (WCAG 2.2 AA). O CI roda tudo isso em cada pull
+request, dividido em cinco máquinas, junto com auditoria de dependências, lint, tipos e build.
 
 **A emenda com o back-end.** O [realAnswers.ts](src/test/realAnswers.ts) guarda respostas de verdade da API,
 gravadas por um [script](scripts/record-answers.mjs). O compilador as compara com os tipos, e o
@@ -138,8 +139,8 @@ Os limites:
 
 - Os testes de tela usam uma API simulada, conferida com as respostas gravadas. Nenhum deles fala com o
   back-end de verdade.
-- Os testes automáticos rodam só no Chromium. O motor do Safari foi testado à mão uma vez e levou a três
-  correções. Nenhum iPhone, Android ou leitor de tela de verdade.
+- O WebKit dos testes é o motor do Safari, e não o Safari de um iPhone. Nenhum iPhone, Android ou leitor de
+  tela de verdade.
 - O axe encontra parte dos problemas de acessibilidade, e não todos.
 - O [src/docs.test.ts](src/docs.test.ts) falha quando um arquivo, um teste ou um número citado nesta página
   deixa de existir. Ele não sabe dizer se uma frase ainda descreve bem o projeto.

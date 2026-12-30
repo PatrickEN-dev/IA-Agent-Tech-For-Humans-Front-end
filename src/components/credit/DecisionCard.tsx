@@ -4,6 +4,7 @@ import { useId, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDateTime, formatMoney, keepMoneyTogether } from "@/lib/format";
 import type { Decision, Locale } from "@/types/api";
+import { useNeutralReason } from "@/components/review/useNeutralReason";
 import { CopyProtocol } from "./CopyProtocol";
 import { CounterfactualList } from "./CounterfactualList";
 import { DecisionActions, type CustomerActions } from "./DecisionActions";
@@ -18,10 +19,12 @@ type DecisionCardProps = {
   lang?: Locale;
 } & (
   | {
-      /** Para quem consulta a decisão de outra pessoa: o comprovante inteiro, sem os botões. */
+      /** O comprovante inteiro, sem os botões: ninguém está identificado, ou quem lê é o analista. */
       readOnly: true;
+      /** Na mesa de crédito: "seu score" falaria do score de quem analisa. */
+      forAnalyst?: boolean;
     }
-  | ({ readOnly?: false } & CustomerActions)
+  | ({ readOnly?: false; forAnalyst?: false } & CustomerActions)
 );
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -60,12 +63,14 @@ function useChange(decision: Decision): string | null {
 
 /** O comprovante de uma decisão de crédito: o que foi decidido, por qual regra e o que mudaria. */
 export function DecisionCard(props: DecisionCardProps) {
-  const { decision, lang } = props;
+  const { decision, lang, forAnalyst } = props;
   const t = useTranslations("credit.decision");
   const tKind = useTranslations("credit.kind");
   const tOutcome = useTranslations("credit.outcome");
   const locale = useLocale();
   const titleId = useId();
+  const tDesk = useTranslations("review.case");
+  const neutralReason = useNeutralReason(decision);
   const change = useChange(decision);
   const closed = decision.reasons.some((reason) => CLOSED_BY_CUSTOMER.has(reason.code));
   const decidedAt = formatDateTime(decision.created_at, locale);
@@ -110,15 +115,20 @@ export function DecisionCard(props: DecisionCardProps) {
         <div className="space-y-4 border-t border-line px-4 py-3">
           {decision.reasons.length > 0 && (
             <Section title={t("why")}>
-              <ul className="space-y-1" lang={lang}>
-                {decision.reasons.map((reason) => (
-                  <li key={reason.text}>{keepMoneyTogether(reason.text)}</li>
-                ))}
+              <ul className="space-y-1">
+                {decision.reasons.map((reason) => {
+                  const neutral = forAnalyst ? neutralReason(reason.code) : null;
+                  return (
+                    <li key={reason.text} lang={neutral === null ? lang : undefined}>
+                      {neutral ?? keepMoneyTogether(reason.text)}
+                    </li>
+                  );
+                })}
               </ul>
             </Section>
           )}
           {decision.counterfactuals.length > 0 && (
-            <Section title={t("what_would_change")}>
+            <Section title={forAnalyst ? tDesk("would_change") : t("what_would_change")}>
               <CounterfactualList items={decision.counterfactuals} lang={lang} />
             </Section>
           )}

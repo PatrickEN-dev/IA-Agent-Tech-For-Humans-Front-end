@@ -3,12 +3,14 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ChipKey } from "@/components/chat/chips";
+import { parseClicks, type ClickStorage } from "@/lib/conversation/clicks";
 import { INITIAL_STATE } from "@/lib/conversation/state";
 import { ConversationStore, type SessionIdStorage } from "@/lib/conversation/store";
 import { chatApi } from "@/services/api.service";
 import type { ActionDecision } from "@/types/api";
 
 const SESSION_KEY = "chat_session_id";
+const CLICKS_KEY = "chat_clicks";
 
 // `sessionStorage`, e não `localStorage`: a sessão termina com a aba, e duas abas não se misturam.
 const sessionIdStorage: SessionIdStorage = {
@@ -29,9 +31,27 @@ const sessionIdStorage: SessionIdStorage = {
   },
 };
 
+const clickStorage: ClickStorage = {
+  get() {
+    try {
+      return parseClicks(sessionStorage.getItem(CLICKS_KEY));
+    } catch {
+      return [];
+    }
+  },
+  set(clicks) {
+    try {
+      if (clicks.length === 0) sessionStorage.removeItem(CLICKS_KEY);
+      else sessionStorage.setItem(CLICKS_KEY, JSON.stringify(clicks));
+    } catch {
+      // Sem armazenamento a recarga mostra a resposta sem o clique que a pediu.
+    }
+  },
+};
+
 // Um por aba, fora de qualquer componente: ver ConversationStore. No servidor ele nunca muda,
 // porque só efeitos o acionam.
-export const store = new ConversationStore(chatApi, sessionIdStorage);
+export const store = new ConversationStore(chatApi, sessionIdStorage, clickStorage);
 
 /** Liga a conversa aos componentes e leva junto o idioma da interface em cada chamada. */
 export function useChat() {

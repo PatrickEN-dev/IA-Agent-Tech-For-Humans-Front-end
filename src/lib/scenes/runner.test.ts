@@ -4,7 +4,7 @@ import { HttpError } from "@/lib/http";
 import { chatResponse, persona, snapshot } from "@/test/builders";
 import { fakeChatApi, memoryStorage } from "@/test/chat";
 import type { ChatResponse, Decision, DemoPersonasResponse, ProposedAction } from "@/types/api";
-import { progressOf, SceneRunner } from "./runner";
+import { parseSavedScene, progressOf, SceneRunner, type SavedScene, type SceneStorage } from "./runner";
 
 const PEOPLE: DemoPersonasResponse = {
   demo_mode: true,
@@ -138,6 +138,69 @@ describe("escolher um roteiro", () => {
     await partial.open();
     expect(partial.runner.getState().queued).toBeNull();
     expect(partial.api.demoLogin).not.toHaveBeenCalled();
+  });
+});
+
+describe("recarregar no meio", () => {
+  const memory = (value: SavedScene | null): SceneStorage & { value: SavedScene | null } => ({
+    value,
+    get() {
+      return this.value;
+    },
+    set(scene) {
+      this.value = scene;
+    },
+  });
+  const SENT = { active: "denial", sent: { step: 0, messageId: "u1" } } as const;
+  const asked = { id: "u1", role: "user" as const, content: "quero 15 mil" };
+
+  /** A página nova: outra memória, com o que a aba guardou e o que o servidor devolve. */
+  async function reopened(saved: SavedScene, messages = [asked], authenticated = true) {
+    const storage = memory(saved);
+    const kept = snapshot({ state: "authenticated", authenticated, messages });
+    const api = fakeChatApi({ resume: async () => kept, getPersonas: async () => PEOPLE });
+    const chat = new ConversationStore(api, memoryStorage("sessao-1"));
+    const runner = new SceneRunner(chat, storage);
+    await chat.start("pt-BR");
+    return { chat, runner, storage, progress: () => progressOf(runner.getState(), chat.getState()) };
+  }
+
+  it("continua do passo em que estava, e fechar o roteiro esquece", async () => {
+    const { runner, storage, progress } = await reopened(SENT);
+    expect(progress()).toMatchObject({ id: "denial", index: 1 });
+    runner.leave();
+    expect(storage.value).toBeNull();
+  });
+
+  it("o roteiro começado nesta página fica guardado, com a mensagem de cada passo", async () => {
+    const storage = memory(null);
+    const { api, chat, open, settle } = setup();
+    const runner = new SceneRunner(chat, storage);
+    await open();
+    runner.choose("denial", "pt-BR");
+    await settle();
+    expect(storage.value).toEqual({ active: "denial", sent: null });
+    runner.sendStep("pt-BR");
+    const id = api.sendMessage.mock.calls[0][0].clientMessageId;
+    expect(storage.value).toEqual({ active: "denial", sent: { step: 0, messageId: id } });
+  });
+
+  it("não volta em outra conversa nem em uma sessão que venceu", async () => {
+    const other = await reopened(SENT, [{ ...asked, id: "u2" }]);
+    const expired = await reopened(SENT, [asked], false);
+    for (const { progress, storage } of [other, expired]) {
+      expect(progress()).toBeNull();
+      expect(storage.value).toBeNull();
+    }
+  });
+
+  it("o que outra versão do app guardou é ignorado", () => {
+    expect(parseSavedScene(JSON.stringify(SENT))).toEqual(SENT);
+    const broken = [null, "", "{", "[]", '{"active":"x","sent":null}', '{"active":"denial"}'];
+    const steps = [9, -1, 0.5, "0"].map((step) => ({ ...SENT, sent: { step, messageId: "u1" } }));
+    for (const saved of [...broken, ...steps.map((each) => JSON.stringify(each))]) {
+      expect(parseSavedScene(saved)).toBeNull();
+    }
   });
 });
 

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { turnTrace } from "../src/test/builders";
 import { expectAccessible, expectSound } from "./checks";
-import { expect, test, type MockApi } from "./fixtures";
+import { expect, onSafari, test, type MockApi } from "./fixtures";
 
 /** A barra do topo, o menu do celular e o caminho entre as três páginas. */
 
@@ -29,7 +29,7 @@ async function signIn(page: Page, api: MockApi) {
 
 for (const width of [320, 375, 768, 1280]) {
   for (const colorScheme of ["light", "dark"] as const) {
-    test.describe(`${width} px, ${colorScheme}`, () => {
+    test.describe(`${width} px, ${colorScheme}`, onSafari(width, colorScheme), () => {
       test.use({ viewport: { width, height: 720 }, colorScheme });
       const isPhone = width < 768;
 
@@ -93,12 +93,15 @@ for (const width of [320, 375, 768, 1280]) {
         for (const path of ["demo/metrics", "demo/evals", "demo/guard-lab"]) {
           await api.notOffered(path);
         }
-        // Na barra em tela larga, e no rodapé no celular.
-        const follow = (path: string) =>
-          page
-            .getByRole(isPhone ? "contentinfo" : "banner")
+        // Na barra em tela larga, e no rodapé no celular. Quem decide é a página: o Safari desconta da
+        // largura a barra de rolagem, e com 768 px ainda mostra a versão do celular.
+        const follow = async (path: string) => {
+          const isWide = await page.evaluate(() => matchMedia("(min-width: 768px)").matches);
+          await page
+            .getByRole(isWide ? "banner" : "contentinfo")
             .locator(`a[href="${home}${path}"]`)
             .click();
+        };
 
         await page.goto(`${home}/how-it-works`);
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(copy.how.title);

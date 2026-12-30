@@ -35,14 +35,14 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
   it("com o servidor dormindo, os roteiros funcionam e a espera é explicada", () => {
     const { rows, onChoose } = picker(ASLEEP, "denial");
     expect(rows.getAllByRole("listitem")).toHaveLength(4);
-    const chosen = rows.getByRole("button", { name: copy.scene.denial.title });
+    const chosen = rows.getByRole("link", { name: copy.scene.denial.title });
     expect(rows.queryByText(copy.start)).toBeNull();
     expect(chosen).toHaveAccessibleDescription(`${copy.scene.denial.text} ${copy.queued}`);
     expect(screen.getByText(new RegExp(copy.wake.text))).toHaveTextContent(copy.wake.queued);
     // O foco continua no botão, e quem usa leitor de tela precisa ouvir que o clique valeu.
     expect(screen.getByRole("status")).toHaveTextContent(copy.queued);
 
-    fireEvent.click(rows.getByRole("button", { name: copy.scene.review.title }));
+    fireEvent.click(rows.getByRole("link", { name: copy.scene.review.title }));
     expect(onChoose).toHaveBeenCalledWith("review");
   });
 
@@ -73,7 +73,7 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
     const { rows } = picker({ pending: true, waitingSince: Date.now() });
     // O convite para começar está em uma linha só, e não muda o nome dela no leitor de tela.
     expect(rows.getAllByText(copy.start)).toHaveLength(1);
-    expect(rows.getByRole("button", { name: copy.scene.denial.title })).toBeInTheDocument();
+    expect(rows.getByRole("link", { name: copy.scene.denial.title })).toBeInTheDocument();
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
     expect(screen.queryByText(new RegExp(copy.wake.text))).toBeNull();
   });
@@ -91,13 +91,22 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
     expect(rows.getAllByRole("listitem")).toHaveLength(4);
   });
 
-  it("um roteiro sem o seu cliente some, e o laboratório é um link", () => {
+  it("um roteiro sem o seu cliente some, e toda linha tem um endereço que funciona sem o app", () => {
     const { rows } = picker(AWAKE);
-    expect(rows.getAllByRole("button")).toHaveLength(1);
-    expect(rows.getByRole("link")).toHaveAttribute(
-      "href",
-      expect.stringMatching(/\/how-it-works#lab$/)
-    );
+    const prefix = locale === "en" ? "/en" : "/pt";
+    expect(rows.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      `${prefix}?scene=denial`,
+      `${prefix}/how-it-works#lab`,
+    ]);
+  });
+
+  it("com Ctrl ou Cmd o roteiro abre em outra aba, e esta fica como está", () => {
+    const { rows, onChoose } = picker(AWAKE);
+    const row = rows.getByRole("link", { name: copy.scene.denial.title });
+    expect(fireEvent.click(row, { ctrlKey: true })).toBe(true);
+    expect(onChoose).not.toHaveBeenCalled();
+    expect(fireEvent.click(row)).toBe(false);
+    expect(onChoose).toHaveBeenCalledWith("denial");
   });
 
   it("a lista diz o que cada cliente mostra, e só os números sem o código", () => {

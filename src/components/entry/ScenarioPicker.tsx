@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import { ChevronRight, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ProjectByline } from "@/components/site/ProjectLinks";
 import { Link } from "@/i18n/navigation";
 import type { ConversationState } from "@/lib/conversation/state";
 import { personaFor, SCENARIOS, type SceneId } from "@/lib/scenarios";
+import { scenePath } from "@/lib/scenes/url";
 import { cn } from "@/lib/utils";
 import { Explore } from "./Explore";
 import { WakeNotice } from "./WakeNotice";
@@ -21,11 +22,20 @@ const ROWS = ["denial", "review", "guard", "cost"] as const satisfies readonly (
 const TARGET =
   "text-balance text-left font-medium text-navy-ink after:absolute after:inset-0 focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-navy-ink aria-disabled:cursor-default";
 
+/** Ctrl, Cmd, Shift ou Alt no clique: o visitante quer outra aba, e quem cuida disso é o navegador. */
+const wantsAnotherTab = (event: MouseEvent) =>
+  event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+
 interface RowProps {
   title: string;
   text: string;
-  href?: string;
+  /**
+   * Toda linha é um link, também as que só mudam a conversa. O HTML chega antes do código, e em um 4G
+   * lento um botão ficava uns dois segundos sem ninguém para ouvir o clique. O link funciona sozinho.
+   */
+  href: string;
   disabled?: boolean;
+  /** Com o app pronto, o que o clique faz no lugar de abrir o endereço. */
   onClick?: () => void;
   /** Só na linha escolhida: em que pé ela está. */
   status?: string;
@@ -73,23 +83,21 @@ function Row({ title, text, href, disabled, onClick, status, featured }: RowProp
       )}
     >
       <div className="min-w-0 flex-1">
-        {href ? (
-          <Link href={href} aria-describedby={descriptionId} className={cn("block", TARGET)}>
-            {title}
-          </Link>
-        ) : (
-          <button
-            type="button"
-            aria-disabled={disabled}
-            aria-describedby={descriptionId}
-            onClick={() => {
-              if (!disabled) onClick?.();
-            }}
-            className={TARGET}
-          >
-            {title}
-          </button>
-        )}
+        <Link
+          href={href}
+          // Buscar de antemão a tela em que o visitante já está só gastaria a rede dele.
+          prefetch={onClick ? false : undefined}
+          aria-disabled={disabled}
+          aria-describedby={descriptionId}
+          onClick={(event) => {
+            if (!onClick || wantsAnotherTab(event)) return;
+            event.preventDefault();
+            if (!disabled) onClick();
+          }}
+          className={cn("block", TARGET)}
+        >
+          {title}
+        </Link>
         <div id={descriptionId} className="mt-0.5 text-sm leading-relaxed text-ink-muted">
           <p className="text-pretty">{text}</p>
           {status && <p className="mt-1 font-medium text-ink">{status}</p>}
@@ -187,7 +195,12 @@ export function ScenarioPicker({
                 featured={id === rows[0] && queued === null}
                 {...(id === "guard"
                   ? { href: "/how-it-works#lab" }
-                  : { onClick: () => onChoose(id), disabled: signingIn, status: statusOf(id) })}
+                  : {
+                      href: scenePath(id),
+                      onClick: () => onChoose(id),
+                      disabled: signingIn,
+                      status: statusOf(id),
+                    })}
               />
             ))}
           </ul>

@@ -112,6 +112,7 @@ export interface SnapshotMessage {
   created_at?: string;
   locale?: Locale;
   decision?: Decision | null;
+  insight?: Insight | null;
   trace?: TurnTrace | null;
 }
 
@@ -302,6 +303,18 @@ export interface DemoPersonasResponse {
   signup_enabled: boolean;
   aviso: string;
   personas: DemoPersona[];
+}
+
+// ---------------------------------------------------------------- dados do visitante
+
+/** Um item de `support_cases` em GET /api/me/data. */
+export interface SupportCase {
+  protocol: string;
+  /** Um relato de roubo ou fraude, ou um pedido para falar com uma pessoa. */
+  kind: "security" | "handoff";
+  opened_at: string;
+  /** `null` enquanto o caso está aberto. */
+  closed_at: string | null;
 }
 
 // ---------------------------------------------------------------- agente de fora

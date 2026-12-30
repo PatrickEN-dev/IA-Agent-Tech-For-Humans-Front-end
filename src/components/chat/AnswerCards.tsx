@@ -1,6 +1,5 @@
 "use client";
 
-import { UrgentNotice } from "@/components/account/UrgentNotice";
 import { ChatCard } from "@/components/credit/ChatCard";
 import { CreditCards, type CreditCardsContext } from "@/components/credit/CreditCards";
 import { AnalystHandoff } from "@/components/review/AnalystHandoff";
@@ -37,13 +36,13 @@ export function AnswerCards({
 }: AnswerCardsProps) {
   const { insight } = message;
   const service = SERVICES.find((known) => known === insight?.action);
-  // Quem teve o cartão roubado precisa de um aviso só, e não de uma dica ao lado dele.
-  const isUrgent = insight?.code === "urgent_security";
+  // Quem teve o cartão roubado lê o que fazer no próprio texto da resposta, que termina dizendo que este
+  // banco é fictício. Um segundo aviso repetia a frase, e sumia na recarga, que só traz o texto.
+  const isTip = insight !== null && insight.code !== "urgent_security";
 
   return (
     <>
-      {isUrgent && <UrgentNotice />}
-      {insight && !isUrgent && (
+      {isTip && (
         <InsightNote
           insight={insight}
           locale={message.locale}

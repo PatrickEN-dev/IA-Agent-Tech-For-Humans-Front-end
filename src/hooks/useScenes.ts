@@ -6,10 +6,36 @@ import { store } from "@/hooks/useChat";
 import { isAtTheDoor } from "@/lib/conversation/selectors";
 import type { ConversationState } from "@/lib/conversation/state";
 import type { SceneId } from "@/lib/scenarios";
-import { NO_SCENE, progressOf, SceneRunner } from "@/lib/scenes/runner";
+import {
+  NO_SCENE,
+  parseSavedScene,
+  progressOf,
+  SceneRunner,
+  type SceneStorage,
+} from "@/lib/scenes/runner";
 import { clearSceneFromUrl, sceneFromUrl } from "@/lib/scenes/url";
 
-const runner = new SceneRunner(store);
+const SCENE_KEY = "chat_scene";
+
+const sceneStorage: SceneStorage = {
+  get() {
+    try {
+      return parseSavedScene(sessionStorage.getItem(SCENE_KEY));
+    } catch {
+      return null;
+    }
+  },
+  set(scene) {
+    try {
+      if (scene) sessionStorage.setItem(SCENE_KEY, JSON.stringify(scene));
+      else sessionStorage.removeItem(SCENE_KEY);
+    } catch {
+      // Sem armazenamento a recarga mantém a conversa e fecha o roteiro.
+    }
+  },
+};
+
+const runner = new SceneRunner(store, sceneStorage);
 
 /** Liga os roteiros da tela inicial à conversa e ao endereço da página. */
 export function useScenes(chat: ConversationState) {

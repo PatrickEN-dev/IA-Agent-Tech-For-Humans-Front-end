@@ -736,7 +736,20 @@
       "asks_unknown": "Request with no amount. Limit today: {limit}.",
       "dossier": "Case file",
       "dossier_note": "Put together by code, only from what the bank has on record. No AI wrote it.",
-      "card_note": "The customer sees this same card, word for word."
+      "card_note": "The card the customer received, with the same numbers.",
+      "would_change": "What would change this, as the customer reads it",
+      "reason": {
+        "ALREADY_COVERED": "The amount requested already fits in the limit of {limit}.",
+        "WITHIN_CEILING": "The amount fits within {ceiling}, the ceiling for a score of {score}.",
+        "ABOVE_CEILING": "The amount is above {ceiling}, the ceiling for a score of {score}.",
+        "WITHIN_REVIEW_BAND": "With this score, requests up to {review_limit} go to a person for review.",
+        "CUSTOMER_REQUESTED_REVIEW": "The customer asked for a person to review the decision.",
+        "DECLARED_INCOME_IMPLAUSIBLE": "The declared income is unusual. An increase that depends on it goes to a person.",
+        "DECLARED_EXPENSES_IMPLAUSIBLE": "The declared expenses are very low for the income. An increase that depends on them goes to a person.",
+        "DECLARED_INCOME_JUMP": "The declared income is more than 50% higher than in the previous interview. An increase that depends on it goes to a person.",
+        "SUPERSEDED_BY_DECREASE": "The customer lowered the limit after this request, so it was closed.",
+        "WITHDRAWN_BY_CUSTOMER": "The customer cancelled this request."
+      }
     },
     "decision": {
       "title": "Your decision",
@@ -772,10 +785,6 @@
       "title": "The credit desk is closed",
       "text": "It only exists in demo mode, and this server is not running in it."
     },
-    "urgent": {
-      "title": "This bank is fictional.",
-      "text": "If this really happened, call your own bank now, on the number in its app or on its official website."
-    },
     "handoff": {
       "text": "A person decides now. In this demo, that can be you.",
       "action": "Be the analyst"
@@ -786,6 +795,15 @@
     "sandbox": "Your own private copy of {name}. Deleted when you leave, or after a while without use.",
     "signup": "Your test account. Only you can open it.",
     "contents": "It holds your profile, interview answers, decisions, support cases and score history.",
+    "cases": "{count, plural, one {# support case:} other {# support cases, the latest:}} {kind} <number></number>, {status}.",
+    "case_kind": {
+      "security": "urgent case",
+      "handoff": "request to talk to a person"
+    },
+    "case_status": {
+      "open": "open",
+      "closed": "closed"
+    },
     "reset": "Reset my demo",
     "download": "Download my data (JSON)",
     "file_name": "banco-agil-my-data.json",

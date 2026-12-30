@@ -25,14 +25,15 @@ export async function expectAccessible(page: Page) {
   // Sem as animações: no meio de uma entrada o texto ainda está claro, e o contraste sai errado.
   await page.emulateMedia({ reducedMotion: "reduce" });
   // Nem as trocas de cor: um botão que acabou de ser liberado leva 150 ms para ficar legível.
-  await page.evaluate(() =>
-    Promise.allSettled(
-      document
-        .getAnimations()
-        .filter((animation) => animation instanceof CSSTransition)
-        .map((transition) => transition.finished)
-    )
-  );
+  // O quadro antes da primeira conta é o que deixa o navegador começar uma troca que acabou de nascer.
+  await page.evaluate(async () => {
+    const transitions = () =>
+      document.getAnimations().filter((animation) => animation instanceof CSSTransition);
+    do {
+      await new Promise(requestAnimationFrame);
+      await Promise.allSettled(transitions().map((transition) => transition.finished));
+    } while (transitions().length > 0);
+  });
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
     .analyze();

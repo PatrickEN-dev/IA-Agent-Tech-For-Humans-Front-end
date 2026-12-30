@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, SAFARI, test } from "./fixtures";
 
 test("o visitante entra em um clique, sem conhecer nenhum CPF", async ({ page, copy }) => {
   await page.goto("/");
@@ -95,7 +95,7 @@ test.describe("máscaras no campo real", () => {
     });
   }
 
-  test("corrigir um dígito no meio não manda o cursor para o fim", async ({ page, copy }) => {
+  test("corrigir um dígito no meio não manda o cursor para o fim", SAFARI, async ({ page, copy }) => {
     await page.goto("/");
     const field = page.getByRole("textbox", { name: copy.composer.label });
     await field.pressSequentially("52998224725");
@@ -106,14 +106,18 @@ test.describe("máscaras no campo real", () => {
   });
 });
 
-test("um texto colado longo demais não é cortado em silêncio", async ({ page, api, context, copy, home }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+test("um texto colado longo demais não é cortado em silêncio", SAFARI, async ({
+  page,
+  api,
+  clipboard,
+  copy,
+  home,
+}) => {
   await page.goto(home);
   const field = page.getByRole("textbox", { name: copy.composer.label });
   await field.click();
   const text = "a".repeat(999) + " 10 mil";
-  await page.evaluate((value) => navigator.clipboard.writeText(value), text);
-  await page.keyboard.press("ControlOrMeta+V");
+  await clipboard.paste(text);
 
   await expect(field).toHaveValue(text);
   await field.press("Enter");

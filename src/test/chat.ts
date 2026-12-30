@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import type { Click, ClickStorage } from "@/lib/conversation/clicks";
 import { ConversationStore, type SessionIdStorage } from "@/lib/conversation/store";
 import type { ChatApi } from "@/services/api.service";
 import { chatResponse } from "./builders";
@@ -32,6 +33,19 @@ export function memoryStorage(
   };
 }
 
+/** Os cliques em Confirmar e Agora não, também na memória. */
+export function memoryClicks(): ClickStorage & { value: Click[] } {
+  return {
+    value: [],
+    get() {
+      return this.value;
+    },
+    set(clicks) {
+      this.value = clicks;
+    },
+  };
+}
+
 /** Promessa que o teste resolve quando quiser: é assim que se segura uma resposta no ar. */
 export function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -55,7 +69,8 @@ export function openStore(savedId: string | null = null) {
       chatResponse({ session_id: "S-MARIA", message: "Tudo de volta ao começo", authenticated: true }),
   });
   const storage = memoryStorage(savedId);
-  const store = new ConversationStore(api, storage);
+  const clicks = memoryClicks();
+  const store = new ConversationStore(api, storage, clicks);
   const texts = () => store.getState().messages.map((message) => message.content);
-  return { api, storage, store, texts };
+  return { api, storage, clicks, store, texts };
 }
