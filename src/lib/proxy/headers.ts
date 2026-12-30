@@ -8,8 +8,11 @@ import { isIP } from "node:net";
 const FROM_BROWSER = ["Content-Type", "Accept-Language", "Authorization", "X-Session-Id"];
 const FROM_API = ["Retry-After", "X-Request-ID"];
 
-/** O id vai para os logs da API: um texto livre ali permitiria forjar uma linha. */
-const REQUEST_ID = /^[A-Za-z0-9-]{8,64}$/;
+/**
+ * O id vai para os logs da API: um texto livre ali permitiria forjar uma linha. A API também exige uma
+ * letra, porque só com números caberia nele um CPF.
+ */
+const REQUEST_ID = /^(?=.*[A-Za-z])[A-Za-z0-9-]{8,64}$/;
 
 /** Escritos pela própria Vercel, que descarta o que o visitante mandar com o mesmo nome. */
 const ADDRESS_HEADERS = ["X-Vercel-Forwarded-For", "X-Real-IP"];

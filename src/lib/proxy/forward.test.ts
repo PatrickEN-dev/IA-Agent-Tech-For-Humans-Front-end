@@ -113,7 +113,7 @@ describe("o que chega à API", () => {
     }
   });
 
-  it.each(["curto", "com espaço no meio", "a".repeat(65), "id;rm-rf-tudo"])(
+  it.each(["curto", "com espaço no meio", "a".repeat(65), "id;rm-rf-tudo", "529-982-247-25"])(
     "o id de pedido %j não serve, e a API cria o dela",
     async (id) => {
       await send("/api/me", { headers: { "X-Request-ID": id } });
