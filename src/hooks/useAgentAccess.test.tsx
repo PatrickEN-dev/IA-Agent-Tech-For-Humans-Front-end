@@ -12,6 +12,7 @@ const ACTIVE: AgentAccess = {
   url: "https://x/mcp",
   scopes: ["read"],
   max_amount: 5000,
+  suggested_max: 15000,
   expires_at: "2026-12-30T18:00:00Z",
   calls: [],
 };

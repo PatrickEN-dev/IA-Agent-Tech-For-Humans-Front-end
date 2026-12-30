@@ -327,6 +327,8 @@ export interface AgentAccess {
   url: string;
   scopes: AgentScope[];
   max_amount: number | null;
+  /** O maior aumento que passaria hoje, para começar o campo do valor máximo. */
+  suggested_max: number | null;
   expires_at: string | null;
   calls: AgentCall[];
 }

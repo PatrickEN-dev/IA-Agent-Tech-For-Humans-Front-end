@@ -53,6 +53,7 @@ function parseAgentAccess(fields: unknown): AgentAccess {
       ? fields.scopes.filter((scope): scope is AgentScope => scope === "read" || scope === "propose")
       : [],
     max_amount: typeof fields.max_amount === "number" ? fields.max_amount : null,
+    suggested_max: typeof fields.suggested_max === "number" ? fields.suggested_max : null,
     expires_at: isDate(fields.expires_at) ? fields.expires_at : null,
     calls: Array.isArray(fields.calls) ? fields.calls.filter(isCall) : [],
   };

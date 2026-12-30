@@ -9,6 +9,7 @@ const ACCESS: AgentAccess = {
   url: "https://banco.example/mcp",
   scopes: ["read", "propose"],
   max_amount: 5000,
+  suggested_max: null,
   expires_at: "2026-12-30T18:00:00Z",
   calls: [
     { tool: "get_credit_summary", at: "2026-12-30T17:00:00Z", outcome: "ok" },
@@ -63,6 +64,19 @@ describe.each(LOCALES)("conecte sua IA (%s)", (locale) => {
     expect(field.value).toBe(typed);
     fireEvent.submit(field.form!);
     expect(agent.create).toHaveBeenCalledWith(amount);
+  });
+
+  it("o valor máximo começa pelo que o servidor sugere para este cliente", () => {
+    const { agent, copy } = setup(locale, {
+      access: { ...ACCESS, expires_at: null, calls: [], suggested_max: 15000 },
+    });
+    const field = screen.getByRole<HTMLInputElement>("textbox", { name: copy.max_amount });
+    expect(field.value).toBe(locale === "en" ? "15,000" : "15.000");
+    fireEvent.change(field, { target: { value: "" } });
+    expect(field.value).toBe("");
+    fireEvent.change(field, { target: { value: "9000" } });
+    fireEvent.submit(field.form!);
+    expect(agent.create).toHaveBeenCalledWith(9000);
   });
 
   it.each(["", "0", "cinco mil"])("sem um valor que se leia, não cria nada: '%s'", (typed) => {

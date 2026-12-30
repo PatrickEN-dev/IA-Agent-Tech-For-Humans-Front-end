@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import type { AgentAccess, AgentCall, AgentScope, ProposedAction } from "@/types/api";
 import { CopyField } from "./CopyField";
 
+/** Só quando o servidor não sugere um valor para este cliente. */
 const DEFAULT_MAX_AMOUNT = 5000;
 const SCOPES: AgentScope[] = ["read", "propose"];
 const OUTCOMES: AgentCall["outcome"][] = ["ok", "refused", "error"];
@@ -42,14 +43,22 @@ function Powers({ scopes }: { scopes: AgentScope[] }) {
   );
 }
 
-function CreateAccess({ busy, onCreate }: { busy: boolean; onCreate: (max: number) => void }) {
+interface CreateAccessProps {
+  busy: boolean;
+  suggested: number | null;
+  onCreate: (max: number) => void;
+}
+
+function CreateAccess({ busy, suggested, onCreate }: CreateAccessProps) {
   const t = useTranslations("agent_access");
   const locale = useLocale();
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   // O texto fica como foi escrito. Uma máscara que só olha os dígitos transformava "5.000,00" em
   // quinhentos mil, e este é o teto do que um agente pode pedir.
-  const [text, setText] = useState(() => DEFAULT_MAX_AMOUNT.toLocaleString(locale));
+  // Até ser escrito, ele acompanha a sugestão, que chega de novo quando a janela abre.
+  const [written, setWritten] = useState<string | null>(null);
+  const text = written ?? (suggested ?? DEFAULT_MAX_AMOUNT).toLocaleString(locale);
   const [invalid, setInvalid] = useState(false);
 
   const submit = (event: FormEvent) => {
@@ -77,7 +86,7 @@ function CreateAccess({ busy, onCreate }: { busy: boolean; onCreate: (max: numbe
           maxLength={16}
           value={text}
           onChange={(event) => {
-            setText(event.target.value);
+            setWritten(event.target.value);
             setInvalid(false);
           }}
           aria-invalid={invalid}
@@ -255,7 +264,11 @@ export function AgentAccessSheet({ agent, proposal, onClose }: AgentAccessSheetP
         ) : (
           <>
             <Powers scopes={SCOPES} />
-            <CreateAccess busy={agent.busy} onCreate={(max) => void agent.create(max)} />
+            <CreateAccess
+              busy={agent.busy}
+              suggested={access?.suggested_max ?? null}
+              onCreate={(max) => void agent.create(max)}
+            />
           </>
         )}
         <p className="text-xs leading-relaxed text-ink-muted">{t("demo_note")}</p>
