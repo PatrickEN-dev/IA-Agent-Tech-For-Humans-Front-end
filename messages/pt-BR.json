@@ -495,7 +495,7 @@
     "evals": {
       "title": "O quanto as regras acertam",
       "text": "Cada frase de teste tem a resposta certa anotada à mão, e a conta é refeita a cada mudança no código. Aqui só as regras são medidas, sem o modelo.",
-      "authorship": "O conjunto mais confiável é o dos dois autores que nunca viram o projeto: ele não orientou nenhuma regra. Os outros são um pouco otimistas. Os totais da metade não lida decidiram quais mudanças nas regras ficaram, e quem escreveu o conjunto cego menor conhecia frases mais antigas e depois mexeu nas regras.",
+      "authorship": "O conjunto mais confiável é o dos dois autores que nunca viram o projeto: ele não orientou nenhuma regra. Medido às cegas, uma única vez, deu 94 de 110 em português e 86 de 110 em inglês. As regras mudaram depois disso, e abaixo está o resultado de hoje. Os outros são um pouco otimistas. Os totais da metade não lida decidiram quais mudanças nas regras ficaram, e quem escreveu o conjunto cego menor conhecia frases mais antigas e depois mexeu nas regras.",
       "missing": "Este servidor não publica os resultados dos testes.",
       "percent": "{value, number}%",
       "count": "{value, number}",

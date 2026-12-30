@@ -495,7 +495,7 @@
     "evals": {
       "title": "How often the rules get it right",
       "text": "Each test sentence has its right answer labelled by hand, and the count runs again on every code change. Only the rules are measured here, without the model.",
-      "authorship": "The set to trust most is the one by two writers who never saw this project: it guided no rule. The others are slightly optimistic. The totals of the unread half decided which rule changes stayed, and whoever wrote the smaller blind set knew some older sentences and changed the rules afterwards.",
+      "authorship": "The set to trust most is the one by two writers who never saw this project: it guided no rule. Measured blind, only once, it gave 94 of 110 in Portuguese and 86 of 110 in English. The rules changed after that, and today's result is below. The others are slightly optimistic. The totals of the unread half decided which rule changes stayed, and whoever wrote the smaller blind set knew some older sentences and changed the rules afterwards.",
       "missing": "This server does not publish the test results.",
       "percent": "{value, number}%",
       "count": "{value, number}",
