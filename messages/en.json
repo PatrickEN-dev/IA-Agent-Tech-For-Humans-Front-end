@@ -179,6 +179,10 @@
       "label": "Argentine peso (ARS)",
       "message": "ARS"
     },
+    "limit_max": {
+      "label": "The most right now",
+      "message": "the maximum you can approve right away"
+    },
     "limit_5k": {
       "label": "R$ 5k",
       "message": "5k"

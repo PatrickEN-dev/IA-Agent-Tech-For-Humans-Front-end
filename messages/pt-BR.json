@@ -179,6 +179,10 @@
       "label": "Peso argentino (ARS)",
       "message": "ARS"
     },
+    "limit_max": {
+      "label": "O máximo na hora",
+      "message": "o máximo que der na hora"
+    },
     "limit_5k": {
       "label": "R$ 5 mil",
       "message": "5 mil"
