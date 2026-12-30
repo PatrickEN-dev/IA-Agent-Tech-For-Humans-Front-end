@@ -1,19 +1,19 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Unbroken } from "@/components/ui/Unbroken";
 import { parseBlocks } from "@/lib/blocks";
-import { keepMoneyTogether } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ChatMessage as Message } from "@/types/chat";
 
 function renderInline(text: string): ReactNode {
-  return keepMoneyTogether(text).split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
     part.startsWith("**") && part.endsWith("**") ? (
       <strong key={index} className="font-semibold">
-        {part.slice(2, -2)}
+        <Unbroken>{part.slice(2, -2)}</Unbroken>
       </strong>
     ) : (
-      part
+      <Unbroken key={index}>{part}</Unbroken>
     )
   );
 }
@@ -32,12 +32,16 @@ function RichContent({ content }: { content: string }) {
               </ul>
             );
           case "kv":
-            // Tabela de dados simples: sem caixa dentro de caixa.
+            // Tabela de dados simples: sem caixa dentro de caixa. No começo ou no fim do balão a
+            // borda dele já faz a linha de fora.
             return (
-              <dl key={index} className="divide-y divide-line border-y border-line">
+              <dl
+                key={index}
+                className="divide-y divide-line border-y border-line first:-mt-1.5 first:border-t-0 last:-mb-1.5 last:border-b-0"
+              >
                 {block.rows.map((row, position) => (
                   <div key={position} className="flex items-baseline justify-between gap-4 py-1.5">
-                    <dt className="text-ink-muted">{row.label}</dt>
+                    <dt className="max-w-[55%] shrink-0 text-ink-muted">{row.label}</dt>
                     <dd className="min-w-0 text-right font-semibold tabular-nums text-ink [overflow-wrap:anywhere]">
                       {renderInline(row.value)}
                     </dd>

@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Unbroken } from "@/components/ui/Unbroken";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { TraceStep, TurnTrace } from "@/types/api";
@@ -19,7 +20,11 @@ function Step({ step }: { step: TraceStep }) {
     <li className="flex items-baseline justify-between gap-4 py-2.5">
       <div className="min-w-0">
         <p className={cn("font-medium", status === "skipped" && "text-ink-muted")}>{step.label}</p>
-        {step.detail && <p className="mt-0.5 text-ink-muted">{step.detail}</p>}
+        {step.detail && (
+          <p className="mt-0.5 text-ink-muted">
+            <Unbroken>{step.detail}</Unbroken>
+          </p>
+        )}
       </div>
       <p className="shrink-0 text-right text-xs tabular-nums text-ink-muted">
         {status !== "ok" && (
