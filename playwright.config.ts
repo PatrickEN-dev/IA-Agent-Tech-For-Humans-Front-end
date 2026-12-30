@@ -9,6 +9,9 @@ import { defineConfig, devices } from "@playwright/test";
  */
 const chrome = devices["Desktop Chrome"];
 
+/** Outra porta permite rodar duas cópias do projeto ao mesmo tempo. */
+const port = Number(process.env.PORT) || 3100;
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -17,7 +20,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: "http://127.0.0.1:3100",
+    baseURL: `http://127.0.0.1:${port}`,
     trace: "on-first-retry",
   },
   projects: [
@@ -25,8 +28,8 @@ export default defineConfig({
     { name: "en", use: { ...chrome, locale: "en-US" } },
   ],
   webServer: {
-    command: "npm run build && npm run start -- --port 3100",
-    url: "http://127.0.0.1:3100/pt",
+    command: `npm run build && npm run start -- --port ${port}`,
+    url: `http://127.0.0.1:${port}/pt`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
   },
