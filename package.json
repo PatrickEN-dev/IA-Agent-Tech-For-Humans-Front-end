@@ -2,6 +2,10 @@
   "name": "banco-agil-frontend",
   "version": "0.1.0",
   "private": true,
+  "description": "Web interface of a fictional bank's AI assistant, in Portuguese and English: AI helps read the message, code decides the credit, the customer confirms.",
+  "homepage": "https://ia-agent-tech-for-humans-frontend.vercel.app",
+  "repository": "github:PatrickEN-dev/IA-Agent-Tech-For-Humans-Front-end",
+  "license": "MIT",
   "engines": {
     "node": ">=22.12"
   },
