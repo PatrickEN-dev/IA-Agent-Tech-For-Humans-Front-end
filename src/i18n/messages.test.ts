@@ -56,6 +56,11 @@ describe("catálogos de mensagens", () => {
     expect(failures).toEqual([]);
   });
 
+  it("em inglês o número do pedido é uma referência: protocol é outra coisa", () => {
+    const texts = CATALOGUES.en.map(([key, text]) => [key, text.replace(/\{\w+\}/g, "")]);
+    expect(texts.filter(([, text]) => /protocol/i.test(text))).toEqual([]);
+  });
+
   it("não usam travessão, que o projeto evita nos textos para o cliente", () => {
     const all = [...CATALOGUES["pt-BR"], ...CATALOGUES.en];
     expect(all.filter(([, text]) => text.includes("—"))).toEqual([]);

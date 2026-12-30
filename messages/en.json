@@ -66,6 +66,7 @@
       "limit": "Examples: 10k, 10 thousand or 10,000. Amounts are in Brazilian reais.",
       "income": "Examples: 5k, 5 thousand or 5,000. Amounts are in Brazilian reais.",
       "expenses": "A rough total is fine. Example: 2k.",
+      "employment": "CLT is a job on the books in Brazil. MEI is a registered one-person business.",
       "currency": "Examples: dollar, euro or USD.",
       "currency_to": "Examples: real or BRL.",
       "signup_cpf": "CPF is the Brazilian tax ID. You can write \"generate one for me\".",
@@ -236,7 +237,7 @@
       "currency_to": "Target currency"
     },
     "start": "Start",
-    "menu": "Service menu",
+    "menu": "Main menu",
     "ended": "Ended"
   },
   "panel": {
@@ -246,7 +247,7 @@
     "customer": "Customer",
     "not_identified": "Not identified",
     "stage": "Step",
-    "last_protocol": "Last protocol",
+    "last_protocol": "Last reference",
     "services": "Services",
     "services_after_sign_in": "Available after you sign in.",
     "services_during_flow": "Finish or cancel the current step to use the services.",
@@ -291,10 +292,10 @@
       "recorded_only": "Saved, score unchanged"
     },
     "decision": {
-      "protocol": "Protocol",
+      "protocol": "Reference",
       "copy": "Copy",
       "copied": "Copied",
-      "copy_label": "Copy protocol {protocol}",
+      "copy_label": "Copy reference {protocol}",
       "copy_failed": "Couldn't copy it. Select the number and copy it.",
       "limit_change": "Limit from {from} to {to}",
       "score_change": "Score from {from} to {to}",
@@ -700,6 +701,7 @@
     "case": {
       "asks": "Asks for {requested}. Has {limit} today.",
       "asks_unknown": "Request with no amount. Limit today: {limit}.",
+      "card_note": "The customer sees this same card, word for word.",
       "dossier": "Case file",
       "dossier_note": "Put together by code, only from what the bank has on record. No AI wrote it."
     },
@@ -833,7 +835,7 @@
     "signing_in": "Signing in as {name}",
     "explore": {
       "title": "Explore freely",
-      "text": "Sign in as one of these customers and ask anything.",
+      "text": "Sign in as one of these customers and ask anything. The number is their credit score, from 0 to 1,000. Amounts are in Brazilian reais (R$).",
       "waiting": "The list appears as soon as the server answers.",
       "missing": "The customer list did not load."
     },

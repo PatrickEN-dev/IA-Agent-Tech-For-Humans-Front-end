@@ -43,12 +43,16 @@ export function splitCodes(text: string): { text: string; isCode: boolean }[] {
 /**
  * Data e hora de um registro. `null` se o servidor mandou algo que não é data.
  *
- * Em português a data é a de um extrato, 30/12/2026. Em inglês o mês vai por extenso, porque
- * 12/30 e 30/12 dependem do país de quem lê.
+ * Em português a data é a de um extrato, 30/12/2026. Em inglês o mês vai escrito, 30 Dec 2026,
+ * porque 12/30 e 30/12 dependem do país de quem lê. É a mesma forma dos textos do back-end, que
+ * aparecem ao lado do cartão. As partes são montadas aqui: o Intl britânico escreve "Sept".
  */
 export function formatDateTime(value: string, locale: Locale): string | null {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  const dateStyle = locale === "pt-BR" ? "short" : "medium";
-  return date.toLocaleString(locale, { dateStyle, timeStyle: "short" });
+  if (locale === "pt-BR") {
+    return date.toLocaleString(locale, { dateStyle: "short", timeStyle: "short" });
+  }
+  const month = date.toLocaleString("en-US", { month: "short" });
+  return `${date.getDate()} ${month} ${date.getFullYear()}, ${formatTime(date, locale)}`;
 }

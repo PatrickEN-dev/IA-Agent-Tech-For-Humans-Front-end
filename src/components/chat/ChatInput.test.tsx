@@ -29,6 +29,24 @@ function setup(locale: Locale, savedDraft = "") {
   return { field, type, submit, onSend, onDraft };
 }
 
+it.each(LOCALES)("na pergunta do trabalho, explica CLT e MEI (%s)", (locale) => {
+  renderIn(
+    locale,
+    <ChatInput
+      inputRef={createRef<HTMLInputElement>()}
+      state="interview_employment"
+      expects="employment"
+      pending={false}
+      notice={null}
+      savedDraft=""
+      onDraft={vi.fn()}
+      onSend={vi.fn()}
+    />
+  );
+  const { employment } = MESSAGES[locale].composer.hint;
+  expect(screen.getByRole("textbox")).toHaveAccessibleDescription(expect.stringContaining(employment));
+});
+
 describe.each(LOCALES)("campo de mensagem (%s)", (locale) => {
   const limit = locale === "en" ? "1,000" : "1.000";
 

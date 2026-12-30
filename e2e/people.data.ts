@@ -35,7 +35,7 @@ const TEXT = {
   en: {
     signedIn:
       "You're signed in as Fernanda Costa Ribeiro (demo customer).\nScore 680 · limit R$ 8,000.00",
-    asked: "Your request for R$ 20,000.00 went to a person for review. Protocol BA-2026-4T8MZP.",
+    asked: "Your request for R$ 20,000.00 went to a person for review. Reference BA-2026-4T8MZP.",
     approved: "Good news: your request was approved. Your limit is now R$ 20,000.00.",
     proposal: "An external agent asked for an increase to R$ 12,000.00. Do you confirm?",
     reasons: [

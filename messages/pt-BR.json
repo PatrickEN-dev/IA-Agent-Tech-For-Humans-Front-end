@@ -66,6 +66,7 @@
       "limit": "Exemplos: 10 mil, 10k ou 10.000.",
       "income": "Exemplos: 5 mil, 5k ou 5.000.",
       "expenses": "Um total aproximado. Exemplo: 2 mil.",
+      "employment": "CLT é carteira assinada. MEI é quem tem CNPJ de microempreendedor.",
       "currency": "Exemplos: dólar, euro ou USD.",
       "currency_to": "Exemplos: real ou BRL.",
       "signup_cpf": "Se preferir, escreva \"gera um pra mim\".",
@@ -700,6 +701,7 @@
     "case": {
       "asks": "Pede {requested}. Hoje tem {limit}.",
       "asks_unknown": "Pedido sem valor. Limite de hoje: {limit}.",
+      "card_note": "O cliente vê este mesmo cartão, palavra por palavra.",
       "dossier": "Dossiê",
       "dossier_note": "Montado por código, só com o que o banco tem registrado. Nenhuma IA escreveu isto."
     },
@@ -833,7 +835,7 @@
     "signing_in": "Entrando como {name}",
     "explore": {
       "title": "Explorar livremente",
-      "text": "Entre como um destes clientes e pergunte o que quiser.",
+      "text": "Entre como um destes clientes e pergunte o que quiser. O número é o score de crédito, de 0 a 1.000.",
       "waiting": "A lista aparece assim que o servidor responder.",
       "missing": "A lista de clientes não carregou."
     },
