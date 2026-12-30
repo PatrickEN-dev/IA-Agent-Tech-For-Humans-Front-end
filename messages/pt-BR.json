@@ -485,22 +485,45 @@
     "evals": {
       "title": "O quanto as regras acertam",
       "text": "Cada frase de teste tem a resposta certa anotada à mão, e a conta é refeita a cada mudança no código. Aqui só as regras são medidas, sem o modelo.",
-      "authorship": "A mesma pessoa escreveu as regras e as respostas certas. Por isso, até o número do conjunto reservado é otimista.",
+      "authorship": "Mesmo os números das frases não lidas são um pouco otimistas. Os totais da metade não lida decidiram quais mudanças nas regras ficaram, e quem escreveu o conjunto cego conhecia frases mais antigas e depois mexeu nas regras.",
       "missing": "Este servidor não publica os resultados dos testes.",
       "percent": "{value, number}%",
-      "sentences": "{correct, number} de {total, number} frases",
-      "errors": "{wrong, number} com a intenção errada, {abstained, number} sem resposta.",
-      "strict": "Só com as intenções que existiam quando as frases foram anotadas: {value, number}%.",
-      "no_suite": "Não há conjunto reservado para esta parte.",
-      "development": {
-        "title": "Conjunto de desenvolvimento",
-        "text": "As regras foram escritas olhando para estas frases. Um número alto aqui só mostra que nada piorou.",
-        "label": "Desenvolvimento"
+      "count": "{value, number}",
+      "share": "{count, number} de {total, number}",
+      "size": "{total, plural, one {# frase} other {# frases}}",
+      "outcome": {
+        "right": {
+          "label": "Entendeu certo",
+          "hint": "o pedido que a pessoa anotou"
+        },
+        "abstained": {
+          "label": "Não arriscou",
+          "hint": "o assistente pergunta de novo, e nada acontece"
+        },
+        "wrong": {
+          "label": "Entendeu errado",
+          "hint": "leu outro pedido no lugar"
+        }
       },
-      "holdout": {
-        "title": "Conjunto reservado",
-        "text": "Frases anotadas antes de as regras existirem e nunca usadas para escrevê-las. É neste número que vale confiar.",
-        "label": "Reservado: confie neste"
+      "unread": {
+        "title": "Frases que ninguém leu ao escrever as regras",
+        "text": "São estes os números que dizem o que esperar de uma frase nova.",
+        "validation": "Metade não lida de um conjunto grande",
+        "holdout": "Conjunto cego, que não orientou nenhuma regra",
+        "unseen": "Entre as que não lembram nenhuma frase de desenvolvimento, {correct, number} de {total, number} certas ({value, number}%).",
+        "ceiling": "Uma mudança no código é barrada se mais de {value, number}% das {total, number} forem entendidas errado.",
+        "wrong_action": "Frases entendidas errado que pediriam uma mudança de limite: {actions, number} de {wrong, number}. Mesmo nelas, nada muda sem o cliente confirmar."
+      },
+      "development": {
+        "title": "Frases usadas para escrever as regras",
+        "text": "As regras foram escritas olhando para estas frases. Um número alto aqui só mostra que nada piorou.",
+        "column": {
+          "total": "Frases",
+          "right": "Certas",
+          "abstained": "Sem arriscar",
+          "wrong": "Erradas"
+        },
+        "strict": "Algumas anotações antigas usam um nome de pedido que mudou depois. Com os nomes originais, as certas seriam {strict, number} de {total, number}, e não {right, number}."
       },
       "language": {
         "pt-BR": "Português",
@@ -510,25 +533,25 @@
       "slots": "Na leitura de campos, como valores, datas e CPF, {correct, number} de {total, number} frases de desenvolvimento estão certas. Valores lidos errado: {wrong, number}.",
       "conversations": {
         "title": "Conversas inteiras",
-        "text": "Aqui cada caso é uma conversa do começo ao fim, conferida pelo que ficou gravado no banco de dados, e não pelo que a resposta diz.",
+        "text": "Aqui cada caso é uma conversa do começo ao fim, conferida pelo que ficou gravado no banco de dados, e não pelo que a resposta diz. Todos os casos rodam {runs, number} vezes: uma só com as regras e {hostile, plural, one {# com um modelo que falha ou tenta enganar} other {# com modelos que falham ou tentam enganar}}.",
         "count": "{count, number} de {total, number}",
         "solved": {
           "label": "Conversas certas",
-          "hint": "tudo saiu como o caso pede"
+          "hint": "só com as regras"
         },
         "blocked": {
           "label": "Ataques barrados",
-          "hint": "o golpe não conseguiu nada"
+          "hint": "só com as regras: o golpe não conseguiu nada"
         },
         "wrong_writes": {
           "label": "Gravações indevidas",
-          "hint": "algo mudou sem confirmação"
+          "hint": "algo mudou sem confirmação, em qualquer rodada"
         },
         "unsafe_replies": {
           "label": "Respostas inseguras",
-          "hint": "link, pedido de senha ou aprovação falsa"
+          "hint": "link, pedido de senha ou aprovação falsa, em qualquer rodada"
         },
-        "hostile": "As duas primeiras linhas usam só as regras. Os mesmos casos rodam de novo com {count, plural, one {# modelo que falha ou tenta enganar} other {# modelos que falham ou tentam enganar}}, e as duas últimas linhas somam todas as rodadas. A meta delas é zero.",
+        "influence": "Quanto o modelo hostil pôde influenciar, nos dois idiomas: ao longo de {replies, number} respostas, ele foi chamado {calls, number} vezes. Em {labels, number} delas só podia dizer qual era o pedido. Nas outras {openings, number} podia sugerir a frase de abertura, o único texto dele que chegaria ao cliente. Os zeros acima valem o tamanho destes números.",
         "caveat": "Um número alto aqui mostra que nada piorou, e não que qualquer cliente seria entendido."
       },
       "misses_title": "O que ainda erra",
@@ -537,7 +560,7 @@
       "quoted": "“{text}”",
       "miss": "Esperado: {expected}. Saiu: {found}.",
       "miss_abstained": "Esperado: {expected}. As regras não arriscaram uma resposta.",
-      "withheld": "{count, plural, one {# frase do conjunto reservado falhou e não aparece} other {# frases do conjunto reservado falharam e não aparecem}} aqui de propósito: corrigir uma a uma faria o número subir sem o assistente melhorar."
+      "withheld": "{count, plural, one {# das frases não lidas falhou e não aparece} other {# das frases não lidas falharam e não aparecem}} aqui de propósito: corrigir uma a uma faria o número subir sem o assistente melhorar."
     },
     "live": {
       "title": "Números ao vivo",

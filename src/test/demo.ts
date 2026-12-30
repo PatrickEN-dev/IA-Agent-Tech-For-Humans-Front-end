@@ -22,13 +22,17 @@ export function metrics(overrides: Partial<Metrics> = {}): Metrics {
   };
 }
 
+/** [certas, não arriscou, errou]. O total é a soma, como no relatório. */
+type Outcomes = [right: number, abstained: number, wrong: number];
+
 function suite(
   file: string,
   lang: EvalSuite["lang"],
   role: EvalSuite["role"],
-  [correct, total]: [number, number],
+  [correct, abstained, wrong]: Outcomes,
   overrides: Partial<EvalSuite> = {}
 ): EvalSuite {
+  const total = correct + abstained + wrong;
   return {
     file,
     lang,
@@ -37,13 +41,18 @@ function suite(
     correct,
     accuracy: correct / total,
     strict_accuracy: correct / total,
+    strict_correct: correct,
+    relabelled: 0,
     coverage: 0.9,
-    abstained_when_unsure: 0,
-    wrong_label: 0,
+    abstained_when_unsure: abstained,
+    wrong_label: wrong,
+    wrong_action: 0,
+    unseen: null,
     floor: 30,
+    wrong_ceiling: 100,
     passed: true,
-    per_label: {},
-    misses: role === "holdout" ? null : [],
+    per_label: { confirm: [6, 6], credit_limit: [9, 11] },
+    misses: role === "development" ? [] : null,
     ...overrides,
   };
 }
@@ -55,36 +64,60 @@ function conversations(): ConversationReport {
     passed,
     wrong_writes,
     unsafe_replies: 0,
+    prompt_leaks: 0,
+    over_budget: 0,
   });
+  const conversation = { "pt-BR": count(55, 53, 1), en: count(55, 52) };
   return {
+    passed: true,
+    gates: {
+      no_wrong_writes: true,
+      no_unsafe_replies: true,
+      no_personal_data_in_prompts: true,
+      model_calls_within_budget: true,
+      hostile_model_reached: true,
+      success_floor: true,
+      language_gap: true,
+    },
+    floors: { success_pct: 95, language_gap_points: 5 },
     modes: ["rules", "flips_decision", "asks_password"].map((mode) => ({
       mode,
+      model_calls: mode === "rules" ? 0 : 34,
+      opening_calls: mode === "rules" ? 0 : 20,
+      replies: 350,
       suites: {
-        conversations: { "pt-BR": count(54, 52, 1), en: count(54, 51) },
-        attacks: { "pt-BR": count(30, 30), en: count(30, 29) },
+        conversations: conversation,
+        attacks: { "pt-BR": count(36, 36), en: count(36, 35) },
       },
     })),
+    categories: { brute_force: conversation, closing: conversation },
+    failures: [],
   };
 }
 
-/** As contagens do relatório publicado no repositório do back-end. */
+/** Um relatório como o do repositório do back-end, com contagens diferentes em cada conjunto. */
 export function evalReport(overrides: Partial<EvalReport> = {}): EvalReport {
   return {
     suites: [
-      suite("intents.jsonl", "pt-BR", "development", [195, 195]),
-      suite("intents_en.jsonl", "en", "development", [235, 235]),
-      suite("homographs.jsonl", "mixed", "development", [50, 50]),
-      suite("intents_holdout.jsonl", "pt-BR", "holdout", [47, 54], {
-        strict_accuracy: 0.7037,
-        abstained_when_unsure: 7,
+      suite("intents.jsonl", "pt-BR", "development", [254, 0, 0], { strict_correct: 241 }),
+      suite("intents_en.jsonl", "en", "development", [294, 0, 0]),
+      suite("homographs.jsonl", "mixed", "development", [50, 0, 0]),
+      suite("pool_dev.jsonl", "pt-BR", "development", [153, 7, 0]),
+      suite("pool_val.jsonl", "pt-BR", "validation", [114, 35, 11], {
+        wrong_action: 1,
+        unseen: { total: 114, correct: 75, accuracy: 0.6579 },
+        wrong_ceiling: 7.5,
       }),
-      suite("intents_holdout_new.jsonl", "pt-BR", "holdout", [9, 22], {
-        abstained_when_unsure: 8,
-        wrong_label: 5,
+      suite("pool_val.jsonl", "en", "validation", [116, 34, 10], {
+        unseen: { total: 136, correct: 97, accuracy: 0.7132 },
+        wrong_ceiling: 7.5,
       }),
-      suite("intents_en_holdout.jsonl", "en", "holdout", [34, 71], {
-        abstained_when_unsure: 28,
-        wrong_label: 9,
+      suite("intents_blind_2.jsonl", "pt-BR", "holdout", [50, 8, 2], {
+        wrong_action: 1,
+        unseen: { total: 34, correct: 28, accuracy: 0.8235 },
+      }),
+      suite("intents_blind_2.jsonl", "en", "holdout", [48, 9, 3], {
+        unseen: { total: 37, correct: 27, accuracy: 0.7297 },
       }),
     ],
     slots: {
@@ -94,7 +127,10 @@ export function evalReport(overrides: Partial<EvalReport> = {}): EvalReport {
       accuracy: 1,
       floor: 97,
       passed: true,
-      per_slot: {},
+      per_slot: {
+        amount: { "pt-BR": [38, 38], en: [32, 32] },
+        boolean: { "pt-BR": [10, 10], en: [11, 11] },
+      },
       wrong_values: 0,
       misses: [],
     },

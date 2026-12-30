@@ -24,8 +24,16 @@ describe("respostas de demonstração", () => {
   it("um número que falta vira erro, e nunca NaN na página", () => {
     expect(() => parseMetrics({ ...metrics(), guard: {} })).toThrow("invalid_response");
     const [first, ...others] = evalReport().suites;
-    const suites = [{ ...first, correct: undefined }, ...others];
-    expect(() => parseEvals({ ...evalReport(), suites })).toThrow("invalid_response");
+    for (const name of ["correct", "wrong_action", "wrong_ceiling"]) {
+      const suites = [{ ...first, [name]: undefined }, ...others];
+      expect(() => parseEvals({ ...evalReport(), suites })).toThrow("invalid_response");
+    }
+  });
+
+  it("uma conta à parte sem frase nenhuma, que viraria uma divisão por zero, fica de fora", () => {
+    const [first] = evalReport().suites;
+    const suites = [{ ...first, unseen: { total: 0, correct: 0, accuracy: null } }, { ...first, unseen: {} }];
+    expect(parseEvals({ ...evalReport(), suites }).suites.map(({ unseen }) => unseen)).toEqual([null, null]);
   });
 
   it("o que não é número nem texto fica de fora das métricas, e a página continua", () => {
@@ -58,6 +66,10 @@ describe("respostas de demonstração", () => {
     ["vazio", {}],
     ["sem a rodada das regras", { modes: [] }],
     ["com uma rodada nula", { modes: [null] }],
+    [
+      "sem dizer quanto o modelo participou",
+      { ...evalReport().conversations, modes: [{ ...evalReport().conversations!.modes[0], replies: null }] },
+    ],
     ["sem um idioma", { modes: [{ mode: "rules", suites: { conversations: {}, attacks: {} } }] }],
   ])("um relatório de conversas %s não derruba o resto", (_, conversations) => {
     const report = parseEvals({ ...evalReport(), conversations, slots: undefined });

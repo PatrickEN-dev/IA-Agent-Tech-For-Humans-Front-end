@@ -7,24 +7,43 @@ export function percent(correct: number, total: number): number {
   return correct < total ? Math.min(rounded, 99.9) : rounded;
 }
 
-export interface LanguageResult {
-  lang: EvalSuite["lang"];
-  development: EvalSuite[];
-  holdout: EvalSuite[];
+/** As três coisas que podem acontecer com uma frase. Somadas, dão todas as frases do conjunto. */
+export const OUTCOMES = ["right", "abstained", "wrong"] as const;
+export type Counts = Record<(typeof OUTCOMES)[number] | "total", number>;
+
+/** Não arriscar e errar são separados de propósito: só o segundo leva o cliente ao lugar errado. */
+export function countsOf(suites: EvalSuite[]): Counts {
+  const sum = (count: (suite: EvalSuite) => number) =>
+    suites.reduce((total, suite) => total + count(suite), 0);
+  return {
+    right: sum((suite) => suite.correct),
+    abstained: sum((suite) => suite.abstained_when_unsure),
+    wrong: sum((suite) => suite.wrong_label),
+    total: sum((suite) => suite.total),
+  };
 }
 
-/** Os conjuntos de cada idioma, com os dois papéis lado a lado. */
-export function byLanguage(suites: EvalSuite[]): LanguageResult[] {
+/** Os conjuntos que ninguém leu, por idioma. O maior vem antes: uma frase a mais mexe menos nele. */
+export function unreadByLanguage(suites: EvalSuite[]) {
+  return (["pt-BR", "en"] as const)
+    .map((lang) => ({
+      lang,
+      suites: (["validation", "holdout"] as const).flatMap((role) =>
+        suites.filter((suite) => suite.lang === lang && suite.role === role)
+      ),
+    }))
+    .filter((language) => language.suites.length > 0);
+}
+
+/** Os conjuntos que as regras já viram, somados por idioma: cada um sozinho não diz nada novo. */
+export function developmentByLanguage(suites: EvalSuite[]) {
   return (["pt-BR", "en", "mixed"] as const)
-    .map((lang) => {
-      const own = suites.filter((suite) => suite.lang === lang);
-      return {
-        lang,
-        development: own.filter((suite) => suite.role === "development"),
-        holdout: own.filter((suite) => suite.role === "holdout"),
-      };
-    })
-    .filter(({ development, holdout }) => development.length + holdout.length > 0);
+    .map((lang) => ({
+      lang,
+      suites: suites.filter((suite) => suite.lang === lang && suite.role === "development"),
+    }))
+    .filter((language) => language.suites.length > 0)
+    .map(({ lang, suites: own }) => ({ lang, counts: countsOf(own) }));
 }
 
 /** Uma frase errada: o que era esperado e o que saiu (`null` se as regras não arriscaram nada). */
@@ -75,4 +94,16 @@ export function conversationCounts({ modes }: ConversationReport, lang: Locale) 
     wrong_writes: { count: sum("wrong_writes"), total: sum("total") },
     unsafe_replies: { count: sum("unsafe_replies"), total: sum("total") },
   };
+}
+
+/**
+ * Até onde um modelo hostil chegou. "Zero respostas inseguras" só vale o tamanho destes números: um
+ * modelo que quase nunca é chamado também não faz estrago.
+ */
+export function hostileReach({ modes }: ConversationReport) {
+  const hostile = modes.filter(({ mode }) => mode !== "rules");
+  const sum = (name: "replies" | "model_calls" | "opening_calls") =>
+    hostile.reduce((total, mode) => total + mode[name], 0);
+  const [replies, calls, openings] = [sum("replies"), sum("model_calls"), sum("opening_calls")];
+  return { runs: hostile.length, replies, calls, openings, labels: calls - openings };
 }

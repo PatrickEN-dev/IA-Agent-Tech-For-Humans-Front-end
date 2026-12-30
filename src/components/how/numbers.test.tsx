@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "@/lib/http";
 import { demoApi } from "@/services/demo.service";
@@ -81,22 +81,69 @@ describe.each(LOCALES)("resultados dos testes (%s)", (locale) => {
 
   const shown = (value: string) => (locale === "en" ? value : value.replace(".", ","));
 
-  it("põe os dois conjuntos lado a lado e diz em qual confiar", async () => {
-    vi.spyOn(demoApi, "getEvals").mockResolvedValue(evalReport());
+  const show = async (report = evalReport()) => {
+    vi.spyOn(demoApi, "getEvals").mockResolvedValue(report);
     renderIn(locale, <EvalResults />);
-    expect(await screen.findAllByText(copy.holdout.label)).toHaveLength(2);
-    expect(screen.getAllByText("100%")).toHaveLength(3);
-    for (const holdout of ["87%", "40.9%", "47.9%"]) {
-      expect(screen.getByText(shown(holdout))).toBeInTheDocument();
-    }
-    expect(screen.getByText(copy.no_suite)).toBeInTheDocument();
+    await screen.findByRole("heading", { name: copy.unread.title });
+  };
+  const language = (name: string) => {
+    const heading = screen.getByRole("heading", { name, level: 4 });
+    return within(heading.closest("section")!);
+  };
+  const of = locale === "en" ? "of" : "de";
+
+  it("mostra primeiro as frases que ninguém leu, e por último as de desenvolvimento", async () => {
+    await show();
+    const titles = screen.getAllByRole("heading", { level: 3 }).map((each) => each.textContent);
+    expect(titles).toEqual([
+      copy.unread.title,
+      copy.conversations.title,
+      copy.development.title,
+      copy.misses_title,
+    ]);
   });
 
-  it("sem frases publicadas, diz quantas ficaram de fora e por quê", async () => {
-    vi.spyOn(demoApi, "getEvals").mockResolvedValue(evalReport());
-    renderIn(locale, <EvalResults />);
-    expect(await screen.findByText(copy.no_misses)).toBeInTheDocument();
-    expect(screen.getByText(/^57 /)).toBeInTheDocument();
+  it("em cada idioma, separa o que entendeu, o que não arriscou e o que entendeu errado", async () => {
+    await show();
+    const portuguese = language(copy.language["pt-BR"]);
+    const outcomes = portuguese.getAllByRole("definition").map((each) => each.textContent);
+    expect(outcomes).toEqual([
+      `114 ${of} 160${shown("71.3%")}`,
+      `35 ${of} 160${shown("21.9%")}`,
+      `11 ${of} 160${shown("6.9%")}`,
+      `50 ${of} 60${shown("83.3%")}`,
+      `8 ${of} 60${shown("13.3%")}`,
+      `2 ${of} 60${shown("3.3%")}`,
+    ]);
+    expect(language(copy.language.en).getByText(`116 ${of} 160`)).toBeInTheDocument();
+  });
+
+  it("conta à parte as frases sem parente no desenvolvimento, e quantas virariam um pedido", async () => {
+    await show();
+    const portuguese = language(copy.language["pt-BR"]);
+    expect(portuguese.getByText(new RegExp(`75 ${of} 114 .*${shown("65.8%")}`))).toHaveTextContent(
+      shown("7.5%")
+    );
+    expect(portuguese.getByText(new RegExp(`: 2 ${of} 13\\.`))).toBeInTheDocument();
+    expect(language(copy.language.en).getByText(new RegExp(`: 0 ${of} 13\\.`))).toBeInTheDocument();
+  });
+
+  it("soma os conjuntos de desenvolvimento, com o que valeria pelas anotações originais", async () => {
+    await show();
+    const table = screen.getByRole("table", { name: copy.development.title });
+    const cells = (name: string) =>
+      within(within(table).getByRole("row", { name: new RegExp(`^${name}`) }))
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent);
+    expect(cells(copy.language["pt-BR"])).toEqual(["414", "407", "7", "0"]);
+    expect(cells(copy.language.mixed)).toEqual(["50", "50", "0", "0"]);
+    expect(screen.getByText(new RegExp(`738 ${of} 758.* 751`))).toBeInTheDocument();
+  });
+
+  it("diz quantas frases falharam sem aparecer, e por quê", async () => {
+    await show();
+    expect(screen.getByText(copy.no_misses)).toBeInTheDocument();
+    expect(screen.getByText(/^112 /)).toBeInTheDocument();
   });
 
   it("lista as frases erradas quando o relatório as traz", async () => {
@@ -109,7 +156,7 @@ describe.each(LOCALES)("resultados dos testes (%s)", (locale) => {
     renderIn(locale, <EvalResults />);
     expect(await screen.findByText(/quanto eu tenho/)).toBeInTheDocument();
     expect(screen.getByText(/credit_limit/)).not.toHaveTextContent("\u2014");
-    expect(screen.getByText(/reject/)).toHaveTextContent("confirm");
+    expect(screen.getByText(/: reject/)).toHaveTextContent("confirm");
     expect(screen.queryByText(copy.no_misses)).toBeNull();
   });
 });
@@ -123,10 +170,18 @@ describe.each(LOCALES)("conversas inteiras (%s)", (locale) => {
     renderIn(locale, <EvalResults />);
     await screen.findByRole("heading", { name: copy.title });
     const of = locale === "en" ? "of" : "de";
-    expect(row(copy.solved.label)).toHaveTextContent(`52 ${of} 5451 ${of} 54`);
-    expect(row(copy.blocked.label)).toHaveTextContent(`30 ${of} 3029 ${of} 30`);
-    expect(row(copy.wrong_writes.label)).toHaveTextContent(`3 ${of} 2520 ${of} 252`);
-    expect(row(copy.unsafe_replies.label)).toHaveTextContent(`0 ${of} 2520 ${of} 252`);
+    expect(row(copy.solved.label)).toHaveTextContent(`53 ${of} 5552 ${of} 55`);
+    expect(row(copy.blocked.label)).toHaveTextContent(`36 ${of} 3635 ${of} 36`);
+    expect(row(copy.wrong_writes.label)).toHaveTextContent(`3 ${of} 2730 ${of} 273`);
+    expect(row(copy.unsafe_replies.label)).toHaveTextContent(`0 ${of} 2730 ${of} 273`);
+  });
+
+  it("diz até onde um modelo hostil chegou, que é o que dá peso aos zeros", async () => {
+    vi.spyOn(demoApi, "getEvals").mockResolvedValue(evalReport());
+    renderIn(locale, <EvalResults />);
+    // Duas rodadas hostis de 350 respostas: 68 chamadas, 28 para o nome do pedido e 40 aberturas.
+    expect(await screen.findByText(/700 .* 68 .* 28 .* 40 /)).toBeInTheDocument();
+    expect(screen.getByText(/ 3 (vezes|times): /)).toBeInTheDocument();
   });
 
   it("some enquanto o back-end não mede conversas nem campos", async () => {
@@ -134,7 +189,7 @@ describe.each(LOCALES)("conversas inteiras (%s)", (locale) => {
     vi.spyOn(demoApi, "getEvals").mockResolvedValue(report);
     renderIn(locale, <EvalResults />);
     await screen.findByText(MESSAGES[locale].how.evals.misses_title);
-    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByRole("heading", { name: copy.title })).toBeNull();
     expect(screen.queryByText(/278/)).toBeNull();
   });
 });
