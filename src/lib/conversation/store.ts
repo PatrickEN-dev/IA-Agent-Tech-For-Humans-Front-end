@@ -15,6 +15,8 @@ import { mergeSnapshot } from "./merge";
 
 const ATTEMPTS = 3;
 const RETRY_DELAY_MS = 1500;
+/** Por quanto tempo insistir com um servidor que responde que ainda está iniciando. */
+const WAKING_MS = 90_000;
 /** Depois disso sem resposta, avisamos que o servidor pode estar acordando. */
 const SLOW_AFTER_MS = 4000;
 
@@ -33,6 +35,8 @@ export interface ConversationState {
   pending: boolean;
   /** A resposta passou do tempo normal de espera. */
   slow: boolean;
+  /** Quando começou a espera em curso, em milissegundos. */
+  waitingSince: number | null;
   /** Se a última chamada chegou ao servidor. */
   reachable: boolean;
   browserOnline: boolean;
@@ -41,6 +45,10 @@ export interface ConversationState {
   /** Falha que não pertence a uma mensagem: abrir a conversa ou entrar como persona. */
   failure: Failure | null;
   demo: DemoOptions;
+  /** `off` é um back-end fora do modo demo; `failed`, um que não respondeu. */
+  demoStatus: "loading" | "ready" | "off" | "failed";
+  /** Há uma conversa guardada sendo retomada, e não uma visita nova. */
+  resuming: boolean;
 }
 
 const NO_SESSION: SessionView = {
@@ -62,12 +70,15 @@ export const INITIAL_STATE: ConversationState = {
   phase: "connecting",
   pending: false,
   slow: false,
+  waitingSince: null,
   reachable: true,
   browserOnline: true,
   session: NO_SESSION,
   messages: [],
   failure: null,
   demo: { personas: [], notice: null, signupEnabled: false },
+  demoStatus: "loading",
+  resuming: false,
 };
 
 /** Onde o id da sessão sobrevive a uma recarga. */
@@ -88,14 +99,22 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Repete uma chamada que falhou, com pausas crescentes: o servidor gratuito pode estar acordando. */
+/**
+ * Repete uma chamada que falhou, com pausas crescentes.
+ *
+ * Três tentativas bastam para um tropeço, mas não para o servidor gratuito acordando: um 503 volta
+ * na hora, e a tela desistiria em cinco segundos de uma espera que leva mais de trinta.
+ */
 async function insist<T>(call: () => Promise<T>, isOver: () => boolean): Promise<T> {
+  const startedAt = Date.now();
   for (let attempt = 1; ; attempt++) {
     try {
       return await call();
     } catch (error) {
-      if (isOver() || attempt === ATTEMPTS) throw error;
-      await sleep(RETRY_DELAY_MS * attempt);
+      const waking =
+        describeFailure(error).reason === "starting" && Date.now() - startedAt < WAKING_MS;
+      if (isOver() || (attempt >= ATTEMPTS && !waking)) throw error;
+      await sleep(RETRY_DELAY_MS * Math.min(attempt, ATTEMPTS));
       if (isOver()) throw error;
     }
   }
@@ -207,7 +226,7 @@ export class ConversationStore {
   async start(locale: Locale): Promise<void> {
     if (this.opening || this.state.phase === "ready") return;
     this.opening = true;
-    this.update({ phase: "connecting" });
+    this.update({ phase: "connecting", resuming: this.storage.get() !== null });
 
     const opened = await this.request((signal) => this.open(locale, signal));
     if (!opened) return;
@@ -252,8 +271,8 @@ export class ConversationStore {
         });
     }
 
-    const { demo, browserOnline } = this.state;
-    this.update({ ...INITIAL_STATE, demo, browserOnline });
+    const { demo, demoStatus, browserOnline } = this.state;
+    this.update({ ...INITIAL_STATE, demo, demoStatus, browserOnline });
     return this.start(locale);
   }
 
@@ -334,17 +353,26 @@ export class ConversationStore {
   async loadDemo(locale: Locale): Promise<void> {
     if (this.demoLocale === locale) return;
     this.demoLocale = locale;
+    // Trocar de idioma busca a lista de novo, mas a que já está na tela continua valendo.
+    if (this.state.demoStatus === "failed") this.update({ demoStatus: "loading" });
 
     const changed = () => this.demoLocale !== locale;
     let data: DemoPersonasResponse | null;
     try {
       data = await insist(() => this.api.getPersonas({ locale }), changed);
     } catch {
-      if (!changed()) this.demoLocale = null;
+      if (changed()) return;
+      this.demoLocale = null;
+      if (this.state.demoStatus === "loading") this.update({ demoStatus: "failed" });
       return;
     }
-    if (!data || changed()) return;
+    if (changed()) return;
+    if (!data) {
+      this.update({ demoStatus: "off" });
+      return;
+    }
     this.update({
+      demoStatus: "ready",
       demo: { personas: data.personas, notice: data.aviso, signupEnabled: data.signup_enabled },
     });
   }
@@ -411,8 +439,11 @@ export class ConversationStore {
       return;
     }
 
-    // Sempre o id da resposta: ele muda no login e quando a sessão anterior expirou.
-    this.storage.set(response.session_id);
+    // Sempre o id da resposta: ele muda no login e quando a sessão anterior expirou. Uma sessão em
+    // que ninguém entrou nem escreveu não tem o que retomar: guardá-la faria a recarga esperar pelo
+    // servidor no lugar de mostrar a tela inicial.
+    const hasBegun = response.authenticated || messages.some(({ role }) => role === "user");
+    this.storage.set(hasBegun ? response.session_id : null);
     this.update({ session: sessionFrom(response), messages: [...messages, answer] });
   }
 
@@ -487,7 +518,7 @@ export class ConversationStore {
     this.requests += 1;
     const isCurrent = () => epoch === this.epoch;
 
-    this.update({ pending: true, slow: false, failure: null });
+    this.update({ pending: true, slow: false, waitingSince: Date.now(), failure: null });
     const slowTimer = setTimeout(() => {
       if (isCurrent()) this.update({ slow: true });
     }, SLOW_AFTER_MS);

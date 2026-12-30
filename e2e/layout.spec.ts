@@ -46,8 +46,12 @@ for (const { size, colorScheme } of VARIANTS) {
 
       await page.goto(home);
       await expect(page.getByText("Maria").first()).toBeAttached();
-      await expect(page.getByRole("textbox", { name: copy.composer.label })).toBeInViewport();
       await check("entrada");
+      // No celular o campo está no fim da tela inicial, depois dos roteiros e dos clientes.
+      const field = page.getByRole("textbox", { name: copy.composer.label });
+      await field.scrollIntoViewIfNeeded();
+      await expect(field).toBeInViewport({ ratio: 1 });
+      await check("entrada, no fim da página");
 
       await page.getByRole("button", { name: /Maria/ }).locator("visible=true").first().click();
       const service = page.getByRole("button", { name: copy.chips.consultar_limite.label });
@@ -104,12 +108,16 @@ test.describe("em um celular pequeno", () => {
     home,
   }) => {
     const personas = gate();
-    await api.reply("unified/init", api.response({ message: WELCOME[home] }));
+    await api.reply("unified/init", api.response({ message: "..." }));
+    await api.reply("unified/chat", api.response({ message: WELCOME[home] }));
     await api.on("demo/personas", async (route) => {
       await personas.opened;
       await route.fulfill({ json: api.personas() });
     });
     await page.goto(home);
+    const field = page.getByRole("textbox", { name: copy.composer.label });
+    await field.fill("oi");
+    await field.press("Enter");
     const question = WELCOME[home].split("\n").at(-1)!;
     await expect(page.getByRole("log").getByText(question)).toBeVisible();
 

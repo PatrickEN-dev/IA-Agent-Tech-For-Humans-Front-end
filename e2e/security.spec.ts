@@ -30,7 +30,8 @@ test("a política de conteúdo vale para a página inteira, sem nenhuma violaç�
   await page.getByRole("button", { name: /Maria Helena Santos/ }).click();
   await page.getByRole("button", { name: copy.chips.consultar_limite.label }).first().click();
   await expect(page.getByRole("log")).toContainText(/R\$\s500/);
-  await page.getByRole("banner").getByRole("link").nth(api.locale === "en" ? 0 : 1).click();
+  const other = api.locale === "en" ? /^PT/ : /^EN/;
+  await page.getByRole("banner").getByRole("link", { name: other }).click();
   await expect(page).not.toHaveURL(new RegExp(`${home}$`));
   expect(violations).toEqual([]);
 });

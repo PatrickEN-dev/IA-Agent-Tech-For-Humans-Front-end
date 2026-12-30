@@ -1,0 +1,148 @@
+"use client";
+
+import { useId } from "react";
+import { ChevronRight } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import type { ConversationState } from "@/lib/conversation/store";
+import { personaFor, SCENARIOS, type SceneId } from "@/lib/scenarios";
+import { cn } from "@/lib/utils";
+import { Explore } from "./Explore";
+import { ProjectByline } from "./ProjectLinks";
+import { WakeNotice } from "./WakeNotice";
+
+/** A ordem da tela. `guard` não é uma conversa: é o laboratório da página "Como funciona". */
+const ROWS = ["denial", "review", "guard", "cost"] as const satisfies readonly (SceneId | "guard")[];
+
+/**
+ * O ::after estica o alvo do título sobre a linha inteira. Assim o clique vale em qualquer ponto,
+ * e o leitor de tela ouve só o título como nome, com a explicação depois.
+ */
+const TARGET =
+  "text-balance text-left font-medium text-navy-ink after:absolute after:inset-0 focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-navy-ink aria-disabled:cursor-default";
+
+interface RowProps {
+  title: string;
+  text: string;
+  href?: string;
+  disabled?: boolean;
+  onClick?: () => void;
+  /** Só na linha escolhida: em que pé ela está. */
+  status?: string;
+}
+
+function Row({ title, text, href, disabled, onClick, status }: RowProps) {
+  const descriptionId = useId();
+  return (
+    <li
+      className={cn(
+        "relative flex items-center gap-4 px-4 py-3.5 transition-colors",
+        !disabled && "hover:bg-navy-tint",
+        status && "bg-navy-tint shadow-[inset_3px_0_0_rgb(var(--navy-ink))]"
+      )}
+    >
+      <div className="min-w-0 flex-1">
+        {href ? (
+          <Link href={href} aria-describedby={descriptionId} className={cn("block", TARGET)}>
+            {title}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            aria-disabled={disabled}
+            aria-describedby={descriptionId}
+            onClick={() => {
+              if (!disabled) onClick?.();
+            }}
+            className={TARGET}
+          >
+            {title}
+          </button>
+        )}
+        <div id={descriptionId} className="mt-0.5 text-sm leading-relaxed text-ink-muted">
+          <p className="text-pretty">{text}</p>
+          {status && <p className="mt-1 font-medium text-ink">{status}</p>}
+        </div>
+      </div>
+      <ChevronRight size={16} className="shrink-0 text-ink-muted" aria-hidden="true" />
+    </li>
+  );
+}
+
+interface ScenarioPickerProps {
+  chat: ConversationState;
+  queued: SceneId | null;
+  onChoose: (id: SceneId) => void;
+  onSelectPersona: (personaId: string) => void;
+  onRetry: () => void;
+}
+
+/**
+ * A primeira tela: escolher o que ver, em vez de um chat vazio pedindo um CPF.
+ *
+ * Não depende do servidor, que pode levar mais de meio minuto para acordar. Ela sai pronta no
+ * HTML, e o que for escolhido nesse tempo fica na fila (ver SceneRunner).
+ */
+export function ScenarioPicker({
+  chat,
+  queued,
+  onChoose,
+  onSelectPersona,
+  onRetry,
+}: ScenarioPickerProps) {
+  const t = useTranslations("entry");
+  const { phase, demo, demoStatus } = chat;
+  const signingIn = phase === "ready" && demoStatus === "ready" && chat.pending;
+
+  const statusOf = (id: SceneId) => {
+    if (id !== queued) return undefined;
+    return signingIn
+      ? t("signing_in", { name: SCENARIOS[id].persona.first_name })
+      : t("queued");
+  };
+
+  // Um roteiro sem o seu cliente terminaria em nada: ele some, em vez de falhar no clique.
+  const rows = ROWS.filter(
+    (id) => id === "guard" || demoStatus !== "ready" || personaFor(id, demo.personas)
+  );
+
+  return (
+    <div className="flex flex-col md:h-full">
+      {/* Existe desde o início, vazia: uma região criada já com texto costuma não ser anunciada. */}
+      <p role="status" className="sr-only">
+        {queued && statusOf(queued)}
+      </p>
+      <div className="min-h-0 flex-1 md:overflow-y-auto">
+        <div className="mx-auto max-w-2xl px-4 py-6 md:px-6">
+          <h2 className="text-balance text-xl font-semibold leading-snug tracking-tight text-ink md:text-2xl">
+            {t("title")}
+          </h2>
+          <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-muted md:text-[15px]">
+            {t("intro")}
+          </p>
+          <ProjectByline className="mt-3 text-sm leading-relaxed md:hidden" />
+
+          <ul
+            aria-label={t("scenes")}
+            className="mt-5 divide-y divide-line overflow-hidden rounded border border-line bg-surface md:mt-6"
+          >
+            {rows.map((id) => (
+              <Row
+                key={id}
+                title={t(`scene.${id}.title`)}
+                text={t(`scene.${id}.text`)}
+                {...(id === "guard"
+                  ? { href: "/how-it-works#lab" }
+                  : { onClick: () => onChoose(id), disabled: signingIn, status: statusOf(id) })}
+              />
+            ))}
+          </ul>
+
+          {/* Em tela larga esta lista fica na coluna ao lado (ver EntryPanel). */}
+          <Explore chat={chat} onSelect={onSelectPersona} className="mt-7 md:hidden" />
+        </div>
+      </div>
+      <WakeNotice chat={chat} queued={queued !== null} onRetry={onRetry} />
+    </div>
+  );
+}

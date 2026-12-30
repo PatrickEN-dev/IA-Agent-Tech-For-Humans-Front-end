@@ -2,6 +2,7 @@
 
 import { LogOut, Menu } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { ProjectNav } from "@/components/entry/ProjectLinks";
 import { BehindTheScenesSwitch } from "@/components/trace/BehindTheScenesSwitch";
 import { Button } from "@/components/ui/Button";
 import { Wordmark } from "@/components/ui/Wordmark";
@@ -49,6 +50,7 @@ export function ChatHeader({
             </span>
           )}
 
+          {!customerName && <ProjectNav />}
           {hasTrace && <BehindTheScenesSwitch />}
           <LanguageSwitcher />
           <ThemeToggle />

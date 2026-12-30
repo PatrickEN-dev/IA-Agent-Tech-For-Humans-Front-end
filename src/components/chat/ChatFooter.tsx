@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { DemoOptions, SessionView } from "@/lib/conversation/store";
 import { ChatInput } from "./ChatInput";
 import type { ChipKey } from "./chips";
@@ -12,6 +12,10 @@ interface ChatFooterProps {
   session: SessionView;
   demo: DemoOptions;
   pending: boolean;
+  /** Na tela inicial o foco fica com quem está escolhendo, e não vai para o campo. */
+  atTheDoor: boolean;
+  /** O próximo passo de um roteiro em andamento. */
+  guide: ReactNode;
   savedDraft: string;
   onDraft: (text: string) => void;
   onSend: (text: string) => void;
@@ -36,9 +40,11 @@ function useFocusFallback(settled: boolean, stage: string) {
     const active = document.activeElement;
     if (!settled || (active && active !== document.body)) return;
 
-    // No celular, focar o campo abriria o teclado por cima da resposta.
+    // Em um roteiro, o que vem a seguir é o passo dele. No celular, focar o campo abriria o teclado
+    // por cima da resposta.
+    const nextStep = regionRef.current?.querySelector<HTMLElement>("[data-next-step]");
     const hasKeyboard = window.matchMedia("(pointer: fine)").matches;
-    const target = hasKeyboard && inputRef.current ? inputRef.current : regionRef.current;
+    const target = nextStep ?? (hasKeyboard ? inputRef.current : null) ?? regionRef.current;
     target?.focus({ preventScroll: true });
   }, [settled, stage]);
 
@@ -49,6 +55,8 @@ export function ChatFooter({
   session,
   demo,
   pending,
+  atTheDoor,
+  guide,
   savedDraft,
   onDraft,
   onSend,
@@ -59,7 +67,7 @@ export function ChatFooter({
 }: ChatFooterProps) {
   // Uma proposta respondida leva embora os botões dela sem que o estado mude.
   const stage = `${session.state} ${session.proposed_action?.id}`;
-  const { inputRef, regionRef } = useFocusFallback(!pending, stage);
+  const { inputRef, regionRef } = useFocusFallback(!pending && !atTheDoor, stage);
 
   return (
     <div
@@ -77,7 +85,8 @@ export function ChatFooter({
         />
       ) : (
         <>
-          <FlowProgress state={session.state} className="px-4 pt-3 md:px-6" />
+          {guide}
+          {!atTheDoor && <FlowProgress state={session.state} className="px-4 pt-3 md:px-6" />}
           <QuickReplies
             session={session}
             demo={demo}

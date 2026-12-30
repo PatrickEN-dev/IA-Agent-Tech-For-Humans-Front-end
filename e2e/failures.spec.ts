@@ -7,29 +7,31 @@ import { expect, gate, test } from "./fixtures";
  * segundos de espera, que aqui são adiantados em vez de cumpridos.
  */
 
-test("avisa que o servidor está iniciando quando a primeira resposta demora", async ({
+test("avisa que o servidor está iniciando quando uma conversa demora a ser retomada", async ({
   page,
   api,
   copy,
 }) => {
   const server = gate();
-  await api.on("unified/init", async (route) => {
+  await page.addInitScript(() => sessionStorage.setItem("chat_session_id", "sessao-de-maria"));
+  await api.on("unified/session", async (route) => {
     await server.opened;
-    await route.fulfill({ json: api.response() });
+    const content = api.replies.limit;
+    await route.fulfill({ json: api.snapshot([{ role: "assistant", content }]) });
   });
 
   await page.clock.install();
   await page.goto("/");
   const log = page.getByRole("log");
   await expect(log.getByText(copy.conversation.connecting)).toBeVisible();
-  await expect.poll(() => api.callsTo("unified/init").length).toBe(1);
+  await expect.poll(() => api.callsTo("unified/session").length).toBe(1);
   await expect(log.getByText(copy.conversation.waking_up)).toHaveCount(0);
 
   await page.clock.fastForward(4_000);
   await expect(log.getByText(copy.conversation.waking_up)).toBeVisible();
 
   server.open();
-  await expect(log).toContainText("CPF");
+  await expect(log).toContainText(/R\$\s500/);
   await expect(log.getByText(copy.conversation.waking_up)).toHaveCount(0);
 });
 
@@ -40,7 +42,7 @@ test("depois de três falhas mostra o erro, e tentar de novo recupera o chat", a
 }) => {
   let online = false;
   await api.on("unified/init", (route) =>
-    online ? route.fulfill({ json: api.response() }) : route.fulfill({ status: 503, json: {} })
+    online ? route.fulfill({ json: api.response() }) : route.fulfill({ status: 500, json: {} })
   );
 
   await page.clock.install();
@@ -54,12 +56,12 @@ test("depois de três falhas mostra o erro, e tentar de novo recupera o chat", a
   }).toPass();
 
   const alert = page.getByRole("alert").filter({ hasText: copy.errors.init });
-  await expect(alert).toContainText(copy.errors.starting);
+  await expect(alert).toContainText(copy.errors.unavailable);
   await expect(page.getByRole("banner")).toContainText(copy.connection.offline);
 
   online = true;
   await page.getByRole("button", { name: copy.conversation.try_again }).click();
-  await expect(page.getByRole("log")).toContainText("CPF");
+  await expect(page.getByRole("button", { name: /Maria Helena Santos/ })).toBeEnabled();
   await expect(alert).toHaveCount(0);
   await expect(page.getByRole("banner")).toContainText(copy.connection.online);
 });
@@ -132,16 +134,14 @@ test("encerrar com uma resposta a caminho não traz o cliente anterior de volta"
   await page.getByRole("button", { name: copy.chips.consultar_limite.label }).first().click();
   await page.getByRole("button", { name: copy.header.end_service }).click();
 
-  await expect(page.getByRole("log")).toContainText("CPF");
+  await expect(page.getByRole("heading", { name: copy.entry.title })).toBeVisible();
   late.open();
   // Dá tempo de a resposta atrasada chegar, se alguém ainda a estivesse ouvindo.
   await page.waitForTimeout(300);
 
   await expect(page.getByRole("banner")).not.toContainText("Maria");
-  await expect(page.getByRole("log")).not.toContainText(/R\$\s500/);
-  expect(await page.evaluate(() => ({ ...sessionStorage }))).toEqual({
-    chat_session_id: "sessao-nova",
-  });
+  await expect(page.getByRole("log")).toHaveCount(0);
+  expect(await page.evaluate(() => ({ ...sessionStorage }))).toEqual({});
   // O servidor também fica sabendo que a sessão acabou.
   const farewell = api.callsTo("unified/chat").at(-1)!.body;
   expect(farewell).toMatchObject({
@@ -170,8 +170,8 @@ test("a despedida leva à tela de encerramento, e o próximo começa limpo", asy
   await expect(field).toHaveCount(0);
 
   await page.getByRole("button", { name: copy.end.start_over }).click();
-  await expect(page.getByRole("log")).toContainText("CPF");
-  await expect(page.getByRole("log")).not.toContainText(api.replies.goodbye);
+  await expect(page.getByRole("heading", { name: copy.entry.title })).toBeVisible();
+  await expect(page.getByText(api.replies.goodbye)).toHaveCount(0);
 });
 
 test("quem foi bloqueado consegue criar uma conta, em uma sessão nova", async ({

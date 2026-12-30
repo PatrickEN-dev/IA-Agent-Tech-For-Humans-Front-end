@@ -72,14 +72,27 @@ afterEach(() => {
 
 describe("abrir a conversa", () => {
   it("abre uma sessão nova uma vez só, mesmo com o efeito do React rodando duas vezes", async () => {
-    const { api, storage, store } = setup();
+    const { api, store } = setup();
     await Promise.all([store.start("en"), store.start("en")]);
     await store.start("en");
 
     expect(api.init).toHaveBeenCalledTimes(1);
     expect(api.init.mock.calls[0][0].locale).toBe("en");
     expect(store.getState().phase).toBe("ready");
-    expect(storage.value).toBe("S1");
+  });
+
+  it("só guarda a sessão depois que alguém escreve ou entra", async () => {
+    const { storage, store } = setup();
+    await store.start("en");
+    // Recarregar aqui abre a tela inicial na hora, em vez de esperar pelo servidor.
+    expect(storage.value).toBeNull();
+    await store.send("oi", "en");
+    expect(storage.value).not.toBeNull();
+
+    const other = setup();
+    await other.store.start("en");
+    await other.store.loginAsPersona("maria", "en");
+    expect(other.storage.value).not.toBeNull();
   });
 
   it("retoma a conversa guardada com a oferta, a proposta e os horários dela", async () => {
@@ -129,7 +142,7 @@ describe("abrir a conversa", () => {
 
   it("depois de três falhas mostra o erro, guarda a sessão e deixa tentar de novo", async () => {
     const { api, storage, store } = setup("S-ANTIGA");
-    api.resume.mockRejectedValue(new HttpError("http", 503));
+    api.resume.mockRejectedValue(new HttpError("network"));
 
     const opening = store.start("pt-BR");
     await vi.advanceTimersByTimeAsync(4500);
@@ -140,13 +153,36 @@ describe("abrir a conversa", () => {
       phase: "failed",
       pending: false,
       reachable: false,
-      failure: { reason: "starting" },
+      failure: { reason: "network" },
     });
     expect(storage.value).toBe("S-ANTIGA");
 
     api.resume.mockResolvedValue(snapshot({ session_id: "S-ANTIGA" }));
     await store.start("pt-BR");
     expect(store.getState()).toMatchObject({ phase: "ready", failure: null, reachable: true });
+  });
+
+  it("um servidor que responde que está iniciando ganha tempo para acordar, mas não para sempre", async () => {
+    const { api, store } = setup();
+    api.init.mockRejectedValue(new HttpError("http", 503));
+    const opening = store.start("en");
+    await vi.advanceTimersByTimeAsync(35_000);
+    expect(store.getState()).toMatchObject({ phase: "connecting", slow: true, failure: null });
+
+    api.init.mockResolvedValue(chatResponse());
+    await vi.advanceTimersByTimeAsync(4500);
+    await opening;
+    expect(store.getState().phase).toBe("ready");
+
+    const asleep = setup();
+    asleep.api.init.mockRejectedValue(new HttpError("http", 503));
+    const givingUp = asleep.store.start("en");
+    await vi.advanceTimersByTimeAsync(95_000);
+    await givingUp;
+    expect(asleep.store.getState()).toMatchObject({
+      phase: "failed",
+      failure: { reason: "starting" },
+    });
   });
 
   it("uma sessão que nunca mais abre deixa começar outra, em vez de prender o cliente", async () => {
@@ -160,7 +196,7 @@ describe("abrir a conversa", () => {
 
     await store.restart("pt-BR");
     expect(store.getState().phase).toBe("ready");
-    expect(storage.value).toBe("S1");
+    expect(storage.value).toBeNull();
     expect(texts()).toHaveLength(1);
   });
 
@@ -231,7 +267,7 @@ describe("encerrar com uma resposta a caminho", () => {
     await Promise.all([turn, restarting]);
 
     expect(texts()).toEqual(["Olá de novo"]);
-    expect(storage.value).toBe("S2");
+    expect(storage.value).toBeNull();
     expect(store.getState().session).toMatchObject({ authenticated: false, user_name: null });
     expect(store.getState().pending).toBe(false);
   });
@@ -511,6 +547,7 @@ describe("clientes de demonstração", () => {
     await vi.advanceTimersByTimeAsync(1500);
     await loading;
     expect(store.getState().demo.personas).toHaveLength(1);
+    expect(store.getState().demoStatus).toBe("ready");
   });
 
   it("desiste depois de três falhas sem atrapalhar o chat, e a troca de idioma tenta de novo", async () => {
@@ -520,11 +557,16 @@ describe("clientes de demonstração", () => {
     await vi.advanceTimersByTimeAsync(4500);
     await loading;
     expect(api.getPersonas).toHaveBeenCalledTimes(3);
-    expect(store.getState()).toMatchObject({ failure: null, pending: false });
+    expect(store.getState()).toMatchObject({
+      failure: null,
+      pending: false,
+      demoStatus: "failed",
+    });
 
     api.getPersonas.mockReset().mockResolvedValue(null);
     await store.loadDemo("en");
     expect(api.getPersonas).toHaveBeenCalledTimes(1);
+    expect(store.getState().demoStatus).toBe("off");
   });
 
   it("a lista acompanha o idioma, e a resposta do idioma anterior não vence a do atual", async () => {

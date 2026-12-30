@@ -25,6 +25,8 @@ interface ChatMessagesProps {
   slow: boolean;
   failure: Failure | null;
   customerName: string | null;
+  /** A tela inicial, no lugar de uma conversa que ainda não começou. */
+  intro: ReactNode;
   onRetryOpening: () => void;
   /** Ausente quando não há conversa guardada: aí tentar de novo já abre uma nova. */
   onStartOver: (() => void) | null;
@@ -113,6 +115,7 @@ export function ChatMessages({
   slow,
   failure,
   customerName,
+  intro,
   onRetryOpening,
   onStartOver,
   onRetryMessage,
@@ -134,8 +137,9 @@ export function ChatMessages({
   const lastAnswer = messages.findLast((message) => message.role === "assistant") ?? null;
 
   return (
-    <div className="relative min-h-0 flex-1 bg-surface-muted">
-      <Announcer answer={lastAnswer} connecting={connecting} slow={slow} />
+    <div className={cn("relative min-h-0 flex-1 bg-surface-muted", intro && "max-md:flex-[1_0_auto]")}>
+      <Announcer answer={intro ? null : lastAnswer} connecting={connecting} slow={slow} />
+      {intro}
 
       {/* tabIndex: sem ele, quem usa só o teclado não consegue rolar o histórico. */}
       <div
@@ -146,7 +150,10 @@ export function ChatMessages({
         aria-label={t("log")}
         aria-busy={pending}
         tabIndex={0}
-        className="h-full overflow-y-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy-ink"
+        className={cn(
+          "h-full overflow-y-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy-ink",
+          intro && "hidden"
+        )}
       >
         {connecting ? (
           <Connecting slow={slow} />
@@ -231,7 +238,7 @@ export function ChatMessages({
         )}
       </div>
 
-      {isAway && (
+      {isAway && !intro && (
         <button
           type="button"
           onClick={() => {

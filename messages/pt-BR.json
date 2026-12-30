@@ -26,7 +26,7 @@
     "you": "Você",
     "you_initial": "V",
     "connecting": "Conectando ao assistente",
-    "waking_up": "O servidor está iniciando. Na primeira visita isso pode levar cerca de um minuto.",
+    "waking_up": "O servidor dorme quando ninguém usa e está iniciando agora. Isso costuma levar cerca de 35 segundos.",
     "typing": "Digitando",
     "still_waiting": "O servidor está demorando mais que o normal. Aguarde mais um pouco.",
     "go_to_last": "Última mensagem",
@@ -206,8 +206,10 @@
     "region": "Entrar na demonstração",
     "title": "Entrar em um clique",
     "intro": "Clientes fictícios prontos para testar. Escolha um perfil ou crie a sua conta de teste.",
-    "summary": "Score {score} · limite {limit} · teto {ceiling}",
-    "create_account": "Criar minha conta de teste"
+    "create_account": "Criar minha conta de teste",
+    "score": "Score {score}",
+    "limit": "Limite {value}",
+    "ceiling": "Teto {value}"
   },
   "end": {
     "title": "Atendimento encerrado",
@@ -797,5 +799,79 @@
     "waiting": "Um pedido deste assistente espera a sua confirmação na conversa.",
     "see_request": "Ver o pedido",
     "demo_note": "Esta é uma autenticação de demonstração, com um token simples, e não OAuth."
+  },
+  "entry": {
+    "title": "Um assistente de banco que explica as próprias decisões",
+    "intro": "O modelo ajuda a entender o que você escreve, e regras em código decidem o crédito. O banco e os clientes são fictícios.",
+    "scenes": "Roteiros",
+    "scene": {
+      "denial": {
+        "title": "Ver um pedido negado, e por quê",
+        "text": "Maria pede mais do que o score dela permite. Veja a regra que negou e o que mudaria o resultado."
+      },
+      "review": {
+        "title": "Enviar um pedido ao analista, e ser o analista",
+        "text": "Fernanda pede mais do que o sistema aprova sozinho. Abra a mesa de crédito e decida."
+      },
+      "guard": {
+        "title": "Tentar enganar o assistente",
+        "text": "Escreva uma resposta falsa no lugar do modelo e veja se o guarda deixa passar."
+      },
+      "cost": {
+        "title": "Ver quanto custou cada resposta",
+        "text": "Camila faz três perguntas. Compare o que decidiu cada resposta, o tempo e o custo."
+      }
+    },
+    "queued": "Escolhido. Começa assim que o servidor responder.",
+    "signing_in": "Entrando como {name}",
+    "explore": {
+      "title": "Explorar livremente",
+      "text": "Entre como um destes clientes e pergunte o que quiser.",
+      "waiting": "A lista aparece assim que o servidor responder.",
+      "missing": "A lista de clientes não carregou."
+    },
+    "goal": {
+      "denied": "Pedido alto é negado, com o motivo",
+      "review": "Acima do teto, quem decide é uma pessoa",
+      "approved": "Um aumento até o teto sai na hora",
+      "at_ceiling": "Já tem o maior limite que o score permite"
+    },
+    "wake": {
+      "text": "O servidor é gratuito e dorme quando ninguém usa. Está acordando agora, o que costuma levar cerca de 35 segundos.",
+      "elapsed": "Esperando há {seconds} s",
+      "queued": "Seu roteiro começa sozinho em seguida.",
+      "meanwhile": "Os roteiros continuam aqui. Enquanto isso, veja <how>como funciona</how> ou <code>o código</code>."
+    },
+    "guide": {
+      "region": "Roteiro",
+      "position": "Passo {step} de {total}",
+      "finished": "Fim do roteiro",
+      "send": "Enviar “{message}”",
+      "open_review": "Abrir a mesa de crédito",
+      "leave": "Sair do roteiro",
+      "another": "Escolher outro roteiro",
+      "note": {
+        "denial_ask": "O score da Maria sustenta um limite baixo. Peça bem mais do que isso.",
+        "denial_why": "Agora pergunte o motivo.",
+        "denial_end": "No cartão da decisão, simule outros valores e veja o que mudaria o resultado.",
+        "review_ask": "Este valor passa do que o sistema aprova sozinho.",
+        "review_confirm": "Nada foi pedido ainda. Confira o valor e confirme.",
+        "review_visit": "Agora é a vez do analista. Abra a mesa de crédito e decida no lugar dele.",
+        "review_end": "Você decidiu este pedido como analista.",
+        "cost_rule": "Comece por uma pergunta comum, que uma regra reconhece.",
+        "cost_tool": "Esta precisa buscar a cotação em um serviço de fora.",
+        "cost_model": "Em um agradecimento, o modelo pode sugerir a frase de abertura. O resto vem do código.",
+        "cost_end": "A linha abaixo de cada resposta diz o que a decidiu, em quanto tempo e a que custo. Abra uma.",
+        "end": "Pergunte outra coisa ou escolha outro roteiro."
+      }
+    },
+    "project": {
+      "nav": "Sobre o projeto",
+      "how": "Como funciona",
+      "github": "GitHub",
+      "title": "O projeto",
+      "byline": "Projeto de portfólio de <author>Patrick Almeida</author>. Código aberto: <front>interface</front> e <back>API</back>. <how>Como funciona</how>.",
+      "new_tab": "(abre em outra aba)"
+    }
   }
 }
