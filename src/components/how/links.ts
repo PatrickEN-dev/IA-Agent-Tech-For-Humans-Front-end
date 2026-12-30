@@ -10,7 +10,6 @@ export const CODE = {
   policy: file("src/policy/credit_policy.py"),
   review: file("src/services/review_service.py"),
   evals: file("scripts/eval_intents.py"),
-  report: file("evals/report.json"),
   live: file("src/observability/metrics.py"),
   back_end: BACK_END,
   front_end: FRONT_END,

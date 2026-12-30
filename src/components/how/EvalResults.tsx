@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { demoApi } from "@/services/demo.service";
 import type { EvalReport, EvalSuite } from "@/types/evals";
 import { Bar } from "./Bar";
+import { ConversationResults } from "./ConversationResults";
 import { byLanguage, percent, publishedMisses, withheldMisses, type Miss } from "./evalSummary";
 import { RemoteNotice } from "./RemoteNotice";
 
@@ -81,7 +82,7 @@ function Report({ report }: { report: EvalReport }) {
   const t = useTranslations("how.evals");
   const misses = publishedMisses(report);
   const withheld = withheldMisses(report.suites);
-  const { slots } = report;
+  const { slots, conversations } = report;
 
   return (
     <div className="space-y-6 text-sm">
@@ -106,15 +107,19 @@ function Report({ report }: { report: EvalReport }) {
         ))}
       </div>
 
-      <p className="max-w-[68ch]">
-        {t("slots", { correct: slots.correct, total: slots.total, wrong: slots.wrong_values })}
-      </p>
+      {slots && (
+        <p className="max-w-[68ch]">
+          {t("slots", { correct: slots.correct, total: slots.total, wrong: slots.wrong_values })}
+        </p>
+      )}
 
       <div className="max-w-[68ch] space-y-2">
         <h3 className="font-semibold">{t("misses_title")}</h3>
         {misses.length > 0 ? <Misses misses={misses} /> : <p>{t("no_misses")}</p>}
         {withheld > 0 && <p>{t("withheld", { count: withheld })}</p>}
       </div>
+
+      {conversations && <ConversationResults report={conversations} />}
     </div>
   );
 }

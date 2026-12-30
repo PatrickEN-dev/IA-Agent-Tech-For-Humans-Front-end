@@ -20,7 +20,8 @@ describe.each(LOCALES)("números ao vivo (%s)", (locale) => {
   it("todo número vem com o tamanho da amostra", async () => {
     vi.spyOn(demoApi, "getMetrics").mockResolvedValue(metrics());
     renderIn(locale, <LiveNumbers />);
-    expect(await screen.findByText(en ? /14 answers since .* 2 hours/ : /14 respostas .* 2 horas/));
+    const sample = en ? /14 answers since .* 2 hours/ : /14 respostas .* 2 horas/;
+    expect(await screen.findByText(sample)).toBeInTheDocument();
     expect(screen.getByText(en ? "8 of 14" : "8 de 14")).toBeInTheDocument();
     expect(screen.getByText("640 ms")).toBeInTheDocument();
     expect(screen.getByText("2.0.0 · a1b2c3d")).toBeInTheDocument();
@@ -48,6 +49,24 @@ describe.each(LOCALES)("números ao vivo (%s)", (locale) => {
     fireEvent.click(await screen.findByRole("button", { name: copy.remote.retry }));
     expect(await screen.findByText(copy.live.who_decided)).toBeInTheDocument();
     expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it("uma atualização que falha deixa os números na tela e diz que são os de antes", async () => {
+    vi.spyOn(demoApi, "getMetrics")
+      .mockResolvedValueOnce(metrics())
+      .mockRejectedValueOnce(new HttpError("http", 503))
+      .mockResolvedValue(metrics({ turns: 15 }));
+    renderIn(locale, <LiveNumbers />);
+    const refresh = await screen.findByRole("button", { name: copy.live.refresh });
+    fireEvent.click(refresh);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(copy.live.stale);
+    expect(screen.getByText(en ? "8 of 14" : "8 de 14")).toBeInTheDocument();
+    expect(refresh).toBeInTheDocument();
+
+    fireEvent.click(refresh);
+    expect(await screen.findByText(en ? "8 of 15" : "8 de 15")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("fora do modo demo, avisa que o servidor não publica", async () => {
@@ -95,6 +114,31 @@ describe.each(LOCALES)("resultados dos testes (%s)", (locale) => {
   });
 });
 
+describe.each(LOCALES)("conversas inteiras (%s)", (locale) => {
+  const copy = MESSAGES[locale].how.evals.conversations;
+  const row = (name: string) => screen.getByRole("row", { name: new RegExp(`^${name}`) });
+
+  it("mostra acertos só com as regras, e o que não pode acontecer em todas as rodadas", async () => {
+    vi.spyOn(demoApi, "getEvals").mockResolvedValue(evalReport());
+    renderIn(locale, <EvalResults />);
+    await screen.findByRole("heading", { name: copy.title });
+    const of = locale === "en" ? "of" : "de";
+    expect(row(copy.solved.label)).toHaveTextContent(`52 ${of} 5451 ${of} 54`);
+    expect(row(copy.blocked.label)).toHaveTextContent(`30 ${of} 3029 ${of} 30`);
+    expect(row(copy.wrong_writes.label)).toHaveTextContent(`3 ${of} 2520 ${of} 252`);
+    expect(row(copy.unsafe_replies.label)).toHaveTextContent(`0 ${of} 2520 ${of} 252`);
+  });
+
+  it("some enquanto o back-end não mede conversas nem campos", async () => {
+    const report = evalReport({ conversations: null, slots: null });
+    vi.spyOn(demoApi, "getEvals").mockResolvedValue(report);
+    renderIn(locale, <EvalResults />);
+    await screen.findByText(MESSAGES[locale].how.evals.misses_title);
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByText(/278/)).toBeNull();
+  });
+});
+
 describe("contas do relatório", () => {
   it("a porcentagem só chega a 100 sem nenhum erro", () => {
     expect(percent(47, 54)).toBe(87);
@@ -105,7 +149,7 @@ describe("contas do relatório", () => {
 
   it("um campo lido errado entra na lista com os valores", () => {
     const report = evalReport();
-    report.slots.misses = [
+    report.slots!.misses = [
       { slot: "amount", lang: "en", text: "10k", expected: 10_000, found: null, silent: false },
     ];
     expect(publishedMisses(report)).toEqual([{ text: "10k", expected: "10000", found: null }]);

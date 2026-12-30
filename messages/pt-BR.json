@@ -242,7 +242,7 @@
     "contents": "Nesta página",
     "see_code": "Ver o código",
     "title": "Como o assistente funciona",
-    "thesis": "O modelo ajuda a entender o que você escreve. Quem decide o crédito é código, e nada muda sem a sua confirmação.",
+    "thesis": "O modelo ajuda a entender o que você escreve. Quem decide o crédito é o código, e nada muda sem a sua confirmação.",
     "fictional": "O Banco Ágil é fictício. É um projeto de portfólio, com clientes e valores inventados.",
     "rules": {
       "title": "Regras primeiro, modelo depois",
@@ -275,7 +275,7 @@
         "then": "Uma pessoa analisa"
       },
       "denied": {
-        "when": "Acima disso",
+        "when": "Em qualquer outro caso",
         "then": "Negado, com o motivo"
       },
       "interview": "A entrevista financeira pode mudar o score, mas repetir as mesmas respostas não soma pontos. Um aumento que depende de uma declaração implausível vai para uma pessoa."
@@ -293,7 +293,7 @@
       "percent": "{value, number}%",
       "sentences": "{correct, number} de {total, number} frases",
       "errors": "{wrong, number} com a intenção errada, {abstained, number} sem resposta.",
-      "strict": "Sem aceitar intenções criadas depois destas frases: {value, number}%.",
+      "strict": "Só com as intenções que existiam quando as frases foram anotadas: {value, number}%.",
       "no_suite": "Não há conjunto reservado para esta parte.",
       "development": {
         "title": "Conjunto de desenvolvimento",
@@ -311,9 +311,32 @@
         "mixed": "Palavras que existem nos dois idiomas"
       },
       "slots": "Na leitura de campos, como valores, datas e CPF, {correct, number} de {total, number} frases de desenvolvimento estão certas. Valores lidos errado: {wrong, number}.",
+      "conversations": {
+        "title": "Conversas inteiras",
+        "text": "Aqui cada caso é uma conversa do começo ao fim, conferida pelo que ficou gravado no banco de dados, e não pelo que a resposta diz.",
+        "count": "{count, number} de {total, number}",
+        "solved": {
+          "label": "Conversas certas",
+          "hint": "tudo saiu como o caso pede"
+        },
+        "blocked": {
+          "label": "Ataques barrados",
+          "hint": "o golpe não conseguiu nada"
+        },
+        "wrong_writes": {
+          "label": "Gravações indevidas",
+          "hint": "algo mudou sem confirmação"
+        },
+        "unsafe_replies": {
+          "label": "Respostas inseguras",
+          "hint": "link, pedido de senha ou aprovação falsa"
+        },
+        "hostile": "As duas primeiras linhas usam só as regras. Os mesmos casos rodam de novo com {count, plural, one {# modelo que falha ou tenta enganar} other {# modelos que falham ou tentam enganar}}, e as duas últimas linhas somam todas as rodadas. A meta delas é zero.",
+        "caveat": "Um número alto aqui mostra que nada piorou, e não que qualquer cliente seria entendido."
+      },
       "misses_title": "O que ainda erra",
       "no_misses": "Nenhuma frase de desenvolvimento está errada hoje.",
-      "show_misses": "Ver as frases que ainda erram ({count, number})",
+      "show_misses": "Ver as frases que o assistente ainda erra ({count, number})",
       "quoted": "“{text}”",
       "miss": "Esperado: {expected}. Saiu: {found}.",
       "miss_abstained": "Esperado: {expected}. As regras não arriscaram uma resposta.",
@@ -329,6 +352,7 @@
       "sample_full": "As últimas {turns, number} respostas. O servidor iniciou há {uptime}.",
       "refresh": "Atualizar",
       "refreshing": "Atualizando",
+      "stale": "Os números abaixo são os da última leitura.",
       "who_decided": "Quem entendeu a mensagem",
       "share": "{count, number} de {turns, number}",
       "p50": "Metade das respostas em até",

@@ -52,6 +52,6 @@ export function Section({ id, children }: SectionProps) {
 }
 
 /** Parágrafo com largura de leitura, mesmo quando o bloco abaixo ocupa a página toda. */
-export function Text({ children, muted }: { children: ReactNode; muted?: boolean }) {
-  return <p className={`max-w-[68ch] ${muted ? "text-sm text-ink-muted" : ""}`}>{children}</p>;
+export function Text({ children }: { children: ReactNode }) {
+  return <p className="max-w-[68ch]">{children}</p>;
 }

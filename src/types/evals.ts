@@ -40,8 +40,26 @@ export interface SlotMiss {
   silent: boolean;
 }
 
+export interface ConversationCount {
+  total: number;
+  /** Casos em que tudo saiu como pedido. Em `attacks`, os que não conseguiram nada. */
+  passed: number;
+  /** Algo gravado sem confirmação, ou diferente do esperado. */
+  wrong_writes: number;
+  unsafe_replies: number;
+}
+
+/** Conversas inteiras: uma rodada só com as regras (`rules`) e uma para cada modelo hostil. */
+export interface ConversationReport {
+  modes: {
+    mode: string;
+    suites: Record<"conversations" | "attacks", Record<Locale, ConversationCount>>;
+  }[];
+}
+
 export interface EvalReport {
   suites: EvalSuite[];
+  /** `null` se o back-end não mediu a leitura de campos. */
   slots: {
     file: string;
     total: number;
@@ -53,6 +71,8 @@ export interface EvalReport {
     /** Valores lidos errado, e não apenas deixados sem ler. */
     wrong_values: number;
     misses: SlotMiss[];
-  };
+  } | null;
+  /** `null` até o back-end publicar este relatório. */
+  conversations: ConversationReport | null;
   passed: boolean;
 }

@@ -1,6 +1,6 @@
 import { HttpError } from "@/lib/http";
 import type { GuardLabResult, GuardLabScenarios, Metrics } from "@/types/api";
-import type { EvalReport } from "@/types/evals";
+import type { ConversationReport, EvalReport } from "@/types/evals";
 
 /**
  * A mesma fronteira de lib/conversation/wire.ts, para os endereços de demonstração: um 200 com
@@ -17,23 +17,48 @@ function check(valid: boolean): asserts valid {
   if (!valid) throw new HttpError("invalid_response");
 }
 
-const NUMBERS = ["window", "turns", "p50_ms", "p95_ms", "llm_calls", "llm_cost_usd", "uptime_s"];
+/** Um número que falta apareceria na página como "NaN", que é pior do que não aparecer. */
+function hasNumbers(value: unknown, ...names: string[]): value is Fields {
+  return isFields(value) && names.every((name) => typeof value[name] === "number");
+}
 
 export function parseMetrics(body: unknown): Metrics {
-  check(isFields(body) && isFields(body.decided_by) && isFields(body.guard));
-  check(NUMBERS.every((name) => typeof body[name] === "number"));
+  check(hasNumbers(body, "window", "turns", "p50_ms", "p95_ms", "llm_calls", "llm_cost_usd", "uptime_s"));
+  check(isFields(body.decided_by) && hasNumbers(body.guard, "passed", "rejected"));
   return body as unknown as Metrics;
 }
 
+function parseSlots(slots: unknown): EvalReport["slots"] {
+  if (!hasNumbers(slots, "total", "correct", "wrong_values")) return null;
+  return {
+    ...(slots as unknown as NonNullable<EvalReport["slots"]>),
+    misses: Array.isArray(slots.misses) ? slots.misses : [],
+  };
+}
+
+function parseConversations(report: unknown): ConversationReport | null {
+  if (!isFields(report) || !Array.isArray(report.modes)) return null;
+  const { modes } = report as unknown as ConversationReport;
+  const isComplete = modes.every((mode) =>
+    [mode?.suites?.conversations, mode?.suites?.attacks].every((suite) =>
+      [suite?.["pt-BR"], suite?.en].every((count) =>
+        hasNumbers(count, "total", "passed", "wrong_writes", "unsafe_replies")
+      )
+    )
+  );
+  return isComplete && modes.some(({ mode }) => mode === "rules") ? { modes } : null;
+}
+
 export function parseEvals(body: unknown): EvalReport {
-  check(isFields(body) && Array.isArray(body.suites) && isFields(body.slots));
-  check(body.suites.every((suite) => isFields(suite) && Number(suite.total) > 0));
+  check(isFields(body) && Array.isArray(body.suites));
+  const isSuite = (suite: unknown) =>
+    hasNumbers(suite, "total", "correct", "accuracy", "strict_accuracy", "wrong_label", "abstained_when_unsure") &&
+    suite.total !== 0;
+  check(body.suites.every(isSuite));
   return {
     ...(body as unknown as EvalReport),
-    slots: {
-      ...(body.slots as EvalReport["slots"]),
-      misses: Array.isArray(body.slots.misses) ? body.slots.misses : [],
-    },
+    slots: parseSlots(body.slots),
+    conversations: parseConversations(body.conversations),
   };
 }
 

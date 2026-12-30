@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useFailureText } from "@/components/chat/useFailureText";
 import { deciderKey } from "@/components/trace/describe";
 import { useQuantity } from "@/components/trace/useQuantity";
 import { Button } from "@/components/ui/Button";
@@ -86,10 +87,11 @@ function Numbers({ metrics }: { metrics: Metrics }) {
 export function LiveNumbers() {
   const t = useTranslations("how.live");
   const locale = useLocale();
+  const failureText = useFailureText();
   const remote = useRemote(demoApi.getMetrics);
   const { value: metrics, loading, failure, reload } = remote;
 
-  if (!metrics || failure) return <RemoteNotice remote={remote} missing={t("missing")} />;
+  if (!metrics) return <RemoteNotice remote={remote} missing={t("missing")} />;
 
   const uptime = uptimeText(metrics.uptime_s, locale);
   const { turns, window } = metrics;
@@ -116,6 +118,11 @@ export function LiveNumbers() {
           {t(loading ? "refreshing" : "refresh")}
         </Button>
       </div>
+      {failure && (
+        <p role="alert" className="text-sm text-danger">
+          {`${failureText(failure)} ${t("stale")}`}
+        </p>
+      )}
       {turns > 0 && <Numbers metrics={metrics} />}
     </div>
   );

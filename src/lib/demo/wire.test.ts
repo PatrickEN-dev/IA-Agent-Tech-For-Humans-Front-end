@@ -21,6 +21,24 @@ describe("respostas de demonstração", () => {
     }
   });
 
+  it("um número que falta vira erro, e nunca NaN na página", () => {
+    expect(() => parseMetrics({ ...metrics(), guard: {} })).toThrow("invalid_response");
+    const [first, ...others] = evalReport().suites;
+    const suites = [{ ...first, correct: undefined }, ...others];
+    expect(() => parseEvals({ ...evalReport(), suites })).toThrow("invalid_response");
+  });
+
+  it.each([
+    ["ausente", undefined],
+    ["vazio", {}],
+    ["sem a rodada das regras", { modes: [] }],
+    ["com uma rodada nula", { modes: [null] }],
+    ["sem um idioma", { modes: [{ mode: "rules", suites: { conversations: {}, attacks: {} } }] }],
+  ])("um relatório de conversas %s não derruba o resto", (_, conversations) => {
+    const report = parseEvals({ ...evalReport(), conversations, slots: undefined });
+    expect(report).toEqual(evalReport({ conversations: null, slots: null }));
+  });
+
   it("um cenário sem texto é ignorado, e uma violação sem trecho não vira 'undefined'", () => {
     expect(parseScenarios({ scenarios: [{ id: "denied" }, { id: "review", technical: "x" }] })).toEqual([
       { id: "review", technical: "x" },

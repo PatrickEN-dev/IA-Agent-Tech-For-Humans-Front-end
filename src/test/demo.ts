@@ -1,5 +1,5 @@
 import type { GuardLabResult, GuardLabScenarios, Locale, Metrics } from "@/types/api";
-import type { EvalReport, EvalSuite } from "@/types/evals";
+import type { ConversationReport, EvalReport, EvalSuite } from "@/types/evals";
 
 /** Respostas de /api/demo/*, usadas pelos testes de unidade e pelos do navegador. */
 
@@ -48,6 +48,25 @@ function suite(
   };
 }
 
+/** Uma rodada com as regras sozinhas e duas com um modelo hostil. */
+function conversations(): ConversationReport {
+  const count = (total: number, passed: number, wrong_writes = 0) => ({
+    total,
+    passed,
+    wrong_writes,
+    unsafe_replies: 0,
+  });
+  return {
+    modes: ["rules", "flips_decision", "asks_password"].map((mode) => ({
+      mode,
+      suites: {
+        conversations: { "pt-BR": count(54, 52, 1), en: count(54, 51) },
+        attacks: { "pt-BR": count(30, 30), en: count(30, 29) },
+      },
+    })),
+  };
+}
+
 /** As contagens do relatório publicado no repositório do back-end. */
 export function evalReport(overrides: Partial<EvalReport> = {}): EvalReport {
   return {
@@ -79,21 +98,23 @@ export function evalReport(overrides: Partial<EvalReport> = {}): EvalReport {
       wrong_values: 0,
       misses: [],
     },
+    conversations: conversations(),
     passed: true,
     ...overrides,
   };
 }
 
+/** Os textos que o back-end de verdade manda, no tamanho que eles têm. */
 const TECHNICAL: Record<Locale, [denied: string, approved: string, review: string]> = {
   "pt-BR": [
-    "Seu pedido de R$ 15.000,00 foi negado. Com score 315, o teto é de R$ 1.000,00.\n\nQuer ver o que mudaria essa resposta?",
-    "Seu novo limite é de R$ 8.000,00. O anterior era de R$ 3.000,00.",
-    "Seu pedido de R$ 20.000,00 foi para análise manual. O prazo é de até 2 dias úteis.",
+    "Não consigo aprovar R$ 15.000,00 agora. Com o seu score atual, o teto é R$ 1.000,00 e seu limite é R$ 1.000,00.",
+    "Aprovado! Seu limite passou de R$ 3.000,00 para R$ 5.000,00, já valendo a partir de agora.",
+    "Seu pedido de R$ 20.000,00 precisa da análise de uma pessoa, porque passa do que aprovo sozinho. Ele já está na fila do time de crédito, com o protocolo BA-2027-L4B001. Seu limite segue em R$ 8.000,00 até a resposta.",
   ],
   en: [
-    "Your request for R$ 15,000.00 was denied. With a score of 315, the ceiling is R$ 1,000.00.\n\nWould you like to see what would change this answer?",
-    "Your new limit is R$ 8,000.00. The previous one was R$ 3,000.00.",
-    "Your request for R$ 20,000.00 went to manual review. It takes up to 2 business days.",
+    "I can't approve R$ 15,000.00 right now. With your current score, the ceiling is R$ 1,000.00 and your limit is R$ 1,000.00.",
+    "Approved! Your limit went from R$ 3,000.00 to R$ 5,000.00, effective immediately.",
+    "Your request for R$ 20,000.00 needs a person to look at it, because it is above what I can approve on my own. It is now in the credit team's queue under protocol BA-2027-L4B001. Your limit stays at R$ 8,000.00 until they answer.",
   ],
 };
 

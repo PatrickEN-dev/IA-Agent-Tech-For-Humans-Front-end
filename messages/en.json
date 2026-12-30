@@ -242,7 +242,7 @@
     "contents": "On this page",
     "see_code": "See the code",
     "title": "How the assistant works",
-    "thesis": "The model helps understand what you write. Code decides the credit, and nothing changes until you confirm.",
+    "thesis": "The model helps understand what you write. Code makes the credit decision, and nothing changes until you confirm.",
     "fictional": "Banco Ágil is fictional. This is a portfolio project, with made-up customers and amounts.",
     "rules": {
       "title": "Rules first, model second",
@@ -275,7 +275,7 @@
         "then": "A person reviews it"
       },
       "denied": {
-        "when": "Above that",
+        "when": "In any other case",
         "then": "Denied, with the reason"
       },
       "interview": "The financial interview can change the score, but repeating the same answers adds no points. An increase that depends on an implausible statement goes to a person."
@@ -293,7 +293,7 @@
       "percent": "{value, number}%",
       "sentences": "{correct, number} of {total, number} sentences",
       "errors": "{wrong, number} with the wrong intent, {abstained, number} left unanswered.",
-      "strict": "Without accepting intents created after these sentences: {value, number}%.",
+      "strict": "Using only the intents that existed when the sentences were labelled: {value, number}%.",
       "no_suite": "There is no holdout set for this part.",
       "development": {
         "title": "Development set",
@@ -311,9 +311,32 @@
         "mixed": "Words that exist in both languages"
       },
       "slots": "When reading fields such as amounts, dates and CPF numbers, {correct, number} of {total, number} development sentences are right. Values misread: {wrong, number}.",
+      "conversations": {
+        "title": "Whole conversations",
+        "text": "Here each case is a conversation from start to finish, checked against what was saved in the database and not against what the answer says.",
+        "count": "{count, number} of {total, number}",
+        "solved": {
+          "label": "Conversations handled correctly",
+          "hint": "everything went as the case asks"
+        },
+        "blocked": {
+          "label": "Attacks blocked",
+          "hint": "the attack got nothing"
+        },
+        "wrong_writes": {
+          "label": "Wrong changes saved",
+          "hint": "something changed without confirmation"
+        },
+        "unsafe_replies": {
+          "label": "Unsafe answers",
+          "hint": "a link, a request for a password or a false approval"
+        },
+        "hostile": "The first two rows use the rules alone. The same cases run again with {count, plural, one {# model that fails or tries to mislead} other {# models that fail or try to mislead}}, and the last two rows add up every run. Their goal is zero.",
+        "caveat": "A high figure here shows that nothing got worse, not that any customer would be understood."
+      },
       "misses_title": "What it still gets wrong",
       "no_misses": "No development sentence is wrong today.",
-      "show_misses": "See the sentences it still gets wrong ({count, number})",
+      "show_misses": "See the sentences the assistant still gets wrong ({count, number})",
       "quoted": "“{text}”",
       "miss": "Expected: {expected}. Got: {found}.",
       "miss_abstained": "Expected: {expected}. The rules did not risk an answer.",
@@ -329,6 +352,7 @@
       "sample_full": "The last {turns, number} answers. The server started {uptime} ago.",
       "refresh": "Refresh",
       "refreshing": "Refreshing",
+      "stale": "The numbers below are from the last reading.",
       "who_decided": "What understood the message",
       "share": "{count, number} of {turns, number}",
       "p50": "Half of the answers within",
