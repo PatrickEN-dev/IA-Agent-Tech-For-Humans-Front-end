@@ -26,7 +26,10 @@ beforeEach(() => {
   create.mockResolvedValue({ ...ACTIVE, token: "t0k" });
   revoke.mockResolvedValue();
 });
-afterEach(() => void vi.resetAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.resetAllMocks();
+});
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <NextIntlClientProvider locale="en" messages={{}}>
@@ -34,12 +37,16 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   </NextIntlClientProvider>
 );
 
-async function setup() {
+function renderAccess() {
   const session = (id: string) => snapshot({ session_id: id, account: "sandbox" });
-  const hook = renderHook(({ id }) => useAgentAccess(session(id)), {
+  return renderHook(({ id }) => useAgentAccess(session(id)), {
     wrapper,
     initialProps: { id: "S1" },
   });
+}
+
+async function setup() {
+  const hook = renderAccess();
   await waitFor(() => expect(hook.result.current.access).not.toBeNull());
   return hook;
 }
@@ -102,6 +109,20 @@ describe("acesso de um agente", () => {
     await act(() => oldReload());
     await act(async () => fresh.release(ACTIVE));
     expect(result.current.active).toBe(true);
+  });
+
+  it("na hora em que vence, pergunta de novo e deixa de valer", async () => {
+    vi.useFakeTimers();
+    const expires_at = new Date(Date.now() + 60_000).toISOString();
+    read.mockResolvedValueOnce({ ...ACTIVE, expires_at });
+    const { result } = renderAccess();
+    await act(() => vi.advanceTimersByTimeAsync(59_000));
+    expect(result.current.active).toBe(true);
+    expect(read).toHaveBeenCalledTimes(1);
+
+    await act(() => vi.advanceTimersByTimeAsync(3_000));
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(result.current.active).toBe(false);
   });
 
   it("uma falha ao criar explica o motivo e não inventa um acesso", async () => {

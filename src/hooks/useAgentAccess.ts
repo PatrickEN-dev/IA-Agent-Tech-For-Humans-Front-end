@@ -59,6 +59,16 @@ export function useAgentAccess(session: SessionView) {
     void reload();
   }, [reload]);
 
+  // O acesso vence sem aviso. Perguntar de novo nessa hora encerra as consultas periódicas da
+  // conversa, que só existem por causa dele e mantêm acordado um servidor gratuito.
+  const expiresAt = access?.expires_at ?? null;
+  useEffect(() => {
+    const left = expiresAt === null ? 0 : Date.parse(expiresAt) - Date.now();
+    if (left <= 0) return;
+    const timer = setTimeout(() => void reload(), left + 1000);
+    return () => clearTimeout(timer);
+  }, [expiresAt, reload]);
+
   const run = async (action: (id: string) => Promise<void>) => {
     if (!sessionId || busy) return;
     setBusy(true);
