@@ -30,6 +30,8 @@ export function byLanguage(suites: EvalSuite[]): LanguageResult[] {
 /** Uma frase errada: o que era esperado e o que saiu (`null` se as regras não arriscaram nada). */
 export interface Miss {
   text: string;
+  /** O idioma da frase, que quase sempre não é o da página. `undefined` em um conjunto misto. */
+  lang: Locale | undefined;
   expected: string;
   found: string | null;
 }
@@ -39,14 +41,16 @@ const asText = (value: unknown) => (typeof value === "string" ? value : JSON.str
 export function publishedMisses({ suites, slots }: EvalReport): Miss[] {
   return [
     ...suites
-      .flatMap((suite) => suite.misses ?? [])
-      .map(({ text, expected, found }) => ({
+      .flatMap(({ misses, lang }) => (misses ?? []).map((miss) => ({ ...miss, lang })))
+      .map(({ text, lang, expected, found }) => ({
         text,
+        lang: lang === "mixed" ? undefined : lang,
         expected: asText(expected),
         found: found === "\u2014" || !found ? null : asText(found),
       })),
-    ...(slots?.misses ?? []).map(({ text, expected, found }) => ({
+    ...(slots?.misses ?? []).map(({ text, lang, expected, found }) => ({
       text,
+      lang,
       expected: asText(expected),
       found: found === null || found === undefined ? null : asText(found),
     })),
