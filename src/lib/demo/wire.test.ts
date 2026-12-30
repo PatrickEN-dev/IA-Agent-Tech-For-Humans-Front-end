@@ -28,6 +28,31 @@ describe("respostas de demonstração", () => {
     expect(() => parseEvals({ ...evalReport(), suites })).toThrow("invalid_response");
   });
 
+  it("o que não é número nem texto fica de fora das métricas, e a página continua", () => {
+    const broken = {
+      ...metrics(),
+      decided_by: { rule: 8, model: "1", state: null },
+      version: undefined,
+      commit: 1234567,
+      model: { name: "x" },
+    };
+    expect(parseMetrics(broken)).toMatchObject({
+      decided_by: { rule: 8 },
+      version: "",
+      commit: null,
+      model: null,
+    });
+  });
+
+  it("um erro publicado sem a frase é ignorado, e uma suíte sem nome não serve", () => {
+    const [first, ...others] = evalReport().suites;
+    const misses = [null, {}, { text: "oi", expected: "greeting", found: null }];
+    const report = { ...evalReport(), suites: [{ ...first, misses }, ...others] };
+    expect(parseEvals(report).suites[0].misses).toEqual([misses[2]]);
+    const unnamed = { ...evalReport(), suites: [{ ...first, file: {} }] };
+    expect(() => parseEvals(unnamed)).toThrow("invalid_response");
+  });
+
   it.each([
     ["ausente", undefined],
     ["vazio", {}],

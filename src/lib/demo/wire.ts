@@ -1,4 +1,4 @@
-import { isFields, type Fields } from "@/lib/fields";
+import { isFields, isNumber, textOrNull, type Fields } from "@/lib/fields";
 import { HttpError } from "@/lib/http";
 import type { GuardLabResult, GuardLabScenarios, Metrics } from "@/types/api";
 import type { ConversationReport, EvalReport } from "@/types/evals";
@@ -20,14 +20,27 @@ function hasNumbers(value: unknown, ...names: string[]): value is Fields {
 export function parseMetrics(body: unknown): Metrics {
   check(hasNumbers(body, "window", "turns", "p50_ms", "p95_ms", "llm_calls", "llm_cost_usd", "uptime_s"));
   check(isFields(body.decided_by) && hasNumbers(body.guard, "passed", "rejected"));
-  return body as unknown as Metrics;
+  const deciders = Object.entries(body.decided_by).filter(([, count]) => isNumber(count));
+  return {
+    ...(body as unknown as Metrics),
+    decided_by: Object.fromEntries(deciders) as Metrics["decided_by"],
+    version: textOrNull(body.version) ?? "",
+    commit: textOrNull(body.commit),
+    model: textOrNull(body.model),
+  };
+}
+
+/** Uma frase errada sem a frase não tem o que mostrar. `null` continua sendo "não publicadas". */
+function parseMisses<T>(misses: T[] | null): T[] | null {
+  if (!Array.isArray(misses)) return null;
+  return misses.filter((miss) => isFields(miss) && textOrNull(miss.text) !== null);
 }
 
 function parseSlots(slots: unknown): EvalReport["slots"] {
   if (!hasNumbers(slots, "total", "correct", "wrong_values")) return null;
   return {
     ...(slots as unknown as NonNullable<EvalReport["slots"]>),
-    misses: Array.isArray(slots.misses) ? slots.misses : [],
+    misses: parseMisses((slots as unknown as NonNullable<EvalReport["slots"]>).misses) ?? [],
   };
 }
 
@@ -47,11 +60,15 @@ function parseConversations(report: unknown): ConversationReport | null {
 export function parseEvals(body: unknown): EvalReport {
   check(isFields(body) && Array.isArray(body.suites));
   const isSuite = (suite: unknown) =>
+    isFields(suite) &&
+    textOrNull(suite.file) !== null &&
     hasNumbers(suite, "total", "correct", "accuracy", "strict_accuracy", "wrong_label", "abstained_when_unsure") &&
     suite.total !== 0;
   check(body.suites.every(isSuite));
+  const report = body as unknown as EvalReport;
   return {
-    ...(body as unknown as EvalReport),
+    ...report,
+    suites: report.suites.map((suite) => ({ ...suite, misses: parseMisses(suite.misses) })),
     slots: parseSlots(body.slots),
     conversations: parseConversations(body.conversations),
   };

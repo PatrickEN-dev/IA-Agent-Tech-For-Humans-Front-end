@@ -75,7 +75,7 @@ function Numbers({ metrics }: { metrics: Metrics }) {
           )}
         </Fact>
         <Fact label={t("version")}>
-          {commit ? `${metrics.version} · ${commit.slice(0, 7)}` : metrics.version}
+          {[metrics.version, commit?.slice(0, 7)].filter(Boolean).join(" · ")}
         </Fact>
       </dl>
     </div>

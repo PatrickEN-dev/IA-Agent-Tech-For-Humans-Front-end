@@ -19,6 +19,6 @@ export function useDeadline(expiresAt: string): "running" | "passed" | "unknown"
     return () => clearTimeout(timer);
   }, [deadline]);
 
-  if (!known) return "unknown";
+  if (!known || Number.isNaN(deadline)) return "unknown";
   return now >= deadline ? "passed" : "running";
 }

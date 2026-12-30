@@ -30,6 +30,11 @@ describe("parseDecision", () => {
     expect(parseDecision({ ...decision(), ...broken })).toBeNull();
   });
 
+  it("um motivo ou uma data que não são texto ficam de fora, em vez de derrubar a página", () => {
+    const broken = { ...decision(), analyst_reason: { pt: "Renda" }, created_at: 1735600000 };
+    expect(parseDecision(broken)).toMatchObject({ analyst_reason: null, created_at: "" });
+  });
+
   it("uma mudança que não diz se é alcançável não é oferecida como caminho", () => {
     const counterfactuals = [{ code: "X", text: "Outra coisa" }];
     expect(parseDecision({ ...decision(), counterfactuals })!.counterfactuals).toEqual([
