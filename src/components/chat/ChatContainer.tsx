@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useChat } from "@/hooks/useChat";
 import { connectionOf, lastProtocolOf } from "@/lib/conversation/selectors";
+import { proposalFor } from "@/lib/credit/proposals";
 import { AnswerCards } from "./AnswerCards";
 import { ChatFooter } from "./ChatFooter";
 import { ChatHeader } from "./ChatHeader";
@@ -46,6 +47,12 @@ export function ChatContainer() {
                 isLatest={message === messages.at(-1)}
                 disabled={pending}
                 onChip={chat.sendChip}
+                credit={{
+                  sessionId: session.session_id,
+                  proposal: proposalFor(message, state),
+                  onResolve: chat.resolveAction,
+                  onDecisionChange: chat.updateDecision,
+                }}
               />
             )}
           />
@@ -58,7 +65,6 @@ export function ChatContainer() {
               onDraft={chat.saveDraft}
               onSend={chat.send}
               onChip={chat.sendChip}
-              onResolveAction={chat.resolveAction}
               onRestart={chat.restart}
               onSelectPersona={chat.loginAsPersona}
               onCreateAccount={chat.startSignup}

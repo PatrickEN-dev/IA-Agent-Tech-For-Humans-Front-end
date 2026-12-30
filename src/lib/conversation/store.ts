@@ -3,6 +3,7 @@ import type {
   ActionDecision,
   ChatResponse,
   ConversationStatus,
+  Decision,
   DemoPersona,
   DemoPersonasResponse,
   Locale,
@@ -263,7 +264,13 @@ export class ConversationStore {
   async resolveAction(decision: ActionDecision, label: string, locale: Locale): Promise<void> {
     const action = this.state.session.proposed_action;
     if (!action) return;
-    await this.deliver({ content: label, action: { id: action.id, decision } }, newId(), locale);
+    // Os botões seguem na tela depois de uma falha: o novo clique toma o lugar do que não foi.
+    const failed = this.state.messages.find(
+      (message) =>
+        message.role === "user" && message.status === "failed" && message.action?.id === action.id
+    );
+    const id = failed?.id ?? newId();
+    await this.deliver({ content: label, action: { id: action.id, decision } }, id, locale);
   }
 
   /** Reenvia uma mensagem que falhou, com o mesmo id: se ela já tinha chegado, nada se repete. */
@@ -313,6 +320,17 @@ export class ConversationStore {
     if (!data || changed()) return;
     this.update({
       demo: { personas: data.personas, notice: data.aviso, signupEnabled: data.signup_enabled },
+    });
+  }
+
+  /** Uma decisão que mudou fora de um turno, como a que foi para análise humana. */
+  updateDecision(decision: Decision): void {
+    this.update({
+      messages: this.state.messages.map((message) =>
+        message.role === "assistant" && message.decision?.protocol === decision.protocol
+          ? { ...message, decision }
+          : message
+      ),
     });
   }
 

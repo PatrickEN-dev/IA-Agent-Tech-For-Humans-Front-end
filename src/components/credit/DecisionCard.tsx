@@ -129,10 +129,10 @@ export function DecisionCard({ decision, lang }: DecisionCardProps) {
         )}
         <Disclosure summary={t("about_policy")}>
           <p className="text-ink-muted">{t("about_policy_text")}</p>
-          <p className="mt-2 text-xs text-ink-muted [overflow-wrap:anywhere]">
-            {t("policy", { version: decision.policy_version, rule: decision.rule_id })}
-          </p>
         </Disclosure>
+        <p className="py-2.5 text-xs text-ink-muted [overflow-wrap:anywhere]">
+          {t("policy", { version: decision.policy_version, rule: decision.rule_id })}
+        </p>
       </footer>
     </article>
   );

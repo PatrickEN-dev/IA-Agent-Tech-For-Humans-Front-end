@@ -75,8 +75,6 @@
     "yes": { "label": "Yes", "message": "yes" },
     "no": { "label": "No", "message": "no" },
     "cancel": { "label": "Cancel", "message": "cancel" },
-    "confirm_action": { "label": "Confirm", "message": "Confirm" },
-    "reject_action": { "label": "Not now", "message": "Not now" },
     "consultar_limite": { "label": "Check my limit", "message": "show me my credit limit" },
     "solicitar_aumento": { "label": "Request an increase", "message": "I want to increase my limit" },
     "cotacao_cambio": { "label": "Exchange rates", "message": "exchange rates" },
@@ -215,7 +213,28 @@
       "factor_points": "{points} of {max}",
       "about_policy": "About this policy",
       "about_policy_text": "These are the rules of a fictional bank, written for a technical challenge. In them, type of work and number of dependents change the score. A real bank would have to justify that.",
-      "policy": "Version {version} · rule {rule}"
+      "policy": "Policy {version} · rule {rule}"
+    },
+    "confirm": {
+      "confirm": "Confirm",
+      "reject": "Not now",
+      "change": "From {from} to {to}",
+      "profile_title": "Financial profile update",
+      "profile_effect": "Your answers recalculate the score. The limit does not change.",
+      "external_agent": "Requested by an external agent on your behalf",
+      "expected": {
+        "approved": "Under the current rules, approval is immediate.",
+        "pending_review": "Under the current rules, a person reviews it before approving.",
+        "denied": "Under the current rules, this request would not be approved."
+      },
+      "valid_until": "Nothing changes until you confirm. Valid until {time}.",
+      "nothing_yet": "Nothing changes until you confirm.",
+      "ending": {
+        "confirmed": "Confirmed by you.",
+        "rejected": "You declined. Nothing changed.",
+        "expired": "Time ran out and nothing changed. If you still want it, ask again.",
+        "closed": "This proposal is no longer open."
+      }
     },
     "counterfactual": {
       "reachable": "Possible today",

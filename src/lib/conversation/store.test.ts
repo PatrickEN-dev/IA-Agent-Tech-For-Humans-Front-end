@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "@/lib/http";
 import type { ChatApi } from "@/services/api.service";
 import type { ProposedAction } from "@/types/api";
-import { chatResponse, persona, snapshot } from "@/test/builders";
+import { chatResponse, decision, persona, snapshot } from "@/test/builders";
 import { ConversationStore, type SessionIdStorage } from "./store";
 
 const PROPOSAL: ProposedAction = {
@@ -432,6 +432,30 @@ describe("ação proposta", () => {
     ]);
     expect(api.sendMessage).not.toHaveBeenCalled();
     expect(texts().slice(-2)).toEqual(["Confirmar", "Feito"]);
+  });
+
+  it("clicar de novo depois de uma falha troca a mensagem que falhou, em vez de somar outra", async () => {
+    const { api, store, texts } = setup();
+    api.init.mockResolvedValueOnce(chatResponse({ session_id: "S1", proposed_action: PROPOSAL }));
+    await store.start("pt-BR");
+    const before = texts().length;
+
+    api.resolveAction.mockRejectedValueOnce(new HttpError("timeout"));
+    await store.resolveAction("confirm", "Confirmar", "pt-BR");
+    await store.resolveAction("reject", "Agora não", "pt-BR");
+    expect(texts().slice(before)).toEqual(["Agora não", "Feito"]);
+  });
+
+  it("uma decisão que foi para análise humana muda no lugar dela", async () => {
+    const { api, store } = setup();
+    api.init.mockResolvedValueOnce(chatResponse({ session_id: "S1", decision: decision() }));
+    await store.start("pt-BR");
+    await store.send("oi", "pt-BR");
+    store.updateDecision(decision({ outcome: "pending_review" }));
+
+    const [first, , last] = store.getState().messages;
+    expect(first).toMatchObject({ decision: { outcome: "pending_review" } });
+    expect(last).toMatchObject({ decision: null });
   });
 
   it("sem proposta aberta, não faz nada", async () => {

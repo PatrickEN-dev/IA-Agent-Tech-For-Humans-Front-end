@@ -75,8 +75,6 @@
     "yes": { "label": "Sim", "message": "sim" },
     "no": { "label": "Não", "message": "não" },
     "cancel": { "label": "Cancelar", "message": "cancelar" },
-    "confirm_action": { "label": "Confirmar", "message": "Confirmar" },
-    "reject_action": { "label": "Agora não", "message": "Agora não" },
     "consultar_limite": { "label": "Consultar limite", "message": "quero ver meu limite" },
     "solicitar_aumento": { "label": "Solicitar aumento", "message": "quero aumentar meu limite" },
     "cotacao_cambio": { "label": "Cotação de moedas", "message": "cotação de moedas" },
@@ -215,7 +213,28 @@
       "factor_points": "{points} de {max}",
       "about_policy": "Sobre esta política",
       "about_policy_text": "São regras de um banco fictício, criadas para um desafio técnico. Nelas, o tipo de trabalho e o número de dependentes mudam o score. Um banco de verdade teria que justificar isso.",
-      "policy": "Versão {version} · regra {rule}"
+      "policy": "Política {version} · regra {rule}"
+    },
+    "confirm": {
+      "confirm": "Confirmar",
+      "reject": "Agora não",
+      "change": "De {from} para {to}",
+      "profile_title": "Atualização do perfil financeiro",
+      "profile_effect": "Suas respostas recalculam o score. O limite não muda.",
+      "external_agent": "Pedido por um agente externo, em seu nome",
+      "expected": {
+        "approved": "Pela regra atual, a aprovação é imediata.",
+        "pending_review": "Pela regra atual, uma pessoa analisa antes de aprovar.",
+        "denied": "Pela regra atual, este pedido não seria aprovado."
+      },
+      "valid_until": "Nada muda antes de você confirmar. Vale até {time}.",
+      "nothing_yet": "Nada muda antes de você confirmar.",
+      "ending": {
+        "confirmed": "Confirmado por você.",
+        "rejected": "Você recusou. Nada mudou.",
+        "expired": "O prazo passou e nada mudou. Se ainda quiser, peça de novo.",
+        "closed": "Esta proposta não vale mais."
+      }
     },
     "counterfactual": {
       "reachable": "Possível hoje",
