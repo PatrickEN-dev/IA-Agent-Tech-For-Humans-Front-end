@@ -84,6 +84,30 @@ test("recarregar a tela inicial não a troca por uma espera", async ({ page, api
   server.open();
 });
 
+test("sem a sessão aberta, a tela não mostra clientes que não daria para usar", async ({
+  page,
+  api,
+  copy,
+  home,
+}) => {
+  await api.reply("unified/init", {}, 500);
+  await page.clock.install();
+  const answered = page.waitForResponse("**/api/demo/personas");
+  await page.goto(home);
+  await answered;
+  const maria = page.getByRole("button", { name: /Maria Helena Santos/ });
+  await expect(page.getByText(copy.entry.explore.waiting).locator("visible=true")).toBeVisible();
+  await expect(maria).toHaveCount(0);
+
+  // A abertura falhou de vez: a lista que chegou não serve para nada, e a tela diz isso.
+  const missing = page.getByText(copy.entry.explore.missing).locator("visible=true");
+  await expect(async () => {
+    await page.clock.runFor(3_000);
+    await expect(missing).toBeVisible({ timeout: 250 });
+  }).toPass();
+  await expect(maria).toHaveCount(0);
+});
+
 test("recarregar uma conversa não mostra a tela inicial nem por um instante", async ({
   page,
   api,

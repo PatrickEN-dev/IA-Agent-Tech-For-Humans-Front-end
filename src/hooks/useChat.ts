@@ -47,8 +47,11 @@ export function useChat() {
     delete document.documentElement.dataset.resuming;
   }, [locale]);
 
+  // Junto com a abertura, e não depois dela: em um 4G lento, uma chamada esperando a outra adiava em
+  // meio segundo o momento em que dá para entrar como um cliente. Se a abertura falhou, espera a nova
+  // tentativa.
   useEffect(() => {
-    if (phase === "ready") void store.loadDemo(locale);
+    if (phase !== "failed") void store.loadDemo(locale);
   }, [phase, locale]);
 
   useEffect(() => {
