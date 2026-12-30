@@ -184,5 +184,48 @@
     "title": "This screen stopped working",
     "text": "That was our fault. Your conversation is still saved on the server.",
     "retry": "Try again"
+  },
+  "credit": {
+    "kind": {
+      "limit_increase": "Limit increase",
+      "limit_decrease": "Limit decrease",
+      "interview": "Financial interview"
+    },
+    "outcome": {
+      "approved": "Approved",
+      "already_covered": "Already within your limit",
+      "pending_review": "With a person for review",
+      "denied": "Not approved",
+      "scored": "Counted towards the score",
+      "recorded_only": "Saved, score unchanged"
+    },
+    "decision": {
+      "protocol": "Protocol",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copy_label": "Copy protocol {protocol}",
+      "copy_failed": "Couldn't copy it. Select the number and copy it.",
+      "limit_change": "Limit from {from} to {to}",
+      "score_change": "Score from {from} to {to}",
+      "external_agent": "Requested by an external agent",
+      "why": "Why",
+      "what_would_change": "What would change this",
+      "analyst": "Decided by a person",
+      "factors": "How this score is built",
+      "factor_points": "{points} of {max}",
+      "about_policy": "About this policy",
+      "about_policy_text": "These are the rules of a fictional bank, written for a technical challenge. In them, type of work and number of dependents change the score. A real bank would have to justify that.",
+      "policy": "Version {version} · rule {rule}"
+    },
+    "counterfactual": {
+      "reachable": "Possible today",
+      "unreachable": "Out of reach today"
+    },
+    "bar": {
+      "limit": "Limit",
+      "ceiling": "Ceiling for score {score}",
+      "review": "Goes to a person up to",
+      "requested": "Amount requested"
+    }
   }
 }

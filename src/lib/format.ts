@@ -24,3 +24,10 @@ export function formatTime(date: Date, locale: Locale): string {
 export function keepMoneyTogether(text: string): string {
   return text.replace(/R\$ (?=\d)/g, "R$\u00a0");
 }
+
+/** Data e hora de um registro. `null` se o servidor mandou algo que não é data. */
+export function formatDateTime(value: string, locale: Locale): string | null {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+}

@@ -1,4 +1,4 @@
-import type { ChatResponse, DemoPersona, SessionSnapshot } from "@/types/api";
+import type { ChatResponse, Decision, DemoPersona, SessionSnapshot } from "@/types/api";
 
 /** Objetos completos do contrato, para cada teste dizer só o que importa nele. */
 
@@ -55,6 +55,36 @@ export function persona(overrides: Partial<DemoPersona> = {}): DemoPersona {
     limite_atual: 500,
     max_limit_for_score: 1000,
     perfil: "Score 315",
+    ...overrides,
+  };
+}
+
+/** Maria pede R$ 15.000 com score 315: números e motivos que a política de verdade devolve. */
+export function decision(overrides: Partial<Decision> = {}): Decision {
+  return {
+    protocol: "BA-2026-7F3K9Q",
+    kind: "limit_increase",
+    outcome: "denied",
+    requested: 15000,
+    limit_before: 500,
+    limit_after: 500,
+    score_before: 315,
+    score_after: 315,
+    ceiling: 1000,
+    review_limit: null,
+    policy_version: "2027.1",
+    rule_id: "R4-ABOVE-CEILING",
+    decided_by: "policy",
+    analyst_reason: null,
+    origin: "chat",
+    created_at: "2026-12-30T14:05:00Z",
+    reasons: [{ code: "ABOVE_CEILING", text: "O valor passa do teto do seu score." }],
+    factors: [],
+    counterfactuals: [
+      { code: "LOWER_AMOUNT", text: "Até R$ 1.000,00 seria aprovado na hora.", reachable: true },
+      { code: "SCORE_FOR_APPROVAL", text: "Seria preciso um score de 700.", reachable: false },
+    ],
+    can_request_review: true,
     ...overrides,
   };
 }

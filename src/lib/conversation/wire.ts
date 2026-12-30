@@ -1,9 +1,9 @@
+import { parseDecision } from "@/lib/credit/parse";
 import { HttpError } from "@/lib/http";
 import type {
   AgentType,
   ChatResponse,
   ConversationStatus,
-  Decision,
   DemoPersona,
   DemoPersonasResponse,
   Expects,
@@ -110,7 +110,7 @@ export function parseChatResponse(body: unknown): ChatResponse {
     ...parseStatus(body),
     message_id: textOrNull(body.message_id),
     message: requireText(body, "message"),
-    decision: objectOrNull<Decision>(body.decision, "protocol"),
+    decision: parseDecision(body.decision),
     insight: objectOrNull<Insight>(body.insight, "message"),
     trace: objectOrNull<TurnTrace>(body.trace, "request_id"),
   };
@@ -121,7 +121,7 @@ function parseSnapshotMessage(value: unknown): SnapshotMessage | null {
   if (value.role !== "user" && value.role !== "assistant") return null;
   return {
     ...(value as unknown as SnapshotMessage),
-    decision: objectOrNull<Decision>(value.decision, "protocol"),
+    decision: parseDecision(value.decision),
     trace: objectOrNull<TurnTrace>(value.trace, "request_id"),
   };
 }
