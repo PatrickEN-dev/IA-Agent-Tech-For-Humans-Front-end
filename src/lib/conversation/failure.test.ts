@@ -29,6 +29,12 @@ describe("describeFailure", () => {
     expect(describeFailure(object).detail).toBe("Esse caso já foi decidido.");
   });
 
+  it("uma regra de negócio com código explica mais do que a frase geral do status", () => {
+    const rule = { code: "review_reason_required", message: "Escreva o motivo da decisão." };
+    expect(describeFailure(new HttpError("http", 422, rule)).detail).toBe(rule.message);
+    expect(describeFailure(new HttpError("http", 429, "Rate limit")).detail).toBeNull();
+  });
+
   it("não mostra ao cliente a lista técnica de um erro de validação", () => {
     const error = new HttpError("http", 422, [{ msg: "String should have at most 10000 characters" }]);
     expect(describeFailure(error).detail).toBeNull();

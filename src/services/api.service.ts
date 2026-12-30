@@ -36,7 +36,7 @@ export function call(path: string, { locale, signal }: CallContext, options: Cal
 }
 
 /** Um 4xx diz que aquilo não existe mais, ou não aqui. O resto é falha passageira. */
-export function isGone(error: unknown): boolean {
+function isGone(error: unknown): boolean {
   if (!(error instanceof HttpError) || error.status === null) return false;
   return error.status >= 400 && error.status < 500 && ![408, 429].includes(error.status);
 }

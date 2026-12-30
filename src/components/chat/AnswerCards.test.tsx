@@ -67,9 +67,11 @@ describe.each(LOCALES)("quando outra pessoa entra na conversa (%s)", (locale) =>
     expect(screen.queryByRole("link")).toBeNull();
   });
 
-  it("um caso de segurança diz que este banco não existe", () => {
-    const insight = { code: "urgent_security", message: "Anotado.", action: null };
+  it("um caso de segurança diz que este banco não existe, e não vira uma dica", () => {
+    const insight = { code: "urgent_security", message: "Anotado.", action: "solicitar_aumento" };
     renderIn(locale, card({ message: { ...message, insight } }));
     expect(screen.getByText(urgent.title)).toBeInTheDocument();
+    expect(screen.queryByText("Anotado.")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

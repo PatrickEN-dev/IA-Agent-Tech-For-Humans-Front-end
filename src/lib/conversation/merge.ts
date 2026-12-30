@@ -1,4 +1,4 @@
-import type { DecisionOutcome, SessionSnapshot } from "@/types/api";
+import type { Decision, SessionSnapshot } from "@/types/api";
 import type { ChatMessage } from "@/types/chat";
 import type { SessionView } from "./store";
 
@@ -28,20 +28,36 @@ export function mergeSnapshot(
   const merged = [...messages, ...unseen];
   // A proposta em aberto fica na última resposta, inclusive quando chegou sem uma fala nova.
   const last = merged.findLastIndex((message) => message.role === "assistant");
-  return merged.map((message, index) =>
-    index === last && message.role === "assistant"
-      ? { ...message, proposedAction: snapshot.proposed_action }
-      : message
-  );
+  // Uma mensagem dada como perdida, com a resposta dela logo abaixo, chegou ao servidor.
+  const answered = unseen.length > 0 ? incoming[anchor].id : null;
+  return merged.map((message, index) => {
+    if (message.role === "assistant") {
+      return index === last ? { ...message, proposedAction: snapshot.proposed_action } : message;
+    }
+    return message.id === answered ? { ...message, status: "sent", failure: null } : message;
+  });
+}
+
+/**
+ * Se uma decisão mais nova encerra um pedido que esperava uma pessoa.
+ *
+ * Reduzir o limite, ou conseguir na hora o mesmo valor ou mais, encerra o pedido no servidor sem
+ * nenhuma mensagem sobre ele. Sem isto a tela o ofereceria ao analista para sempre.
+ */
+function closes(later: Decision, waiting: Decision): boolean {
+  if (later.protocol === waiting.protocol) return true;
+  if (later.outcome !== "approved") return false;
+  return later.kind === "limit_decrease" || later.limit_after >= (waiting.requested ?? Infinity);
 }
 
 /** Id da última resposta sobre um pedido que ainda espera uma pessoa, ou `null` se não há nenhum. */
 export function openCaseOf(messages: ChatMessage[]): string | null {
-  const latest = new Map<string, { id: string; outcome: DecisionOutcome }>();
+  let open: { id: string; decision: Decision } | null = null;
   for (const message of messages) {
     if (message.role !== "assistant" || !message.decision) continue;
-    const { protocol, outcome } = message.decision;
-    latest.set(protocol, { id: message.id, outcome });
+    const { id, decision } = message;
+    if (decision.outcome === "pending_review") open = { id, decision };
+    else if (open && closes(decision, open.decision)) open = null;
   }
-  return [...latest.values()].findLast(({ outcome }) => outcome === "pending_review")?.id ?? null;
+  return open?.id ?? null;
 }

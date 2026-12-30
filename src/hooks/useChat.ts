@@ -79,8 +79,7 @@ export function useChat() {
     startAfresh: () => store.restart(locale),
     /** Entra como a persona e já faz o pedido, para quem quer ver um caso sem digitar nada. */
     loginAndAsk: async (personaId: string, request: string) => {
-      await store.loginAsPersona(personaId, locale);
-      if (!store.getState().failure) await store.send(request, locale);
+      if (await store.loginAsPersona(personaId, locale)) await store.send(request, locale);
     },
     savedDraft: store.draft,
     saveDraft: (text: string) => {

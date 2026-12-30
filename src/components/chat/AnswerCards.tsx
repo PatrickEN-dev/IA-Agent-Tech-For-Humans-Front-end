@@ -27,11 +27,13 @@ export interface AnswerCardsProps {
 export function AnswerCards({ message, isLatest, disabled, onChip, openCase }: AnswerCardsProps) {
   const { insight } = message;
   const service = SERVICES.find((known) => known === insight?.action);
+  // Quem teve o cartão roubado precisa de um aviso só, e não de uma dica ao lado dele.
+  const isUrgent = insight?.code === "urgent_security";
 
   return (
     <>
-      {insight?.code === "urgent_security" && <UrgentNotice />}
-      {insight && (
+      {isUrgent && <UrgentNotice />}
+      {insight && !isUrgent && (
         <InsightNote
           insight={insight}
           locale={message.locale}

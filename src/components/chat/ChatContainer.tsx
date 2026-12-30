@@ -28,10 +28,16 @@ export function ChatContainer() {
   const [sheet, setSheet] = useState<"panel" | "agent" | null>(null);
   const agent = useAgentAccess(session);
   const openCase = openCaseOf(messages);
+  // Só na demonstração o visitante pode ser o analista: fora dela a mesa responde que não existe.
+  const hasDesk = session.account !== null || demo.personas.length > 0;
   // Enquanto o analista ou um agente de fora pode agir, a conversa muda sem o cliente falar.
-  useLiveConversation(openCase !== null || agent.active, async () => {
-    if (sheet === "agent") await agent.reload();
-    return chat.refresh();
+  const isLive = openCase !== null || agent.active;
+  useLiveConversation(isLive ? session.session_id : null, async () => {
+    const [sessionExists] = await Promise.all([
+      chat.refresh(),
+      sheet === "agent" && agent.reload(),
+    ]);
+    return sessionExists;
   });
 
   const panel = (embedded: boolean) => {
@@ -57,6 +63,7 @@ export function ChatContainer() {
         <YourData
           session={session}
           pending={pending}
+          // A cópia nova não tem os acessos da antiga, e o id da sessão pode continuar o mesmo.
           onReset={then(() => void chat.resetDemo().then(agent.reload))}
           onDeleted={chat.startAfresh}
         />
@@ -98,7 +105,7 @@ export function ChatContainer() {
                 isLatest={message === messages.at(-1)}
                 disabled={pending}
                 onChip={chat.sendChip}
-                openCase={openCase}
+                openCase={hasDesk ? openCase : null}
               />
             )}
           />

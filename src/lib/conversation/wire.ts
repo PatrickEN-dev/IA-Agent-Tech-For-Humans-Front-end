@@ -28,7 +28,7 @@ import { expectsFromState } from "./expectations";
  * tentativa, e a conversa continua.
  */
 
-export type Fields = Record<string, unknown>;
+type Fields = Record<string, unknown>;
 
 const EXPECTS: readonly Expects[] = [
   "cpf",
@@ -43,7 +43,7 @@ const EXPECTS: readonly Expects[] = [
   "free_text",
 ];
 
-export function isFields(value: unknown): value is Fields {
+function isFields(value: unknown): value is Fields {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -54,7 +54,7 @@ export function isFields(value: unknown): value is Fields {
  * página, e uma proposta sem id confirmaria a ação "undefined". O resto é tipado pelo contrato, e
  * não conferido.
  */
-export function objectOrNull<T>(value: unknown, essential: keyof T & string): T | null {
+function objectOrNull<T>(value: unknown, essential: keyof T & string): T | null {
   return isFields(value) && textOrNull(value[essential]) !== null ? (value as T) : null;
 }
 

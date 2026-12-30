@@ -91,6 +91,41 @@ describe("reiniciar a demonstração", () => {
     expect(ids()).toEqual(["r1"]);
   });
 
+  it("vale mesmo que a cópia nova conte as mudanças do zero, com o mesmo id", async () => {
+    const { api, store, ids } = await setup();
+    await store.refresh("pt-BR");
+    api.demoReset.mockResolvedValueOnce(
+      chatResponse({ session_id: "S1", message_id: "r1", revision: 0, user_name: "Fernanda" })
+    );
+    let late!: (value: SessionSnapshot) => void;
+    api.resume.mockReturnValueOnce(new Promise((resolve) => (late = resolve)));
+    const asking = store.refresh("pt-BR");
+    await store.resetDemo("pt-BR");
+    expect(store.getState().session).toMatchObject({ user_name: "Fernanda", revision: 0 });
+
+    // A foto pedida antes do reinício chega agora, com uma revisão maior.
+    late(snapshot({ revision: 9, messages, user_name: "Antiga" }));
+    await asking;
+    expect(ids()).toEqual(["r1"]);
+    expect(store.getState().session.user_name).toBe("Fernanda");
+  });
+
+  it("entrar diz se deu certo, para quem ia continuar como a persona", async () => {
+    const { api, store } = await setup();
+    api.demoLogin.mockResolvedValueOnce(chatResponse({ session_id: "S2" }));
+    expect(await store.loginAsPersona("fernanda", "pt-BR")).toBe(true);
+    api.demoLogin.mockRejectedValueOnce(new HttpError("http", 503));
+    expect(await store.loginAsPersona("fernanda", "pt-BR")).toBe(false);
+
+    // Encerrar no meio da entrada: o pedido não pode ir para o atendimento novo.
+    let enter!: (value: ReturnType<typeof chatResponse>) => void;
+    api.demoLogin.mockReturnValueOnce(new Promise((resolve) => (enter = resolve)));
+    const entering = store.loginAsPersona("fernanda", "pt-BR");
+    void store.restart("pt-BR");
+    enter(chatResponse({ session_id: "S3" }));
+    expect(await entering).toBe(false);
+  });
+
   it("se falhar, a conversa fica e o motivo aparece", async () => {
     const { api, store, ids } = await setup();
     api.demoReset.mockRejectedValueOnce(new HttpError("http", 503));

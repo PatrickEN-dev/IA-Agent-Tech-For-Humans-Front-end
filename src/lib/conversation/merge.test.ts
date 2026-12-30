@@ -64,6 +64,17 @@ describe("juntar o que o servidor ganhou", () => {
     expect(merged).toBeNull();
   });
 
+  it("uma mensagem dada como perdida, cuja resposta chegou, deixa de pedir reenvio", () => {
+    const failure = { reason: "timeout", detail: null, retryAfterSeconds: null } as const;
+    const lost: UserMessage = { ...said("u1"), status: "failed", failure };
+    const merged = mergeSnapshot(
+      { session: session(1), messages: [answer("m1"), lost] },
+      snapshot({ revision: 3 }),
+      [answer("m1"), said("u1"), answer("m2")]
+    );
+    expect(merged).toMatchObject([{ id: "m1" }, { status: "sent", failure: null }, { id: "m2" }]);
+  });
+
   it("põe na última resposta a proposta que chegou sem fala nova", () => {
     const merged = mergeSnapshot(
       { session: session(1), messages: [answer("m1"), answer("m2")] },
@@ -87,5 +98,15 @@ describe("pedido em aberto", () => {
     const closed = answer("m3", { decision: decision({ outcome: "approved" }) });
     expect(openCaseOf([answer("m1", { decision: waiting }), other])).toBe("m1");
     expect(openCaseOf([answer("m1", { decision: waiting }), other, closed])).toBeNull();
+  });
+
+  it.each([
+    ["uma redução encerra o pedido", { kind: "limit_decrease", limit_after: 300 }, null],
+    ["o mesmo valor aprovado na hora encerra", { limit_after: 15000 }, null],
+    ["um aumento menor não encerra", { limit_after: 1000 }, "m1"],
+  ] as const)("%s, sem mensagem sobre ele", (_, changes, expected) => {
+    const later = decision({ protocol: "BA-2026-OUTRO1", outcome: "approved", ...changes });
+    const messages = [answer("m1", { decision: waiting }), answer("m2", { decision: later })];
+    expect(openCaseOf(messages)).toBe(expected);
   });
 });

@@ -25,15 +25,15 @@ async function show(state: DocumentVisibilityState) {
 describe("consulta periódica", () => {
   it("pergunta na hora e a cada intervalo, e para quando não há mais o que esperar", async () => {
     const check = vi.fn(async () => true);
-    const { rerender } = renderHook(({ active }) => useLiveConversation(active, check), {
-      initialProps: { active: true },
+    const { rerender } = renderHook(({ session }) => useLiveConversation(session, check), {
+      initialProps: { session: "S1" as string | null },
     });
     await wait(0);
     expect(check).toHaveBeenCalledTimes(1);
     await wait(2 * POLL_MS);
     expect(check).toHaveBeenCalledTimes(3);
 
-    rerender({ active: false });
+    rerender({ session: null });
     await wait(3 * POLL_MS);
     expect(check).toHaveBeenCalledTimes(3);
   });
@@ -41,23 +41,30 @@ describe("consulta periódica", () => {
   it("com a aba escondida não pergunta, e ao voltar pergunta sem esperar", async () => {
     visibility = "hidden";
     const check = vi.fn(async () => true);
-    renderHook(() => useLiveConversation(true, check));
+    renderHook(() => useLiveConversation("S1", check));
     await wait(3 * POLL_MS);
     expect(check).not.toHaveBeenCalled();
     await show("visible");
     expect(check).toHaveBeenCalledTimes(1);
   });
 
-  it("uma sessão que acabou encerra as perguntas", async () => {
+  it("uma sessão que acabou encerra as perguntas, e uma nova recomeça", async () => {
     const check = vi.fn(async () => false);
-    renderHook(() => useLiveConversation(true, check));
+    const { rerender } = renderHook(({ session }) => useLiveConversation(session, check), {
+      initialProps: { session: "S1" },
+    });
     await wait(3 * POLL_MS);
     expect(check).toHaveBeenCalledTimes(1);
+
+    check.mockResolvedValue(true);
+    rerender({ session: "S2" });
+    await wait(POLL_MS);
+    expect(check).toHaveBeenCalledTimes(3);
   });
 
   it("não faz uma pergunta por cima de outra que ainda não voltou", async () => {
     const check = vi.fn(() => new Promise<boolean>(() => {}));
-    renderHook(() => useLiveConversation(true, check));
+    renderHook(() => useLiveConversation("S1", check));
     await wait(3 * POLL_MS);
     expect(check).toHaveBeenCalledTimes(1);
   });

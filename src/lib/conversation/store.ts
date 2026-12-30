@@ -182,6 +182,8 @@ export class ConversationStore {
   private state = INITIAL_STATE;
   private readonly listeners = new Set<() => void>();
   private epoch = 0;
+  /** Quantas chamadas do atendimento já saíram, para saber se uma resposta foi ultrapassada. */
+  private requests = 0;
   private abort = new AbortController();
   private opening = false;
   private demoLocale: Locale | null = null;
@@ -276,9 +278,10 @@ export class ConversationStore {
     await this.deliver(failed, failed.id, locale);
   }
 
-  async loginAsPersona(personaId: string, locale: Locale): Promise<void> {
+  /** Devolve se entrou, para quem quer continuar já como a persona. */
+  loginAsPersona(personaId: string, locale: Locale): Promise<boolean> {
     const { session_id: sessionId } = this.state.session;
-    await this.enter((signal) => this.api.demoLogin({ sessionId, personaId }, { locale, signal }));
+    return this.enter((signal) => this.api.demoLogin({ sessionId, personaId }, { locale, signal }));
   }
 
   /** Volta a cópia da persona ao começo: limite, score e decisões. */
@@ -297,14 +300,16 @@ export class ConversationStore {
     const { session_id: sessionId } = this.state.session;
     if (!sessionId || this.state.pending || this.state.phase !== "ready") return true;
 
+    const asked = this.requests;
     let snapshot: SessionSnapshot | null;
     try {
       snapshot = await this.api.resume(sessionId, { locale, signal: this.abort.signal });
     } catch {
       return true;
     }
-    // O cliente enviou algo, saiu ou trocou de conta enquanto a resposta vinha: ela já é passado.
-    if (this.state.pending || this.state.session.session_id !== sessionId) return true;
+    // O cliente enviou algo, saiu, reiniciou ou trocou de conta nesse meio tempo: já é passado. A
+    // revisão não bastaria, porque a cópia reiniciada pode contar de novo do zero.
+    if (this.requests !== asked) return true;
     if (!snapshot) return false;
 
     const messages = mergeSnapshot(this.state, snapshot, messagesFrom(snapshot));
@@ -351,17 +356,18 @@ export class ConversationStore {
   }
 
   /** Entrar começa uma conversa limpa: o que outro cliente leu aqui não é deste. */
-  private async enter(run: (signal: AbortSignal) => Promise<ChatResponse>): Promise<void> {
-    if (this.state.pending) return;
+  private async enter(run: (signal: AbortSignal) => Promise<ChatResponse>): Promise<boolean> {
+    if (this.state.pending) return false;
     const result = await this.request(run);
-    if (!result) return;
+    if (!result) return false;
     if (!result.ok) {
       this.update({ failure: result.failure });
-      return;
+      return false;
     }
-    this.update({ messages: [] });
+    this.update({ messages: [], session: NO_SESSION });
     this.applyTurn(result.value);
     this.update({ phase: "ready" });
+    return true;
   }
 
   private patchMessage(id: string, changes: Partial<UserMessage>): void {
@@ -460,6 +466,7 @@ export class ConversationStore {
   /** Executa uma chamada do atendimento atual. Devolve `null` se ele acabou no meio do caminho. */
   private async request<T>(run: (signal: AbortSignal) => Promise<T>): Promise<Outcome<T> | null> {
     const epoch = this.epoch;
+    this.requests += 1;
     const isCurrent = () => epoch === this.epoch;
 
     this.update({ pending: true, slow: false, failure: null });

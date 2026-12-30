@@ -5,15 +5,19 @@ export const POLL_MS = 5000;
 /**
  * Pergunta ao servidor de tempos em tempos enquanto outra parte pode agir nesta conversa.
  *
- * Só com a aba à vista: ninguém lê uma aba escondida, e cada pergunta mantém acordado um servidor
- * gratuito. Ao voltar para a aba, pergunta na hora. `check` devolve `false` quando não há mais o
- * que esperar.
+ * `sessionId` é a sessão a acompanhar, ou `null` quando ninguém mais pode agir. Só pergunta com a
+ * aba à vista: ninguém lê uma aba escondida, e cada pergunta mantém acordado um servidor gratuito.
+ * Ao voltar para a aba, pergunta na hora. `check` devolve `false` se a sessão acabou no servidor, e
+ * aí só uma sessão nova recomeça as perguntas.
  */
-export function useLiveConversation(active: boolean, check: () => Promise<boolean>): void {
+export function useLiveConversation(
+  sessionId: string | null,
+  check: () => Promise<boolean>
+): void {
   const ask = useEffectEvent(check);
 
   useEffect(() => {
-    if (!active) return;
+    if (!sessionId) return;
     let busy = false;
     let over = false;
 
@@ -28,9 +32,8 @@ export function useLiveConversation(active: boolean, check: () => Promise<boolea
     const timer = setInterval(tick, POLL_MS);
     document.addEventListener("visibilitychange", tick);
     return () => {
-      over = true;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [active]);
+  }, [sessionId]);
 }
