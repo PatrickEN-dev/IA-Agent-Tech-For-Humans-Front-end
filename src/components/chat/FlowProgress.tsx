@@ -27,7 +27,7 @@ const FLOWS: Record<FlowName, [StepName, ...OrchestratorState[]][]> = {
   ],
   increase: [["limit", "credit_increase_flow"]],
   profile: [
-    ["income", "interview_flow", "interview_income"],
+    ["income", "interview_income"],
     ["employment", "interview_employment"],
     ["expenses", "interview_expenses"],
     ["dependents", "interview_dependents"],
@@ -35,7 +35,7 @@ const FLOWS: Record<FlowName, [StepName, ...OrchestratorState[]][]> = {
     ["review", "interview_confirm"],
   ],
   exchange: [
-    ["currency_from", "exchange_flow", "exchange_from"],
+    ["currency_from", "exchange_from"],
     ["currency_to", "exchange_to"],
   ],
 };

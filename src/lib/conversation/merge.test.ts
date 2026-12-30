@@ -57,8 +57,8 @@ describe("juntar o que o servidor ganhou", () => {
 
   it("sem nenhum id em comum, não arrisca mostrar a conversa duas vezes", () => {
     const merged = mergeSnapshot(
-      { session: session(0), messages: [answer("a")] },
-      snapshot(),
+      { session: session(1), messages: [answer("a")] },
+      snapshot({ revision: 1 }),
       [answer("x"), answer("y")]
     );
     expect(merged).toBeNull();

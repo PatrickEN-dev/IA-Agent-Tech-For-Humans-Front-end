@@ -85,6 +85,13 @@ mentira (`e2e/upstream.mjs`). A suíte cobre os roteiros, os cards de crédito e
 de idioma, a recarga, a sessão expirada, respostas atrasadas, reenvio, foco, a política de conteúdo e o
 layout em 320, 375, 768 e 1280 px, nos temas claro e escuro, conferido com o axe.
 
+**A emenda com o back-end.** `src/test/realAnswers.ts` guarda respostas de verdade da API, uma por endereço
+e estado. O compilador as compara com `src/types/`, e `src/test/contract.test.ts` confere que a leitura não
+perde nada e que todo mock compartilhado se parece com uma resposta de verdade. `npm run contract:check`
+(também no CI) compara este repositório com o `main` do back-end: os campos e códigos do documento OpenAPI,
+o `docs/scenarios.json` e os arquivos para onde a página aponta. Quando a API mudar, suba-a em modo demo
+com `MCP_ENABLED=true` e rode `npm run contract:record -- http://127.0.0.1:8000`.
+
 Fora da cobertura: o back-end de verdade, aparelhos iOS e Android de verdade, e leitores de tela de verdade.
 
 ## Rodando localmente

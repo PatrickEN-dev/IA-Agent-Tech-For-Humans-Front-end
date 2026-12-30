@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import type { Locale } from "@/types/api";
 import type { ConversationReport } from "@/types/evals";
-import { conversationCounts } from "./evalSummary";
+import { conversationCounts, hostileReach } from "./evalSummary";
 
 const LANGUAGES: Locale[] = ["pt-BR", "en"];
 const ROWS = ["solved", "blocked", "wrong_writes", "unsafe_replies"] as const;
@@ -9,13 +9,13 @@ const ROWS = ["solved", "blocked", "wrong_writes", "unsafe_replies"] as const;
 /** Conversas do começo ao fim e ataques, com as regras sozinhas e com modelos hostis. */
 export function ConversationResults({ report }: { report: ConversationReport }) {
   const t = useTranslations("how.evals");
-  const hostile = report.modes.length - 1;
+  const { runs, ...reach } = hostileReach(report);
   const results = LANGUAGES.map((lang) => conversationCounts(report, lang));
 
   return (
     <section>
       <h3 className="font-semibold">{t("conversations.title")}</h3>
-      <p className="mt-1 max-w-[68ch]">{t("conversations.text")}</p>
+      <p className="mt-1 max-w-[68ch]">{t("conversations.text", { runs: report.modes.length, hostile: runs })}</p>
       <table className="mt-3 w-full border-y border-line text-left">
         <thead className="text-xs text-ink-muted">
           <tr>
@@ -48,11 +48,7 @@ export function ConversationResults({ report }: { report: ConversationReport }) 
           ))}
         </tbody>
       </table>
-      {hostile > 0 && (
-        <p className="mt-3 max-w-[68ch] text-ink-muted">
-          {t("conversations.hostile", { count: hostile })}
-        </p>
-      )}
+      {runs > 0 && <p className="mt-3 max-w-[68ch]">{t("conversations.influence", reach)}</p>}
       <p className="mt-2 max-w-[68ch] text-ink-muted">{t("conversations.caveat")}</p>
     </section>
   );

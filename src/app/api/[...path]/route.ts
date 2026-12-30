@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 function handle(request: Request): Promise<Response> {
   return forward(request, {
-    url: process.env.BACKEND_URL || "http://localhost:8000",
+    url: process.env.BACKEND_URL?.trim() || "http://localhost:8000",
     secret: process.env.PROXY_SECRET,
   });
 }

@@ -53,7 +53,8 @@ export async function forward(request: Request, upstream: Upstream): Promise<Res
   try {
     const body = await readBody(request);
     // Somar os textos, em vez de resolver um endereço contra o outro, mantém o %2F como veio.
-    const response = await fetch(`${upstream.url.replace(/\/+$/, "")}${pathname}${search}`, {
+    // Um espaço ou uma quebra de linha colados junto com o endereço no painel não fazem parte dele.
+    const response = await fetch(`${upstream.url.trim().replace(/\/+$/, "")}${pathname}${search}`, {
       method: request.method,
       headers: requestHeaders(request.headers, upstream.secret),
       body,

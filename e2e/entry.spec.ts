@@ -46,7 +46,7 @@ test("um roteiro escolhido com o servidor dormindo começa sozinho quando ele ac
   server.open();
   await expect(page.getByRole("log")).toContainText("Maria Helena Santos (");
   expect(api.callsTo("unified/demo-login").map((call) => call.body)).toEqual([
-    { session_id: "sessao-de-teste", persona_id: "persona-0", locale: api.locale },
+    { session_id: "sessao-de-teste", persona_id: "52998224725", locale: api.locale },
   ]);
   // Nada anda sozinho além da entrada.
   expect(api.callsTo("unified/chat")).toHaveLength(0);

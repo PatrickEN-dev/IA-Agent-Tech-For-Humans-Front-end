@@ -1,6 +1,7 @@
 import { test as base, type Page, type Route } from "@playwright/test";
 import en from "../messages/en.json";
 import ptBR from "../messages/pt-BR.json";
+import { REAL } from "../src/test/realAnswers";
 import type {
   ChatResponse,
   DemoPersona,
@@ -11,7 +12,8 @@ import type {
 
 /**
  * API simulada, com os tipos do contrato: se um campo mudar em src/types/api.ts e a resposta
- * daqui não acompanhar, o teste nem compila.
+ * daqui não acompanhar, o teste nem compila. E src/test/contract.test.ts compara estas respostas
+ * com as que uma API de verdade deu.
  *
  * As frases do assistente são as dos catálogos do back-end, nos dois idiomas.
  */
@@ -20,30 +22,98 @@ const MENU = ["consultar_limite", "solicitar_aumento", "cotacao_cambio", "atuali
 
 const REPLIES = {
   "pt-BR": {
-    welcome: "Olá! Bem-vindo ao Banco Ágil!\n\nQual é o seu CPF?",
-    signedIn: "Você entrou como Maria Helena Santos (cliente de demonstração).\nScore 315 · limite R$ 500,00",
+    welcome:
+      "Olá! Bem-vindo ao Banco Ágil!\n\nSou seu assistente virtual e posso ajudar com:\n- Consultar limite de crédito\n- Solicitar aumento de limite\n- Cotação de moedas\n- Atualizar perfil financeiro\n\nPara começar, preciso validar sua identidade.\nQual é o seu CPF?",
+    signedIn:
+      "Você entrou como Maria Helena Santos (cliente de demonstração).\nScore 315 · limite R$ 500,00\n\nComo posso ajudar?\n- Consultar limite de crédito\n- Solicitar aumento de limite\n- Cotação de moedas\n- Atualizar perfil financeiro",
     limit:
-      "Limite atual: R$ 500,00\nScore: 315\nTeto do score: R$ 1.000,00\n\nGostaria de solicitar um aumento de limite?",
+      "Seu limite atual: R$ 500,00\nScore: 315\nTeto do score: R$ 1.000,00\n\nHoje consigo aprovar até R$ 1.000,00 na hora.\n\nQuer pedir um aumento?",
     goodbye: "Obrigado por usar o Banco Ágil, Maria! Até logo.",
-    notice: "Ambiente de demonstração com dados fictícios. Não use seu CPF real.",
+    notice:
+      "Ambiente de demonstração com dados fictícios. Não use seu CPF real: escolha um cliente de demonstração ou crie uma conta de teste.",
   },
   en: {
-    welcome: "Hello! Welcome to Banco Ágil!\n\nWhat is your CPF (Brazilian tax ID)?",
-    signedIn: "You're signed in as Maria Helena Santos (demo customer).\nScore 315 · limit R$ 500.00",
+    welcome:
+      "Hello! Welcome to Banco Ágil!\n\nI'm your virtual assistant and I can help you with:\n- Check your credit limit\n- Request a limit increase\n- Exchange rates\n- Update your financial profile\n\nFirst, I need to confirm who you are.\nWhat is your CPF (Brazilian tax ID)?",
+    signedIn:
+      "You're signed in as Maria Helena Santos (demo customer).\nScore 315 · limit R$ 500.00\n\nHow can I help?\n- Check your credit limit\n- Request a limit increase\n- Exchange rates\n- Update your financial profile",
     limit:
-      "Current limit: R$ 500.00\nScore: 315\nScore ceiling: R$ 1,000.00\n\nWould you like to request a limit increase?",
+      "Current limit: R$ 500.00\nScore: 315\nScore ceiling: R$ 1,000.00\n\nI can approve up to R$ 1,000.00 right away today.\n\nWould you like to request an increase?",
     goodbye: "Thank you for using Banco Ágil, Maria! See you soon.",
-    notice: "Demo environment with made-up data. Don't use your real CPF.",
+    notice:
+      "Demo environment with made-up data. Don't use your real CPF: pick a demo customer or create a test account.",
   },
 } satisfies Record<Locale, Record<string, string>>;
 
-type Goal = DemoPersona["goal_code"];
-const PEOPLE: [name: string, score: number, limit: number, ceiling: number, goal: Goal][] = [
-  ["Maria Helena Santos", 315, 500, 1000, "denied"],
-  ["Camila Oliveira Ramos", 550, 3000, 5000, "approved"],
-  ["Fernanda Rodrigues Silva", 720, 8000, 15000, "review"],
-  ["Patricia Souza Nascimento", 920, 50000, 50000, "at_ceiling"],
-];
+const PEOPLE = [
+  {
+    id: "52998224725",
+    nome: "Maria Helena Santos",
+    primeiro_nome: "Maria",
+    cpf: "52998224725",
+    cpf_formatado: "529.982.247-25",
+    data_nascimento: "1990-05-15",
+    score: 315,
+    limite_atual: 500,
+    max_limit_for_score: 1000,
+    goal_code: "denied",
+    perfil: {
+      "pt-BR": "Score 315 · limite R$ 500,00 · teto R$ 1.000,00: pedidos até R$ 1.000,00 são aprovados na hora; acima disso, negados e explicados",
+      en: "Score 315 · limit R$ 500.00 · ceiling R$ 1,000.00: requests up to R$ 1,000.00 are approved on the spot; anything above is denied and explained",
+    },
+  },
+  {
+    id: "45074225078",
+    nome: "Camila Oliveira Ramos",
+    primeiro_nome: "Camila",
+    cpf: "45074225078",
+    cpf_formatado: "450.742.250-78",
+    data_nascimento: "1987-02-09",
+    score: 550,
+    limite_atual: 3000,
+    max_limit_for_score: 5000,
+    goal_code: "approved",
+    perfil: {
+      "pt-BR": "Score 550 · limite R$ 3.000,00 · teto R$ 5.000,00: pedidos até R$ 5.000,00 são aprovados na hora; acima disso, negados e explicados",
+      en: "Score 550 · limit R$ 3,000.00 · ceiling R$ 5,000.00: requests up to R$ 5,000.00 are approved on the spot; anything above is denied and explained",
+    },
+  },
+  {
+    id: "52685955631",
+    nome: "Fernanda Rodrigues Silva",
+    primeiro_nome: "Fernanda",
+    cpf: "52685955631",
+    cpf_formatado: "526.859.556-31",
+    data_nascimento: "1988-04-18",
+    score: 720,
+    limite_atual: 8000,
+    max_limit_for_score: 15000,
+    goal_code: "review",
+    perfil: {
+      "pt-BR": "Score 720 · limite R$ 8.000,00 · teto R$ 15.000,00: pedidos até R$ 15.000,00 são aprovados na hora; até R$ 22.500,00, uma pessoa analisa",
+      en: "Score 720 · limit R$ 8,000.00 · ceiling R$ 15,000.00: requests up to R$ 15,000.00 are approved on the spot; up to R$ 22,500.00, a person reviews them",
+    },
+  },
+  {
+    id: "44363185910",
+    nome: "Patricia Souza Nascimento",
+    primeiro_nome: "Patricia",
+    cpf: "44363185910",
+    cpf_formatado: "443.631.859-10",
+    data_nascimento: "1976-06-14",
+    score: 920,
+    limite_atual: 50000,
+    max_limit_for_score: 50000,
+    goal_code: "at_ceiling",
+    perfil: {
+      "pt-BR": "Score 920 · limite R$ 50.000,00 · teto R$ 50.000,00: o limite já está no teto; pedidos até R$ 75.000,00 vão para uma pessoa analisar",
+      en: "Score 920 · limit R$ 50,000.00 · ceiling R$ 50,000.00: the limit is already at the ceiling; requests up to R$ 75,000.00 go to a person for review",
+    },
+  },
+] satisfies (Omit<DemoPersona, "perfil"> & { perfil: Record<Locale, string> })[];
+
+/** Vira um id novo a cada resposta, como na API. Com um id repetido, o app acha que já a mostrou. */
+const NEW_ID = "nova";
 
 export class MockApi {
   readonly replies: (typeof REPLIES)[Locale];
@@ -61,7 +131,7 @@ export class MockApi {
   response(overrides: Partial<ChatResponse> = {}): ChatResponse {
     return {
       session_id: "sessao-de-teste",
-      message_id: null,
+      message_id: NEW_ID,
       message: this.replies.welcome,
       state: "collecting_cpf",
       authenticated: false,
@@ -72,7 +142,7 @@ export class MockApi {
       expects: "cpf",
       pending_offer: null,
       proposed_action: null,
-      revision: 0,
+      revision: 1,
       account: null,
       decision: null,
       insight: null,
@@ -91,6 +161,7 @@ export class MockApi {
       user_name: "Maria",
       available_actions: MENU,
       expects: null,
+      account: "sandbox",
       ...overrides,
     });
   }
@@ -118,8 +189,8 @@ export class MockApi {
       expects: null,
       pending_offer: null,
       proposed_action: null,
-      revision: 0,
-      account: null,
+      revision: 1,
+      account: "sandbox",
       messages,
       ...overrides,
     } satisfies SessionSnapshot;
@@ -130,19 +201,7 @@ export class MockApi {
       demo_mode: true,
       signup_enabled: true,
       aviso: this.replies.notice,
-      personas: PEOPLE.map(([nome, score, limite_atual, max_limit_for_score, goal_code], index) => ({
-        id: `persona-${index}`,
-        nome,
-        primeiro_nome: nome.split(" ")[0],
-        cpf: "52998224725",
-        cpf_formatado: "529.982.247-25",
-        data_nascimento: "1990-05-15",
-        score,
-        limite_atual,
-        max_limit_for_score,
-        perfil: `Score ${score}`,
-        goal_code,
-      })),
+      personas: PEOPLE.map((person) => ({ ...person, perfil: person.perfil[this.locale] })),
     };
   }
 
@@ -160,7 +219,24 @@ export class MockApi {
   }
 
   reply(path: string, body: unknown, status = 200): Promise<void> {
-    return this.on(path, (route) => route.fulfill({ status, json: body }));
+    let sent = 0;
+    const next = () => {
+      const answer = body as Partial<ChatResponse> | null;
+      return answer?.message_id === NEW_ID ? { ...answer, message_id: `${path}-${(sent += 1)}` } : body;
+    };
+    return this.on(path, (route) => route.fulfill({ status, json: next() }));
+  }
+
+  /** Uma recusa gravada de uma API de verdade, com o cabeçalho que diz quanto esperar. */
+  refuse(path: string, name: keyof typeof REAL.error): Promise<void> {
+    const { status, body, retry_after } = REAL.error[name];
+    const headers: Record<string, string> = retry_after ? { "Retry-After": retry_after } : {};
+    return this.on(path, (route) => route.fulfill({ status, json: body, headers }));
+  }
+
+  /** O servidor não oferece este endereço: o modo demo ou o recurso está desligado. */
+  notOffered(path: string): Promise<void> {
+    return this.reply(path, { detail: "Not found" }, 404);
   }
 
   callsTo(path: string) {
@@ -168,12 +244,12 @@ export class MockApi {
   }
 
   async start(): Promise<void> {
-    await this.reply("unified/session", { detail: "Session not found" }, 404);
+    await this.refuse("unified/session", "session_not_found");
     await this.reply("demo/personas", this.personas());
     await this.reply("unified/init", this.response());
     await this.reply("unified/demo-login", this.signedIn());
     await this.reply("unified/chat", this.limit());
-    await this.reply("agent-access", { detail: "Not Found" }, 404);
+    await this.notOffered("agent-access");
     await this.reply("review/cases", { items: [] });
   }
 }

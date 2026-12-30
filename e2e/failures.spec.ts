@@ -107,14 +107,12 @@ test.describe("uma mensagem que falha", () => {
   }
 
   test("por excesso de mensagens diz quanto esperar", async ({ page, api, copy }) => {
-    await api.on("unified/chat", (route) =>
-      route.fulfill({ status: 429, headers: { "Retry-After": "12" }, json: {} })
-    );
+    await api.refuse("unified/chat", "rate_limited");
     await page.goto("/");
     const field = page.getByRole("textbox", { name: copy.composer.label });
     await field.fill("oi");
     await field.press("Enter");
-    await expect(page.getByRole("alert").filter({ hasText: "12" })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "60 s" })).toBeVisible();
   });
 });
 

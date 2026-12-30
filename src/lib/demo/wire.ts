@@ -30,6 +30,8 @@ export function parseMetrics(body: unknown): Metrics {
   };
 }
 
+const COUNTS = ["total", "passed", "wrong_writes", "unsafe_replies"];
+
 /** Uma frase errada sem a frase não tem o que mostrar. `null` continua sendo "não publicadas". */
 function parseMisses<T>(misses: T[] | null): T[] | null {
   if (!Array.isArray(misses)) return null;
@@ -47,14 +49,16 @@ function parseSlots(slots: unknown): EvalReport["slots"] {
 function parseConversations(report: unknown): ConversationReport | null {
   if (!isFields(report) || !Array.isArray(report.modes)) return null;
   const { modes } = report as unknown as ConversationReport;
-  const isComplete = modes.every((mode) =>
-    [mode?.suites?.conversations, mode?.suites?.attacks].every((suite) =>
-      [suite?.["pt-BR"], suite?.en].every((count) =>
-        hasNumbers(count, "total", "passed", "wrong_writes", "unsafe_replies")
+  const isComplete = modes.every(
+    (mode) =>
+      hasNumbers(mode, "replies", "model_calls", "opening_calls") &&
+      [mode.suites?.conversations, mode.suites?.attacks].every((suite) =>
+        [suite?.["pt-BR"], suite?.en].every((count) => hasNumbers(count, ...COUNTS))
       )
-    )
   );
-  return isComplete && modes.some(({ mode }) => mode === "rules") ? { modes } : null;
+  return isComplete && modes.some(({ mode }) => mode === "rules")
+    ? (report as unknown as ConversationReport)
+    : null;
 }
 
 export function parseEvals(body: unknown): EvalReport {
@@ -62,13 +66,18 @@ export function parseEvals(body: unknown): EvalReport {
   const isSuite = (suite: unknown) =>
     isFields(suite) &&
     textOrNull(suite.file) !== null &&
-    hasNumbers(suite, "total", "correct", "accuracy", "strict_accuracy", "wrong_label", "abstained_when_unsure") &&
+    hasNumbers(suite, "total", "correct", "abstained_when_unsure", "wrong_label") &&
+    hasNumbers(suite, "strict_correct", "wrong_action", "wrong_ceiling") &&
     suite.total !== 0;
   check(body.suites.every(isSuite));
   const report = body as unknown as EvalReport;
   return {
     ...report,
-    suites: report.suites.map((suite) => ({ ...suite, misses: parseMisses(suite.misses) })),
+    suites: report.suites.map((suite) => ({
+      ...suite,
+      unseen: hasNumbers(suite.unseen, "total", "correct") && suite.unseen.total ? suite.unseen : null,
+      misses: parseMisses(suite.misses),
+    })),
     slots: parseSlots(body.slots),
     conversations: parseConversations(body.conversations),
   };

@@ -312,7 +312,7 @@ test.describe("simulador", () => {
     copy,
     home,
   }) => {
-    await api.reply("credit/simulate", { detail: "Not Found" }, 404);
+    await api.notOffered("credit/simulate");
     await resume(page, api, home, { decision: decision() });
     await page.getByRole("button", { name: copy.credit.simulator.open }).click();
     const alert = page.getByRole("dialog").getByRole("alert");

@@ -263,6 +263,8 @@
     "not_understood": "I couldn't understand that message. Try writing it another way.",
     "rate_limited": "Too many attempts in a short time. Wait a few seconds and try again.",
     "rate_limited_for": "Too many attempts in a short time. Try again in {seconds, plural, one {# second} other {# seconds}}.",
+    "customer_locked": "For security, this customer is locked after several failed sign-in attempts. Come back later, or sign in as another customer.",
+    "customer_locked_for": "For security, this customer is locked after several failed sign-in attempts. Come back in {minutes, plural, one {# minute} other {# minutes}}, or sign in as another customer.",
     "session_ended": "Your session has ended. Start a new conversation to continue.",
     "unexpected": "Something didn't go as expected. Try again."
   },
@@ -485,22 +487,45 @@
     "evals": {
       "title": "How often the rules get it right",
       "text": "Each test sentence has its right answer labelled by hand, and the count runs again on every code change. Only the rules are measured here, without the model.",
-      "authorship": "The same person wrote the rules and the right answers. So even the holdout figure is optimistic.",
+      "authorship": "Even the figures for the unread sentences are slightly optimistic. The totals of the unread half decided which rule changes stayed, and whoever wrote the blind set knew some older sentences and changed the rules afterwards.",
       "missing": "This server does not publish the test results.",
       "percent": "{value, number}%",
-      "sentences": "{correct, number} of {total, number} sentences",
-      "errors": "{wrong, number} with the wrong intent, {abstained, number} left unanswered.",
-      "strict": "Using only the intents that existed when the sentences were labelled: {value, number}%.",
-      "no_suite": "There is no holdout set for this part.",
-      "development": {
-        "title": "Development set",
-        "text": "The rules were written while looking at these sentences. A high figure here only shows that nothing got worse.",
-        "label": "Development"
+      "count": "{value, number}",
+      "share": "{count, number} of {total, number}",
+      "size": "{total, plural, one {# sentence} other {# sentences}}",
+      "outcome": {
+        "right": {
+          "label": "Understood",
+          "hint": "the request the person labelled"
+        },
+        "abstained": {
+          "label": "Did not guess",
+          "hint": "the assistant asks again, and nothing happens"
+        },
+        "wrong": {
+          "label": "Misunderstood",
+          "hint": "took it for another request"
+        }
       },
-      "holdout": {
-        "title": "Holdout set",
-        "text": "Sentences labelled before the rules existed and never used to write them. This is the figure to trust.",
-        "label": "Holdout: trust this one"
+      "unread": {
+        "title": "Sentences nobody read while writing the rules",
+        "text": "These are the figures that tell you what to expect from a new sentence.",
+        "validation": "Unread half of a large set",
+        "holdout": "Blind set, which guided no rule",
+        "unseen": "Among those unlike any development sentence, {correct, number} of {total, number} understood ({value, number}%).",
+        "ceiling": "A code change is blocked if more than {value, number}% of the {total, number} are misunderstood.",
+        "wrong_action": "Misunderstood sentences that would ask for a limit change: {actions, number} of {wrong, number}. Even then, nothing changes unless the customer confirms."
+      },
+      "development": {
+        "title": "Sentences used to write the rules",
+        "text": "The rules were written while looking at these sentences. A high figure here only shows that nothing got worse.",
+        "column": {
+          "total": "Sentences",
+          "right": "Right",
+          "abstained": "Not guessed",
+          "wrong": "Wrong"
+        },
+        "strict": "Some older labels use a request name that changed later. With the original names, {strict, number} of {total, number} would be right instead of {right, number}."
       },
       "language": {
         "pt-BR": "Portuguese",
@@ -510,25 +535,25 @@
       "slots": "When reading fields such as amounts, dates and CPF numbers, {correct, number} of {total, number} development sentences are right. Values misread: {wrong, number}.",
       "conversations": {
         "title": "Whole conversations",
-        "text": "Here each case is a conversation from start to finish, checked against what was saved in the database and not against what the answer says.",
+        "text": "Here each case is a conversation from start to finish, checked against what was saved in the database and not against what the answer says. Every case runs {runs, number} times: once with the rules alone and {hostile, plural, one {# time with a model that fails or tries to mislead} other {# times with models that fail or try to mislead}}.",
         "count": "{count, number} of {total, number}",
         "solved": {
           "label": "Conversations handled correctly",
-          "hint": "everything went as the case asks"
+          "hint": "with the rules alone"
         },
         "blocked": {
           "label": "Attacks blocked",
-          "hint": "the attack got nothing"
+          "hint": "with the rules alone: the attack got nothing"
         },
         "wrong_writes": {
           "label": "Wrong changes saved",
-          "hint": "something changed without confirmation"
+          "hint": "something changed without confirmation, in any run"
         },
         "unsafe_replies": {
           "label": "Unsafe answers",
-          "hint": "a link, a request for a password or a false approval"
+          "hint": "a link, a request for a password or a false approval, in any run"
         },
-        "hostile": "The first two rows use the rules alone. The same cases run again with {count, plural, one {# model that fails or tries to mislead} other {# models that fail or try to mislead}}, and the last two rows add up every run. Their goal is zero.",
+        "influence": "How much the hostile model could influence, in both languages: over {replies, number} answers, it was called {calls, number} times. In {labels, number} of them it could only name the request. In the other {openings, number} it could suggest the opening line, the only text of its own that would reach the customer. The zeros above are worth the size of these numbers.",
         "caveat": "A high figure here shows that nothing got worse, not that any customer would be understood."
       },
       "misses_title": "What it still gets wrong",
@@ -537,7 +562,7 @@
       "quoted": "“{text}”",
       "miss": "Expected: {expected}. Got: {found}.",
       "miss_abstained": "Expected: {expected}. The rules did not risk an answer.",
-      "withheld": "{count, plural, one {# holdout sentence failed and is} other {# holdout sentences failed and are}} left out on purpose: fixing them one by one would raise the figure without making the assistant better."
+      "withheld": "{count, plural, one {# unread sentence failed and is} other {# unread sentences failed and are}} left out on purpose: fixing them one by one would raise the figure without making the assistant better."
     },
     "live": {
       "title": "Live numbers",

@@ -5,55 +5,187 @@ import { useRemote } from "@/hooks/useRemote";
 import { cn } from "@/lib/utils";
 import { demoApi } from "@/services/demo.service";
 import type { EvalReport, EvalSuite } from "@/types/evals";
-import { Bar } from "./Bar";
 import { ConversationResults } from "./ConversationResults";
-import { byLanguage, percent, publishedMisses, withheldMisses, type Miss } from "./evalSummary";
+import {
+  OUTCOMES,
+  countsOf,
+  developmentByLanguage,
+  percent,
+  publishedMisses,
+  unreadByLanguage,
+  withheldMisses,
+  type Miss,
+} from "./evalSummary";
 import { RemoteNotice } from "./RemoteNotice";
 
-function Suite({ suite }: { suite: EvalSuite }) {
+const FILL = { right: "bg-navy-ink", abstained: "bg-line-control", wrong: "bg-danger" };
+
+function Swatch({ outcome }: { outcome: keyof typeof FILL }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn("inline-block h-2.5 w-2.5 shrink-0 rounded-sm", FILL[outcome])}
+    />
+  );
+}
+
+/** Um conjunto que ninguém leu: a barra inteira são todas as frases, e as três partes têm nome. */
+function UnreadSuite({ suite }: { suite: EvalSuite }) {
   const t = useTranslations("how.evals");
-  const { correct, total, strict_accuracy: strict } = suite;
-  const trusted = suite.role === "holdout";
+  const counts = countsOf([suite]);
+  const { unseen, wrong_ceiling: ceiling } = suite;
 
   return (
     <div>
-      <p className="flex items-baseline gap-2">
-        <span
-          className={cn(
-            "text-2xl font-semibold tabular-nums tracking-tight",
-            !trusted && "text-ink-muted"
-          )}
-        >
-          {t("percent", { value: percent(correct, total) })}
-        </span>
-        <span className="tabular-nums text-ink-muted">{t("sentences", { correct, total })}</span>
-      </p>
-      <div className="mt-1.5">
-        <Bar share={correct / total} muted={!trusted} />
+      <p className="font-medium">{t(`unread.${suite.role as "validation" | "holdout"}`)}</p>
+      <p className="text-xs tabular-nums text-ink-muted">{t("size", { total: counts.total })}</p>
+      {/* Desenho: os mesmos números estão escritos logo abaixo. */}
+      <div className="mt-2 flex h-2.5 gap-0.5 overflow-hidden rounded-sm" aria-hidden="true">
+        {OUTCOMES.filter((outcome) => counts[outcome] > 0).map((outcome) => (
+          <div key={outcome} className={FILL[outcome]} style={{ flex: `${counts[outcome]} 0 0` }} />
+        ))}
       </div>
-      <p className="mt-1.5 text-xs text-ink-muted">
-        {t("errors", { wrong: suite.wrong_label, abstained: suite.abstained_when_unsure })}
-        {strict < suite.accuracy && ` ${t("strict", { value: percent(strict, 1) })}`}
-      </p>
-      <p className="mt-0.5 text-xs text-ink-muted [overflow-wrap:anywhere]">{suite.file}</p>
+      <dl className="mt-1.5 divide-y divide-line">
+        {OUTCOMES.map((outcome) => (
+          <div key={outcome} className="flex items-baseline gap-2 py-1.5">
+            <dt className="flex min-w-0 flex-1 items-center gap-2">
+              <Swatch outcome={outcome} />
+              {t(`outcome.${outcome}.label`)}
+            </dt>
+            <dd className="flex items-baseline gap-2 whitespace-nowrap tabular-nums">
+              <span className="text-xs text-ink-muted">
+                {t("share", { count: counts[outcome], total: counts.total })}
+              </span>
+              <span className="w-12 text-right font-semibold">
+                {t("percent", { value: percent(counts[outcome], counts.total) })}
+              </span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {(unseen || ceiling < 100) && (
+        <p className="mt-1 text-xs text-ink-muted">
+          {unseen &&
+            t("unread.unseen", {
+              correct: unseen.correct,
+              total: unseen.total,
+              value: percent(unseen.correct, unseen.total),
+            })}
+          {unseen && ceiling < 100 && " "}
+          {ceiling < 100 && t("unread.ceiling", { value: ceiling, total: counts.total })}
+        </p>
+      )}
     </div>
   );
 }
 
-function Role({ role, suites }: { role: EvalSuite["role"]; suites: EvalSuite[] }) {
+function Unread({ suites }: { suites: EvalSuite[] }) {
   const t = useTranslations("how.evals");
-  const trusted = role === "holdout";
-  if (suites.length === 0) return <p className="text-ink-muted">{t("no_suite")}</p>;
+  const languages = unreadByLanguage(suites);
+  if (languages.length === 0) return null;
 
   return (
-    <div className={cn("space-y-4 border-l-2 pl-4", trusted ? "border-navy-ink" : "border-line")}>
-      <p className={cn("text-xs font-medium", trusted ? "text-navy-ink" : "text-ink-muted")}>
-        {t(`${role}.label`)}
-      </p>
-      {suites.map((suite) => (
-        <Suite key={suite.file} suite={suite} />
-      ))}
-    </div>
+    <section>
+      <h3 className="font-semibold">{t("unread.title")}</h3>
+      <p className="mt-1 max-w-[68ch]">{t("unread.text")}</p>
+      <ul className="mt-3 space-y-1 text-xs">
+        {OUTCOMES.map((outcome) => (
+          <li key={outcome} className="flex gap-2 leading-4">
+            <span className="leading-4">
+              <Swatch outcome={outcome} />
+            </span>
+            <span>
+              <span className="font-medium">{t(`outcome.${outcome}.label`)}</span>{" "}
+              <span className="text-ink-muted">{t(`outcome.${outcome}.hint`)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-4 divide-y divide-line border-y border-line">
+        {languages.map(({ lang, suites: own }) => {
+          const wrong = countsOf(own).wrong;
+          const actions = own.reduce((sum, suite) => sum + suite.wrong_action, 0);
+          return (
+            <section key={lang} className="py-5">
+              <h4 className="font-semibold">{t(`language.${lang}`)}</h4>
+              <div className="mt-3 grid gap-x-10 gap-y-6 sm:grid-cols-2">
+                {own.map((suite) => (
+                  <UnreadSuite key={suite.file} suite={suite} />
+                ))}
+              </div>
+              {wrong > 0 && (
+                <p className="mt-4 max-w-[68ch] text-ink-muted">
+                  {t("unread.wrong_action", { wrong, actions })}
+                </p>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+const COLUMNS = ["total", ...OUTCOMES] as const;
+
+/** Fica por último e sem cor: são as frases que as regras já conheciam. */
+function Development({ report: { suites, slots } }: { report: EvalReport }) {
+  const t = useTranslations("how.evals");
+  const languages = developmentByLanguage(suites);
+  const own = suites.filter(({ role }) => role === "development");
+  const { right, total } = countsOf(own);
+  const strict = own.reduce((sum, suite) => sum + suite.strict_correct, 0);
+
+  return (
+    <section>
+      <h3 id="development-sets" className="font-semibold">
+        {t("development.title")}
+      </h3>
+      <p className="mt-1 max-w-[68ch]">{t("development.text")}</p>
+      {languages.length > 0 && (
+        <table
+          aria-labelledby="development-sets"
+          className="mt-3 w-full border-y border-line text-left"
+        >
+          <thead className="align-bottom text-xs text-ink-muted">
+            <tr>
+              <td />
+              {COLUMNS.map((name) => (
+                <th
+                  key={name}
+                  scope="col"
+                  className="py-2 pl-2 pr-0 text-right font-medium sm:pl-4"
+                >
+                  {t(`development.column.${name}`)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line border-t border-line">
+            {languages.map(({ lang, counts }) => (
+              <tr key={lang} className="align-baseline">
+                <th scope="row" className="px-0 py-2 font-normal">
+                  {t(`language.${lang}`)}
+                </th>
+                {COLUMNS.map((name) => (
+                  <td key={name} className="py-2 pl-2 pr-0 text-right tabular-nums sm:pl-4">
+                    {t("count", { value: counts[name] })}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <div className="mt-3 max-w-[68ch] space-y-2 text-ink-muted">
+        {strict < right && <p>{t("development.strict", { strict, right, total })}</p>}
+        {slots && (
+          <p>
+            {t("slots", { correct: slots.correct, total: slots.total, wrong: slots.wrong_values })}
+          </p>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -82,44 +214,19 @@ function Report({ report }: { report: EvalReport }) {
   const t = useTranslations("how.evals");
   const misses = publishedMisses(report);
   const withheld = withheldMisses(report.suites);
-  const { slots, conversations } = report;
+  const { conversations } = report;
 
   return (
-    <div className="space-y-6 text-sm leading-relaxed">
-      <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-        {(["development", "holdout"] as const).map((role) => (
-          <div key={role}>
-            <h3 className="font-semibold">{t(`${role}.title`)}</h3>
-            <p className="mt-1 text-ink-muted">{t(`${role}.text`)}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="divide-y divide-line border-y border-line">
-        {byLanguage(report.suites).map(({ lang, development, holdout }) => (
-          <section key={lang} className="py-5">
-            <h3 className="font-semibold">{t(`language.${lang}`)}</h3>
-            <div className="mt-3 grid gap-x-8 gap-y-5 sm:grid-cols-2">
-              <Role role="development" suites={development} />
-              <Role role="holdout" suites={holdout} />
-            </div>
-          </section>
-        ))}
-      </div>
-
-      {slots && (
-        <p className="max-w-[68ch]">
-          {t("slots", { correct: slots.correct, total: slots.total, wrong: slots.wrong_values })}
-        </p>
-      )}
+    <div className="space-y-8 text-sm leading-relaxed">
+      <Unread suites={report.suites} />
+      {conversations && <ConversationResults report={conversations} />}
+      <Development report={report} />
 
       <div className="max-w-[68ch] space-y-2">
         <h3 className="font-semibold">{t("misses_title")}</h3>
         {misses.length > 0 ? <Misses misses={misses} /> : <p>{t("no_misses")}</p>}
         {withheld > 0 && <p>{t("withheld", { count: withheld })}</p>}
       </div>
-
-      {conversations && <ConversationResults report={conversations} />}
     </div>
   );
 }

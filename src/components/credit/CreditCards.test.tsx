@@ -52,14 +52,14 @@ it("se a busca falha, o card fica como veio e diz o idioma das frases", async ()
   getDecision.mockRejectedValue(new HttpError("http", 404));
   const onChange = show(message);
   await waitFor(() => expect(getDecision).toHaveBeenCalled());
-  expect(screen.getByText("Seria preciso um score de 700.").lang).toBe("pt-BR");
+  expect(screen.getByText(/^Seria preciso um score de 700/).lang).toBe("pt-BR");
   expect(onChange).not.toHaveBeenCalled();
 });
 
 it("uma decisão já traduzida não é buscada outra vez", () => {
   show({ ...message, decisionLocale: "en" });
   expect(getDecision).not.toHaveBeenCalled();
-  expect(screen.getByText("Seria preciso um score de 700.").lang).toBe("en");
+  expect(screen.getByText(/^Seria preciso um score de 700/).lang).toBe("en");
 });
 
 it("depois da despedida fica só o comprovante: qualquer pedido seria recusado", () => {
