@@ -6,7 +6,7 @@ import { formatDateTime, formatMoney, keepMoneyTogether } from "@/lib/format";
 import type { Decision, Locale } from "@/types/api";
 import { CopyProtocol } from "./CopyProtocol";
 import { CounterfactualList } from "./CounterfactualList";
-import { DecisionActions } from "./DecisionActions";
+import { DecisionActions, type CustomerActions } from "./DecisionActions";
 import { Disclosure } from "./Disclosure";
 import { FactorList } from "./FactorList";
 import { LimitBar } from "./LimitBar";
@@ -21,12 +21,7 @@ type DecisionCardProps = {
       /** Para quem consulta a decisão de outra pessoa: o comprovante inteiro, sem os botões. */
       readOnly: true;
     }
-  | {
-      readOnly?: false;
-      sessionId: string;
-      /** Recebe a decisão já em análise, depois que o cliente pede a revisão humana. */
-      onChange: (decision: Decision) => void;
-    }
+  | ({ readOnly?: false } & CustomerActions)
 );
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -70,7 +65,7 @@ export function DecisionCard(props: DecisionCardProps) {
   return (
     <article
       aria-labelledby={titleId}
-      className="w-full rounded border border-line-strong bg-surface text-sm leading-relaxed text-ink"
+      className="w-full break-words rounded border border-line-strong bg-surface text-sm leading-relaxed text-ink"
     >
       <header className="px-4 pb-1 pt-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -109,7 +104,7 @@ export function DecisionCard(props: DecisionCardProps) {
             <Section title={t("why")}>
               <ul className="space-y-1" lang={lang}>
                 {decision.reasons.map((reason) => (
-                  <li key={reason.code}>{keepMoneyTogether(reason.text)}</li>
+                  <li key={reason.text}>{keepMoneyTogether(reason.text)}</li>
                 ))}
               </ul>
             </Section>
@@ -126,7 +121,7 @@ export function DecisionCard(props: DecisionCardProps) {
         <div className="border-t border-line px-4 py-3">
           <Section title={t("analyst")}>
             {decision.analyst_reason && (
-              <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{decision.analyst_reason}</p>
+              <p className="whitespace-pre-wrap">{decision.analyst_reason}</p>
             )}
           </Section>
         </div>
@@ -136,6 +131,7 @@ export function DecisionCard(props: DecisionCardProps) {
         <DecisionActions
           decision={decision}
           sessionId={props.sessionId}
+          limitToday={props.limitToday}
           onChange={props.onChange}
         />
       )}
@@ -149,9 +145,11 @@ export function DecisionCard(props: DecisionCardProps) {
         <Disclosure summary={t("about_policy")}>
           <p className="text-ink-muted">{t("about_policy_text")}</p>
         </Disclosure>
-        <p className="py-2.5 text-xs text-ink-muted [overflow-wrap:anywhere]">
-          {t("policy", { version: decision.policy_version, rule: decision.rule_id })}
-        </p>
+        {decision.policy_version && decision.rule_id && (
+          <p className="py-2.5 text-xs text-ink-muted">
+            {t("policy", { version: decision.policy_version, rule: decision.rule_id })}
+          </p>
+        )}
       </footer>
     </article>
   );

@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { ChipKey } from "@/components/chat/chips";
 import { ConversationStore, INITIAL_STATE, type SessionIdStorage } from "@/lib/conversation/store";
 import { chatApi } from "@/services/api.service";
-import type { ActionDecision, Decision } from "@/types/api";
+import type { ActionDecision } from "@/types/api";
 
 const SESSION_KEY = "chat_session_id";
 
@@ -69,7 +69,7 @@ export function useChat() {
     resolveAction: (decision: ActionDecision) => {
       void store.resolveAction(decision, tConfirm(decision), locale);
     },
-    updateDecision: (decision: Decision) => store.updateDecision(decision),
+    updateDecision: store.updateDecision,
     retryMessage: (messageId: string) => void store.retry(messageId, locale),
     retryOpening: () => void store.start(locale),
     restart: () => void restart(),

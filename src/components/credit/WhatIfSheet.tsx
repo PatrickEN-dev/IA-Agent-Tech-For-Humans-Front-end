@@ -14,9 +14,10 @@ import { SimulationDetails, SimulationSummary } from "./SimulationResult";
 import { useSimulation } from "./useSimulation";
 
 interface WhatIfSheetProps {
-  /** De onde a simulação parte: o valor pedido e o limite daquele momento. */
+  /** De onde a simulação parte. */
   decision: Decision;
   sessionId: string;
+  limitToday: number;
   onClose: () => void;
 }
 
@@ -37,7 +38,7 @@ function SimulationFailure({ failure, onRetry }: { failure: Failure; onRetry: ()
         <AlertCircle size={16} className="mt-[3px] shrink-0" aria-hidden="true" />
         {text}
       </p>
-      {reason !== "not_understood" && (
+      {reason !== "not_understood" && reason !== "session_ended" && (
         <Button variant="secondary" className="h-11" onClick={onRetry}>
           {tConversation("try_again")}
         </Button>
@@ -52,7 +53,7 @@ function SimulationFailure({ failure, onRetry }: { failure: Failure; onRetry: ()
  * Nenhuma conta é feita aqui. Uma cópia da fórmula no navegador um dia discordaria da decisão de
  * verdade, e o simulador passaria a prometer o que o banco não cumpre.
  */
-export function WhatIfSheet({ decision, sessionId, onClose }: WhatIfSheetProps) {
+export function WhatIfSheet({ decision, sessionId, limitToday, onClose }: WhatIfSheetProps) {
   const t = useTranslations("credit.simulator");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pressedOutside = useRef(false);
@@ -63,7 +64,7 @@ export function WhatIfSheet({ decision, sessionId, onClose }: WhatIfSheetProps) 
   const [profile, setProfile] = useState(EXAMPLE_PROFILE);
   // Fixa enquanto a folha está aberta: uma régua que muda de tamanho anda sozinha sob o dedo.
   const [scale] = useState(() =>
-    scaleFor(decision.requested ?? 0, decision.ceiling * 2, decision.limit_after)
+    scaleFor(decision.requested ?? 0, decision.ceiling * 2, limitToday)
   );
 
   const request: SimulationRequest = {
@@ -93,7 +94,7 @@ export function WhatIfSheet({ decision, sessionId, onClose }: WhatIfSheetProps) 
       onClick={(event) => {
         if (pressedOutside.current && event.target === event.currentTarget) close();
       }}
-      className="mx-0 mb-0 mt-auto max-h-[92dvh] w-full max-w-none flex-col rounded-t-lg border border-line-strong bg-surface text-sm leading-relaxed text-ink backdrop:bg-black/50 open:flex md:m-auto md:max-h-[85dvh] md:max-w-3xl md:rounded-lg"
+      className="mx-0 mb-0 mt-auto max-h-[92dvh] w-full max-w-none flex-col rounded-t-lg border border-line-strong bg-surface text-sm leading-relaxed text-ink backdrop:bg-black/50 open:flex md:m-auto md:max-h-[85dvh] md:w-[calc(100%-3rem)] md:max-w-3xl md:rounded-lg"
     >
       <header className="flex shrink-0 items-start justify-between gap-3 border-b border-line py-2 pl-4 pr-2">
         <div className="py-1">
@@ -159,8 +160,8 @@ export function WhatIfSheet({ decision, sessionId, onClose }: WhatIfSheetProps) 
           {result && !failure && (
             <SimulationDetails
               simulation={result}
-              limit={result.current_limit ?? decision.limit_after}
-              requested={amount}
+              limit={limitToday}
+              requested={amount || null}
             />
           )}
         </div>

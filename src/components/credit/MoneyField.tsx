@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type FocusEvent } from "react";
+import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { parseReais, type Scale } from "@/lib/credit/amount";
 import { formatMoney } from "@/lib/format";
@@ -8,9 +9,9 @@ import { cn } from "@/lib/utils";
 
 interface MoneyFieldProps {
   label: string;
-  /** `null` enquanto o que está escrito não é um valor. */
   value: number | null;
   scale: Scale;
+  /** `null` se o campo ficou vazio. O que não é um valor não chega aqui: vale o último que era. */
   onChange: (value: number | null) => void;
 }
 
@@ -32,20 +33,29 @@ export function MoneyField({ label, value, scale, onChange }: MoneyFieldProps) {
   // O texto como foi digitado, só enquanto o campo está em uso. Formatar a cada tecla moveria o
   // cursor e mudaria o que o cliente está escrevendo.
   const [draft, setDraft] = useState<string | null>(null);
-  const written = value === null ? "" : value.toLocaleString(locale, { maximumFractionDigits: 2 });
+  const written = (useGrouping: boolean) =>
+    value?.toLocaleString(locale, { maximumFractionDigits: 2, useGrouping }) ?? "";
   const position = Math.min(value ?? 0, scale.max);
   const share = (position - scale.min) / (scale.max - scale.min);
-  const invalid = draft !== null && draft.trim() !== "" && value === null;
+  const isAmount = (text: string) => text.trim() === "" || parseReais(text) !== null;
+  const invalid = draft !== null && !isAmount(draft);
+
+  // Sem os pontos de milhar para editar: apagar um dígito de "15.000" deixaria "15.00", que é 15.
+  const edit = ({ currentTarget }: FocusEvent<HTMLInputElement>) => {
+    if (invalid) return;
+    flushSync(() => setDraft(written(false)));
+    currentTarget.select();
+  };
 
   return (
     <div className="-mb-1.5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-2">
         <label htmlFor={inputId} className="font-medium text-ink">
           {label}
         </label>
         <div
           className={cn(
-            "flex h-11 w-36 shrink-0 items-center gap-1.5 rounded border bg-surface px-3 focus-within:ring-2 focus-within:ring-navy-ink",
+            "flex h-11 w-40 shrink-0 items-center gap-1.5 rounded border bg-surface px-3 focus-within:ring-2 focus-within:ring-navy-ink",
             invalid ? "border-danger" : "border-line-control"
           )}
         >
@@ -57,13 +67,15 @@ export function MoneyField({ label, value, scale, onChange }: MoneyFieldProps) {
             type="text"
             inputMode="decimal"
             autoComplete="off"
-            value={draft ?? written}
-            onFocus={() => setDraft(written)}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              onChange(parseReais(event.target.value));
+            value={draft ?? written(true)}
+            onFocus={edit}
+            onChange={({ target }) => {
+              setDraft(target.value);
+              if (isAmount(target.value)) onChange(parseReais(target.value));
             }}
-            onBlur={() => setDraft(null)}
+            onBlur={() => {
+              if (!invalid) setDraft(null);
+            }}
             aria-invalid={invalid}
             aria-describedby={invalid ? errorId : undefined}
             // 16 px: abaixo disso o Safari do iPhone dá zoom na página ao focar o campo.
@@ -71,6 +83,11 @@ export function MoneyField({ label, value, scale, onChange }: MoneyFieldProps) {
           />
         </div>
       </div>
+      {invalid && (
+        <p id={errorId} className="mt-1 text-right text-xs text-danger">
+          {t("not_a_number")}
+        </p>
+      )}
       <div className="relative flex h-11 items-center">
         <span className="h-1 w-full rounded-full bg-line-strong" aria-hidden="true" />
         <span
@@ -89,16 +106,11 @@ export function MoneyField({ label, value, scale, onChange }: MoneyFieldProps) {
             setDraft(null);
             onChange(Number(event.target.value));
           }}
-          aria-label={t("slider", { label })}
+          aria-label={label}
           aria-valuetext={formatMoney(value ?? 0, locale)}
           className={RANGE}
         />
       </div>
-      {invalid && (
-        <p id={errorId} className="text-xs text-danger">
-          {t("not_a_number")}
-        </p>
-      )}
     </div>
   );
 }

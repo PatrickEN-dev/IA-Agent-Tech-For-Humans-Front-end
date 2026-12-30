@@ -192,9 +192,9 @@
     "outcome": {
       "approved": "Approved",
       "already_covered": "Already within your limit",
-      "pending_review": "With a person for review",
+      "pending_review": "Under human review",
       "denied": "Not approved",
-      "scored": "Counted towards the score",
+      "scored": "Score recalculated",
       "recorded_only": "Saved, score unchanged"
     },
     "decision": {
@@ -239,19 +239,19 @@
     },
     "review": {
       "open": "Ask for human review",
-      "reason": "What should the person know? (optional)",
+      "reason": "Anything the reviewer should know? (optional)",
       "send": "Send for review",
       "sending": "Sending",
-      "sent": "Request sent. A person now makes the decision.",
-      "unavailable": "Couldn't open a review for this decision."
+      "sent": "Request sent. A person will now decide.",
+      "unavailable": "Couldn't open a review for this decision.",
+      "rate_limited": "Too many requests in a row. Wait a few seconds and try again."
     },
     "simulator": {
       "open": "Simulate",
-      "title": "What if it were different?",
+      "title": "What if things were different?",
       "note": "Simulation: nothing is saved or requested.",
       "close": "Close the simulation",
       "currency": "R$",
-      "slider": "{label}, slider",
       "not_a_number": "Enter an amount in reais, such as 4,500.",
       "amount": "Amount requested",
       "with_interview": "Include a new interview",
@@ -273,8 +273,8 @@
       "ceiling": "Ceiling",
       "change": "from {from} to {to}",
       "best_title": "How far an interview can go",
-      "best_helps": "The best possible one would bring your score to {score} and your ceiling to {ceiling}.",
-      "best_does_not_help": "Even the best possible one would not raise today's ceiling of {ceiling}.",
+      "best_helps": "The best possible interview would bring your score to {score} and your ceiling to {ceiling}.",
+      "best_does_not_help": "Even the best possible interview would not raise today's ceiling of {ceiling}.",
       "failure": {
         "rate_limited": "Too many simulations in a row. Wait a few seconds.",
         "not_understood": "This amount is outside what can be simulated.",
@@ -288,7 +288,7 @@
     "bar": {
       "limit": "Limit",
       "ceiling": "Ceiling for score {score}",
-      "review": "Goes to a person up to",
+      "review": "Human review up to",
       "requested": "Amount requested"
     }
   }

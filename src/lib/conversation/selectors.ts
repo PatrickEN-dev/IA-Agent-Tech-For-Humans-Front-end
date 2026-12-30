@@ -1,3 +1,4 @@
+import type { Decision } from "@/types/api";
 import type { ChatMessage } from "@/types/chat";
 import type { ConversationState, SessionView } from "./store";
 
@@ -16,8 +17,12 @@ export function isFlowOpen(session: SessionView): boolean {
   return session.available_actions.includes(CANCEL_ACTION);
 }
 
+export function lastDecisionOf(messages: ChatMessage[]): Decision | null {
+  const decided = messages.findLast((message) => message.role === "assistant" && message.decision);
+  return decided?.role === "assistant" ? decided.decision : null;
+}
+
 /** Protocolo da última decisão, que dá para consultar na API. Sem decisão, não há protocolo. */
 export function lastProtocolOf(messages: ChatMessage[]): string | null {
-  const decided = messages.findLast((message) => message.role === "assistant" && message.decision);
-  return decided?.role === "assistant" ? (decided.decision?.protocol ?? null) : null;
+  return lastDecisionOf(messages)?.protocol ?? null;
 }

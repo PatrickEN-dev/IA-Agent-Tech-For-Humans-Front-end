@@ -8,22 +8,26 @@ import { Button } from "@/components/ui/Button";
 import { describeFailure } from "@/lib/conversation/failure";
 import { HttpError } from "@/lib/http";
 import { creditApi } from "@/services/credit.service";
-import type { Decision } from "@/types/api";
+import type { Decision, Locale } from "@/types/api";
 import { WhatIfSheet } from "./WhatIfSheet";
 
 const MAX_REASON = 500;
 
-interface DecisionActionsProps {
-  decision: Decision;
+/** O que liga a decisão ao cliente que pode agir sobre ela. */
+export interface CustomerActions {
   sessionId: string;
-  onChange: (decision: Decision) => void;
+  /** O limite de agora, que pode não ser mais o desta decisão. */
+  limitToday: number;
+  /** A decisão mudou por aqui, e não por uma resposta do assistente. Traz o idioma das frases. */
+  onChange: (decision: Decision, locale: Locale) => void;
 }
 
-interface ReviewFormProps extends DecisionActionsProps {
+interface ReviewFormProps extends Pick<CustomerActions, "sessionId" | "onChange"> {
   id: string;
+  protocol: string;
 }
 
-function ReviewForm({ id, decision, sessionId, onChange }: ReviewFormProps) {
+function ReviewForm({ id, protocol, sessionId, onChange }: ReviewFormProps) {
   const t = useTranslations("credit.review");
   const locale = useLocale();
   const failureText = useFailureText();
@@ -38,12 +42,13 @@ function ReviewForm({ id, decision, sessionId, onChange }: ReviewFormProps) {
     setSending(true);
     setError(null);
     try {
-      onChange(
-        await creditApi.requestReview(sessionId, decision.protocol, reason.trim(), { locale })
-      );
+      onChange(await creditApi.requestReview(sessionId, protocol, reason.trim(), { locale }), locale);
     } catch (cause) {
+      const failure = describeFailure(cause);
       const missing = cause instanceof HttpError && cause.status === 404;
-      setError(missing ? t("unavailable") : failureText(describeFailure(cause)));
+      // A frase geral do limite de chamadas fala de mensagens, e aqui não houve nenhuma.
+      if (missing) setError(t("unavailable"));
+      else setError(failure.reason === "rate_limited" ? t("rate_limited") : failureText(failure));
       setSending(false);
     }
   };
@@ -75,7 +80,12 @@ function ReviewForm({ id, decision, sessionId, onChange }: ReviewFormProps) {
 }
 
 /** O que o cliente pode fazer com a decisão: testar outros valores ou pedir que alguém a reveja. */
-export function DecisionActions({ decision, sessionId, onChange }: DecisionActionsProps) {
+export function DecisionActions({
+  decision,
+  sessionId,
+  limitToday,
+  onChange,
+}: CustomerActions & { decision: Decision }) {
   const t = useTranslations("credit.review");
   const tSimulator = useTranslations("credit.simulator");
   const formId = useId();
@@ -84,19 +94,22 @@ export function DecisionActions({ decision, sessionId, onChange }: DecisionActio
   const [sent, setSent] = useState(false);
   const sentRef = useRef<HTMLParagraphElement>(null);
 
-  // O formulário sai da tela com o foco dentro dele. O aviso de envio é o lugar natural para ele.
-  useEffect(() => {
-    if (sent) sentRef.current?.focus({ preventScroll: true });
-  }, [sent]);
-
   const canSimulate = decision.kind !== "limit_decrease";
   const canAsk = decision.can_request_review;
-  if (!canSimulate && !canAsk && !sent) return null;
+  // Depois que alguém decide, "agora quem decide é uma pessoa" já não é verdade.
+  const waiting = sent && decision.outcome === "pending_review";
+
+  // O formulário sai da tela com o foco dentro dele. O aviso de envio é o lugar natural para ele.
+  useEffect(() => {
+    if (waiting) sentRef.current?.focus({ preventScroll: true });
+  }, [waiting]);
+
+  if (!canSimulate && !canAsk && !waiting) return null;
 
   return (
     <div className="border-t border-line px-4 py-3">
       <div className="space-y-3">
-        {sent && (
+        {waiting && (
           <p ref={sentRef} tabIndex={-1} className="rounded focus:outline-none">
             {t("sent")}
           </p>
@@ -128,10 +141,10 @@ export function DecisionActions({ decision, sessionId, onChange }: DecisionActio
         {canAsk && asking && (
           <ReviewForm
             id={formId}
-            decision={decision}
+            protocol={decision.protocol}
             sessionId={sessionId}
-            onChange={(updated) => {
-              onChange(updated);
+            onChange={(updated, locale) => {
+              onChange(updated, locale);
               setAsking(false);
               setSent(true);
             }}
@@ -142,6 +155,7 @@ export function DecisionActions({ decision, sessionId, onChange }: DecisionActio
         <WhatIfSheet
           decision={decision}
           sessionId={sessionId}
+          limitToday={limitToday}
           onClose={() => setSimulating(false)}
         />
       )}

@@ -1,8 +1,8 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatMoney } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import type { Simulation } from "@/types/api";
 import { CounterfactualList } from "./CounterfactualList";
 import { Disclosure } from "./Disclosure";
@@ -24,8 +24,20 @@ export function SimulationSummary({
   const change = (from: string, to: string) => (from === to ? to : t("change", { from, to }));
 
   return (
-    <div className={cn("transition-opacity motion-reduce:transition-none", loading && "opacity-60")}>
-      {outcome && <OutcomeLabel outcome={outcome}>{t(`outcome.${outcome}`)}</OutcomeLabel>}
+    <div className="relative">
+      {/* O texto não esmaece: com o servidor acordando, o último resultado é lido por um minuto. */}
+      {loading && (
+        <Loader2
+          size={16}
+          className="absolute right-0 top-1 animate-spin text-ink-muted motion-reduce:animate-none"
+          aria-hidden="true"
+        />
+      )}
+      {outcome && (
+        <OutcomeLabel outcome={outcome} className="pr-6">
+          {t(`outcome.${outcome}`)}
+        </OutcomeLabel>
+      )}
       <dl className="mt-1 space-y-0.5 text-ink">
         <div className="flex gap-2">
           <dt className="text-ink-muted">{t("score")}</dt>

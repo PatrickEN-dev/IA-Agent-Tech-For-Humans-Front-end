@@ -451,10 +451,10 @@ describe("ação proposta", () => {
     api.init.mockResolvedValueOnce(chatResponse({ session_id: "S1", decision: decision() }));
     await store.start("pt-BR");
     await store.send("oi", "pt-BR");
-    store.updateDecision(decision({ outcome: "pending_review" }));
+    store.updateDecision(decision({ outcome: "pending_review" }), "en");
 
     const [first, , last] = store.getState().messages;
-    expect(first).toMatchObject({ decision: { outcome: "pending_review" } });
+    expect(first).toMatchObject({ decision: { outcome: "pending_review" }, decisionLocale: "en" });
     expect(last).toMatchObject({ decision: null });
   });
 

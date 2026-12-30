@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ChipKey } from "@/components/chat/chips";
 import { scaleFor } from "@/lib/credit/amount";
@@ -60,18 +61,25 @@ export function InterviewFields({ profile, onChange }: InterviewFieldsProps) {
         <label htmlFor={employmentId} className="font-medium text-ink">
           {t("employment")}
         </label>
-        <select
-          id={employmentId}
-          value={profile.tipo_emprego}
-          onChange={(event) => set({ tipo_emprego: event.target.value as Profile["tipo_emprego"] })}
-          className="mt-2 block h-11 w-full rounded border border-line-control bg-surface px-3 text-base text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink"
-        >
-          {EMPLOYMENT.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {tChips(`${label}.label`)}
-            </option>
-          ))}
-        </select>
+        <div className="relative mt-2">
+          <select
+            id={employmentId}
+            value={profile.tipo_emprego}
+            onChange={(event) => set({ tipo_emprego: event.target.value as Profile["tipo_emprego"] })}
+            className="block h-11 w-full appearance-none rounded border border-line-control bg-surface pl-3 pr-9 text-base text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink"
+          >
+            {EMPLOYMENT.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {tChips(`${label}.label`)}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            size={16}
+            className="pointer-events-none absolute right-3 top-3.5 text-ink-muted"
+            aria-hidden="true"
+          />
+        </div>
       </div>
       <ChoiceField
         label={t("dependents")}

@@ -194,7 +194,7 @@
       "already_covered": "Já cabe no seu limite",
       "pending_review": "Em análise por uma pessoa",
       "denied": "Não aprovado",
-      "scored": "Contou para o score",
+      "scored": "Score recalculado",
       "recorded_only": "Registrada, sem mudar o score"
     },
     "decision": {
@@ -239,11 +239,12 @@
     },
     "review": {
       "open": "Pedir revisão humana",
-      "reason": "O que a pessoa precisa saber? (opcional)",
+      "reason": "Quer explicar algo para quem vai analisar? (opcional)",
       "send": "Enviar para análise",
       "sending": "Enviando",
       "sent": "Pedido enviado. Agora quem decide é uma pessoa.",
-      "unavailable": "Não deu para abrir uma revisão para esta decisão."
+      "unavailable": "Não deu para abrir uma revisão para esta decisão.",
+      "rate_limited": "Foram muitos pedidos seguidos. Espere alguns segundos e tente de novo."
     },
     "simulator": {
       "open": "Simular",
@@ -251,7 +252,6 @@
       "note": "Simulação: nada é salvo nem pedido.",
       "close": "Fechar a simulação",
       "currency": "R$",
-      "slider": "{label}, controle deslizante",
       "not_a_number": "Digite um valor em reais, como 4.500.",
       "amount": "Valor pedido",
       "with_interview": "Incluir uma nova entrevista",
@@ -273,8 +273,8 @@
       "ceiling": "Teto",
       "change": "de {from} para {to}",
       "best_title": "Até onde uma entrevista chega",
-      "best_helps": "A melhor possível levaria seu score a {score} e seu teto a {ceiling}.",
-      "best_does_not_help": "Nem a melhor possível aumentaria seu teto de hoje, que é {ceiling}.",
+      "best_helps": "A melhor entrevista possível levaria seu score a {score} e seu teto a {ceiling}.",
+      "best_does_not_help": "Nem a melhor entrevista possível aumentaria seu teto de hoje, que é {ceiling}.",
       "failure": {
         "rate_limited": "Foram muitas simulações seguidas. Espere alguns segundos.",
         "not_understood": "Este valor está fora do que dá para simular.",
@@ -288,7 +288,7 @@
     "bar": {
       "limit": "Limite",
       "ceiling": "Teto para o score {score}",
-      "review": "Vai para uma pessoa até",
+      "review": "Análise humana até",
       "requested": "Valor pedido"
     }
   }

@@ -101,6 +101,12 @@ describe("o que só aparece quando existe", () => {
     expect(text()).toContain("Decidido por uma pessoaRenda conferida.");
   });
 
+  it("sem a versão da política, o rodapé não mostra uma chave de tradução", () => {
+    renderIn("pt-BR", <DecisionCard decision={decision({ policy_version: "" })} readOnly />);
+    expect(text()).not.toContain("credit.");
+    expect(text()).not.toContain("R4-ABOVE-CEILING");
+  });
+
   it("as frases do servidor guardam o idioma em que vieram", () => {
     renderIn("en", <DecisionCard decision={decision()} lang="pt-BR" readOnly />);
     expect(screen.getByText("Seria preciso um score de 700.").lang).toBe("pt-BR");

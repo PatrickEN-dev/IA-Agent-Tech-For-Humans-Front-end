@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useChat } from "@/hooks/useChat";
-import { connectionOf, lastProtocolOf } from "@/lib/conversation/selectors";
+import { connectionOf, lastDecisionOf, lastProtocolOf } from "@/lib/conversation/selectors";
 import { proposalFor } from "@/lib/credit/proposals";
 import { AnswerCards } from "./AnswerCards";
 import { ChatFooter } from "./ChatFooter";
@@ -16,6 +16,15 @@ export function ChatContainer() {
   const { state } = chat;
   const { session, demo, messages, pending, phase } = state;
   const connection = connectionOf(state);
+  // Depois da despedida a sessão ainda tem id, mas já não tem cliente.
+  const customer =
+    session.authenticated && session.session_id
+      ? {
+          sessionId: session.session_id,
+          limitToday: lastDecisionOf(messages)?.limit_after ?? 0,
+          onChange: chat.updateDecision,
+        }
+      : null;
 
   return (
     <div className="flex h-[100dvh] flex-col">
@@ -48,10 +57,9 @@ export function ChatContainer() {
                 disabled={pending}
                 onChip={chat.sendChip}
                 credit={{
-                  sessionId: session.session_id,
                   proposal: proposalFor(message, state),
                   onResolve: chat.resolveAction,
-                  onDecisionChange: chat.updateDecision,
+                  customer,
                 }}
               />
             )}

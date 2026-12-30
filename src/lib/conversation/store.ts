@@ -323,16 +323,16 @@ export class ConversationStore {
     });
   }
 
-  /** Uma decisão que mudou fora de um turno, como a que foi para análise humana. */
-  updateDecision(decision: Decision): void {
+  /** Uma decisão que mudou fora de um turno: foi para análise humana, ou veio em outro idioma. */
+  readonly updateDecision = (decision: Decision, decisionLocale: Locale): void => {
     this.update({
       messages: this.state.messages.map((message) =>
         message.role === "assistant" && message.decision?.protocol === decision.protocol
-          ? { ...message, decision }
+          ? { ...message, decision, decisionLocale }
           : message
       ),
     });
-  }
+  };
 
   setBrowserOnline(browserOnline: boolean): void {
     if (browserOnline === this.state.browserOnline) return;

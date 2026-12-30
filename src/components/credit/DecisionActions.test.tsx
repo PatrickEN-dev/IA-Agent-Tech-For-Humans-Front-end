@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "@/lib/http";
 import { creditApi } from "@/services/credit.service";
@@ -8,7 +9,6 @@ import type { Decision, Locale, Simulation } from "@/types/api";
 import { DecisionCard } from "./DecisionCard";
 
 const SIMULATION: Simulation = {
-  current_limit: 500,
   score_now: 315,
   score_after: 315,
   ceiling_now: 1000,
@@ -24,11 +24,37 @@ const SIMULATION: Simulation = {
 const simulate = vi.spyOn(creditApi, "simulate");
 const requestReview = vi.spyOn(creditApi, "requestReview");
 
-function show(locale: Locale, overrides: Partial<Decision> = {}) {
+/** Como na conversa: a decisão que muda volta para o card. */
+function Conversation({ initial, limitToday, onChange }: {
+  initial: Decision;
+  limitToday: number;
+  onChange: (decision: Decision, locale: Locale) => void;
+}) {
+  const [current, setCurrent] = useState(initial);
+  return (
+    <>
+      <DecisionCard
+        decision={current}
+        sessionId="S1"
+        limitToday={limitToday}
+        onChange={(changed, locale) => {
+          setCurrent(changed);
+          onChange(changed, locale);
+        }}
+      />
+      <button
+        data-testid="analyst"
+        onClick={() => setCurrent({ ...current, outcome: "approved", decided_by: "analyst" })}
+      />
+    </>
+  );
+}
+
+function show(locale: Locale, overrides: Partial<Decision> = {}, limitToday = 500) {
   const onChange = vi.fn();
   renderIn(
     locale,
-    <DecisionCard decision={decision(overrides)} sessionId="S1" onChange={onChange} />
+    <Conversation initial={decision(overrides)} limitToday={limitToday} onChange={onChange} />
   );
   return onChange;
 }
@@ -64,7 +90,7 @@ describe.each(LOCALES)("pedir revisão humana (%s)", (locale) => {
     });
     fireEvent.click(button(copy.send));
 
-    await waitFor(() => expect(onChange).toHaveBeenCalledWith(waiting));
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith(waiting, locale));
     expect(requestReview).toHaveBeenCalledWith("S1", "BA-2026-7F3K9Q", "Mudei de emprego.", {
       locale,
     });
@@ -86,9 +112,44 @@ describe.each(LOCALES)("pedir revisão humana (%s)", (locale) => {
   });
 });
 
+describe("quando pedir revisão não dá certo", () => {
+  const { review } = MESSAGES["pt-BR"].credit;
+  const ask = (error: HttpError) => {
+    requestReview.mockRejectedValueOnce(error);
+    show("pt-BR");
+    fireEvent.click(button(review.open));
+    fireEvent.click(button(review.send));
+    return screen.findByRole("alert");
+  };
+
+  it("409: vale a explicação do servidor", async () => {
+    const detail = { code: "already_decided", message: "Este pedido já foi decidido." };
+    expect(await ask(new HttpError("http", 409, detail))).toHaveTextContent(detail.message);
+  });
+
+  it("429: não fala em mensagens, porque o cliente não mandou nenhuma", async () => {
+    const alert = await ask(new HttpError("http", 429, undefined, 20));
+    expect(alert).toHaveTextContent(review.rate_limited);
+  });
+});
+
+it("depois que alguém decide, o aviso de que falta decidir sai da tela", async () => {
+  const waiting = decision({ outcome: "pending_review", can_request_review: false });
+  requestReview.mockResolvedValue(waiting);
+  const { review } = MESSAGES["pt-BR"].credit;
+  show("pt-BR");
+  fireEvent.click(button(review.open));
+  fireEvent.click(button(review.send));
+  expect(await screen.findByText(review.sent)).toBeInTheDocument();
+  fireEvent.click(screen.getByTestId("analyst"));
+  expect(screen.queryByText(review.sent)).toBeNull();
+});
+
 describe("quais botões aparecem", () => {
   const { review, simulator } = MESSAGES["pt-BR"].credit;
-  const names = () => screen.queryAllByRole("button").map((found) => found.textContent);
+  const names = () => within(screen.getByRole("article"))
+      .queryAllByRole("button")
+      .map((found) => found.textContent);
 
   it("só pede revisão quando o servidor diz que dá", () => {
     show("pt-BR", { can_request_review: false });
@@ -145,7 +206,58 @@ describe.each(LOCALES)("simulador (%s)", (locale) => {
     await waitFor(() => expect(lastRequest()).toEqual({ requested_limit: 4500 }));
 
     fireEvent.change(field, { target: { value: "abc" } });
+    fireEvent.blur(field);
     expect(field).toHaveAccessibleDescription(copy.not_a_number);
+  });
+
+  it("para editar, o valor perde o separador de milhar: apagar um dígito não o divide por mil", async () => {
+    show(locale);
+    await open();
+    const field = screen.getByRole("textbox", { name: copy.amount });
+    expect(field).toHaveValue(locale === "en" ? "15,000" : "15.000");
+    fireEvent.focus(field);
+    expect(field).toHaveValue("15000");
+    fireEvent.change(field, { target: { value: "1500" } });
+    fireEvent.blur(field);
+    expect(field).toHaveValue(locale === "en" ? "1,500" : "1.500");
+    await waitFor(() => expect(lastRequest()).toEqual({ requested_limit: 1500 }));
+  });
+
+  it("uma renda que não é número avisa, em vez de simular renda zero", async () => {
+    show(locale);
+    await open();
+    fireEvent.click(screen.getByRole("checkbox", { name: copy.with_interview }));
+    const income = screen.getByRole("textbox", { name: copy.income });
+    fireEvent.focus(income);
+    fireEvent.change(income, { target: { value: "4 mil" } });
+    expect(income).toHaveAccessibleDescription(copy.not_a_number);
+    await waitFor(() => expect(lastRequest().profile?.renda_mensal).toBe(4000));
+  });
+
+  it("zero não é um pedido: sai da pergunta e da régua", async () => {
+    show(locale);
+    await open();
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "0" } });
+    await waitFor(() => expect(lastRequest()).toEqual({}));
+    const requested = MESSAGES[locale].credit.bar.requested;
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).queryAllByText(requested, { selector: "dt" })).toEqual([]);
+  });
+
+  it("a régua mostra o limite de hoje, e não o da decisão antiga", async () => {
+    show(locale, { limit_after: 500 }, 4500);
+    await open();
+    const dialog = screen.getByRole("dialog");
+    const limit = within(dialog).getByText(MESSAGES[locale].credit.bar.limit, { selector: "dt" });
+    expect(limit.nextElementSibling).toHaveTextContent(/4[.,]500/);
+  });
+
+  it("com a sessão terminada, tentar de novo não é oferecido", async () => {
+    simulate.mockRejectedValueOnce(new HttpError("http", 401, "Entre de novo"));
+    show(locale);
+    fireEvent.click(button(copy.open));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MESSAGES[locale].errors.session_ended);
+    expect(screen.queryByRole("button", { name: MESSAGES[locale].conversation.try_again })).toBeNull();
   });
 
   it("incluir a entrevista manda as respostas, avisando que são um exemplo", async () => {
