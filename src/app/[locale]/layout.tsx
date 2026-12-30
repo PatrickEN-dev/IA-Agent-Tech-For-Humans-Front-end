@@ -3,8 +3,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { siteUrl } from "@/i18n/metadata";
 import { routing } from "@/i18n/routing";
-import { plexSans } from "../fonts";
-import "../globals.css";
+import { RootDocument } from "../document";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("meta");
@@ -27,16 +26,8 @@ export function generateStaticParams() {
 
 export default async function LocaleLayout({ children }: { children: React.ReactNode }) {
   return (
-    // suppressHydrationWarning: o theme.js põe data-theme aqui antes de o React chegar.
-    <html lang={await getLocale()} className={plexSans.variable} suppressHydrationWarning>
-      <head>
-        {/* Bloqueante de propósito: precisa decidir o tema antes da primeira pintura. */}
-        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
-        <script src="/theme.js" />
-      </head>
-      <body className="font-sans">
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
-      </body>
-    </html>
+    <RootDocument locale={await getLocale()}>
+      <NextIntlClientProvider>{children}</NextIntlClientProvider>
+    </RootDocument>
   );
 }

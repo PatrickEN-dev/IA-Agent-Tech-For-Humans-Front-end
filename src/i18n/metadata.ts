@@ -32,6 +32,14 @@ export function pageMetadata(page: {
 }): Metadata {
   const { locale, path, title, description } = page;
   const url = getPathname({ href: path, locale });
+  // Só a página inicial está na mesma pasta da imagem. Nas outras, declarar `openGraph` apaga a que
+  // viria de cima, e o link seria compartilhado sem cartão.
+  const image = {
+    url: `${getPathname({ href: "/", locale })}/opengraph-image`,
+    width: 1200,
+    height: 630,
+    alt: "Banco Ágil",
+  };
 
   return {
     title,
@@ -43,11 +51,12 @@ export function pageMetadata(page: {
       title,
       description,
       url,
+      images: [image],
       locale: OPEN_GRAPH_LOCALE[locale],
       alternateLocale: routing.locales
         .filter((other) => other !== locale)
         .map((other) => OPEN_GRAPH_LOCALE[other]),
     },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }

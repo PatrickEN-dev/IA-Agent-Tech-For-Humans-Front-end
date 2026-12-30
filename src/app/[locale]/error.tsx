@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
+import { FullPageNotice } from "@/components/ui/FullPageNotice";
 
 /**
  * Uma falha de renderização mostra uma saída, em vez da tela branca de erro do Next.
@@ -12,12 +13,8 @@ import { Button } from "@/components/ui/Button";
 export default function ErrorScreen() {
   const t = useTranslations("crash");
   return (
-    <main className="grid min-h-[100dvh] place-items-center px-6">
-      <div className="max-w-md rounded border border-line bg-surface p-6" role="alert">
-        <h1 className="text-lg font-semibold text-ink">{t("title")}</h1>
-        <p className="mb-4 mt-1 text-sm text-ink-muted">{t("text")}</p>
-        <Button onClick={() => window.location.reload()}>{t("retry")}</Button>
-      </div>
-    </main>
+    <FullPageNotice title={t("title")} text={t("text")} role="alert">
+      <Button onClick={() => window.location.reload()}>{t("retry")}</Button>
+    </FullPageNotice>
   );
 }

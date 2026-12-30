@@ -78,7 +78,11 @@ const nextConfig = {
 
   // Sem isto, `next dev` cria um AGENTS.md na raiz do projeto a cada execução.
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  experimental: {
+    agentUpgrade: false,
+    // A 404 com o texto já no HTML (ver src/app/global-not-found.tsx).
+    globalNotFound: true,
+  },
 
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
