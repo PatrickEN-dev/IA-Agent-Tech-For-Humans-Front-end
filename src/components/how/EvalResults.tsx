@@ -197,9 +197,10 @@ function Misses({ misses }: { misses: Miss[] }) {
         {t("show_misses", { count: misses.length })}
       </summary>
       <ul className="mt-1 divide-y divide-line border-y border-line">
-        {misses.map(({ text, expected, found }, index) => (
+        {misses.map(({ text, lang, expected, found }, index) => (
           <li key={index} className="py-2">
-            <p>{t("quoted", { text })}</p>
+            {/* Sem o idioma, o leitor de tela lê a frase em português com a voz inglesa. */}
+            <p lang={lang}>{t("quoted", { text })}</p>
             <p className="mt-0.5 text-xs text-ink-muted [overflow-wrap:anywhere]">
               {found === null ? t("miss_abstained", { expected }) : t("miss", { expected, found })}
             </p>

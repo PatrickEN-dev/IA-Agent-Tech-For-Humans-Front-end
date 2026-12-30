@@ -27,7 +27,10 @@ describe("formatDateTime", () => {
   it("em português é a data de um extrato, e em inglês o mês vai por extenso", () => {
     const moment = new Date(2026, 11, 30, 14, 5).toISOString();
     expect(formatDateTime(moment, "pt-BR")).toBe("30/12/2026, 14:05");
-    expect(formatDateTime(moment, "en")).toMatch(/^Dec 30, 2026, 2:05\sPM$/);
+    expect(formatDateTime(moment, "en")).toMatch(/^30 Dec 2026, 2:05\sPM$/);
+    // O back-end escreve "Sep", e o inglês britânico do navegador escreveria "Sept".
+    const september = new Date(2026, 8, 3, 9, 0).toISOString();
+    expect(formatDateTime(september, "en")).toMatch(/^3 Sep 2026, /);
   });
 
   it("o que não é data não vira um horário inventado", () => {

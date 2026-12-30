@@ -40,6 +40,8 @@ test("pedir, trocar de lado, aprovar e voltar, sem recarregar nada", async ({
   await expect(page).toHaveURL(new RegExp(`${home}/review$`));
   await expect(page.getByText(copy.review.banner)).toBeVisible();
   await expect(page.getByRole("heading", { name: FULL_NAME })).toBeVisible();
+  // O cartão diz "o seu limite": quem analisa precisa saber que está lendo o texto do cliente.
+  await expect(page.getByText(copy.review.case.card_note)).toBeVisible();
   await expect(page.getByText(fernanda.text.dossier[3].label)).toBeVisible();
 
   await api.reply(`review/cases/${PROTOCOL}`, fernanda.decided("approved", REASON));

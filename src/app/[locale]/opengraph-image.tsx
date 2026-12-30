@@ -51,8 +51,23 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ loc
         </div>
         <div style={{ display: "flex" }}>Banco Ágil</div>
       </div>
-      <div style={{ display: "flex", fontSize: 72, lineHeight: 1.15, letterSpacing: -2 }}>
-        {t("meta.og_tagline")}
+      {/* Uma frase por linha: a quebra automática deixava "confirm." sozinho embaixo. */}
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          fontSize: 72,
+          lineHeight: 1.15,
+          letterSpacing: -2,
+        }}
+      >
+        {t("meta.og_tagline")
+          .split(/(?<=\.) /)
+          .map((sentence) => (
+            <div key={sentence} style={{ display: "flex" }}>
+              {sentence}
+            </div>
+          ))}
       </div>
       <div style={{ display: "flex", fontSize: 30, color: "rgba(255,255,255,0.8)" }}>
         {t("meta.og_caption")}

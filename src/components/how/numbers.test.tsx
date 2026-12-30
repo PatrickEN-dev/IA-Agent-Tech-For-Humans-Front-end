@@ -154,7 +154,8 @@ describe.each(LOCALES)("resultados dos testes (%s)", (locale) => {
     ];
     vi.spyOn(demoApi, "getEvals").mockResolvedValue(report);
     renderIn(locale, <EvalResults />);
-    expect(await screen.findByText(/quanto eu tenho/)).toBeInTheDocument();
+    // Na página em inglês, o leitor de tela precisa saber que a frase é portuguesa.
+    expect(await screen.findByText(/quanto eu tenho/)).toHaveAttribute("lang", "pt-BR");
     expect(screen.getByText(/credit_limit/)).not.toHaveTextContent("\u2014");
     expect(screen.getByText(/: reject/)).toHaveTextContent("confirm");
     expect(screen.queryByText(copy.no_misses)).toBeNull();
@@ -207,6 +208,8 @@ describe("contas do relatório", () => {
     report.slots!.misses = [
       { slot: "amount", lang: "en", text: "10k", expected: 10_000, found: null, silent: false },
     ];
-    expect(publishedMisses(report)).toEqual([{ text: "10k", expected: "10000", found: null }]);
+    expect(publishedMisses(report)).toEqual([
+      { text: "10k", lang: "en", expected: "10000", found: null },
+    ]);
   });
 });

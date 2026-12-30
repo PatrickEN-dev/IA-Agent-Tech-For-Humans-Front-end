@@ -26,6 +26,7 @@ const PROMPTS_WITH_HINT = [
   "limit",
   "income",
   "expenses",
+  "employment",
   "currency",
   "currency_to",
   "signup_cpf",

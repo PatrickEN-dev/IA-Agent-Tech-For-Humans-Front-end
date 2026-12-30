@@ -69,7 +69,8 @@
       "currency": "Exemplos: dólar, euro ou USD.",
       "currency_to": "Exemplos: real ou BRL.",
       "signup_cpf": "Se preferir, escreva \"gera um pra mim\".",
-      "signup_cep": "Só serve para preencher cidade e estado. Você pode pular."
+      "signup_cep": "Só serve para preencher cidade e estado. Você pode pular.",
+      "employment": "CLT é carteira assinada. MEI é quem tem CNPJ de microempreendedor."
     }
   },
   "chips": {
@@ -732,7 +733,8 @@
       "asks": "Pede {requested}. Hoje tem {limit}.",
       "asks_unknown": "Pedido sem valor. Limite de hoje: {limit}.",
       "dossier": "Dossiê",
-      "dossier_note": "Montado por código, só com o que o banco tem registrado. Nenhuma IA escreveu isto."
+      "dossier_note": "Montado por código, só com o que o banco tem registrado. Nenhuma IA escreveu isto.",
+      "card_note": "O cliente vê este mesmo cartão, palavra por palavra."
     },
     "decision": {
       "title": "Sua decisão",
@@ -864,7 +866,7 @@
     "signing_in": "Entrando como {name}",
     "explore": {
       "title": "Explorar livremente",
-      "text": "Entre como um destes clientes e pergunte o que quiser.",
+      "text": "Entre como um destes clientes e pergunte o que quiser. O número é o score de crédito, de 0 a 1.000.",
       "waiting": "A lista aparece assim que o servidor responder.",
       "missing": "A lista de clientes não carregou."
     },

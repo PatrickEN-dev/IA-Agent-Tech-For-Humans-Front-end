@@ -75,7 +75,11 @@ export function CaseView({ item, onDecide }: CaseViewProps) {
       )}
       <div className="mt-3 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-4">
-          <DecisionCard decision={item} readOnly />
+          <div>
+            {/* O cartão fala com o cliente ("your score"), e quem lê aqui é quem analisa. */}
+            <p className="mb-1.5 text-xs leading-relaxed text-ink-muted">{t("case.card_note")}</p>
+            <DecisionCard decision={item} readOnly />
+          </div>
           <Dossier dossier={item.dossier} />
         </div>
         <div className="rounded border border-line-strong bg-surface p-4 lg:sticky lg:top-4">
