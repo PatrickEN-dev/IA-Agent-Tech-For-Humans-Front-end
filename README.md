@@ -9,8 +9,19 @@ lives in the [back end](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Human
 FastAPI); this app renders it.
 
 **[Live demo](https://ia-agent-tech-for-humans-frontend.vercel.app/)**. It opens in your browser's
-language. Click a demo customer to log in; no account is needed. The API sleeps when idle, so the first
-load can take about a minute.
+language; no account is needed. The API sleeps when idle and takes about 35 seconds to wake up.
+
+Three guided scenarios are the quickest way in. Each link opens one directly:
+
+| Scenario | What it shows |
+|---|---|
+| [`/en?scene=denial`](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=denial) | A request is denied, with the rule that said no and what would change the result |
+| [`/en?scene=review`](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=review) | A request goes to a person, and you become the credit analyst who decides it |
+| [`/en?scene=cost`](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=cost) | What decided each answer, how long it took and what it cost |
+
+Two more pages: [`/en/how-it-works`](https://ia-agent-tech-for-humans-frontend.vercel.app/en/how-it-works)
+explains the architecture with live numbers and lets you try to fool the output guard, and
+[`/en/review`](https://ia-agent-tech-for-humans-frontend.vercel.app/en/review) is the credit desk.
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · next-intl 4 · Tailwind CSS 3 · Vitest ·
 Playwright
@@ -34,24 +45,32 @@ Playwright
 - **Pages are prerendered in both languages**, so the screen opens while the API is still waking up.
   That rules out a nonce-based Content-Security-Policy. The static policy, and what it does and does
   not cover, is explained in [next.config.mjs](next.config.mjs).
+- **The API knows who is calling, and the browser cannot lie about it.** `/api` goes through a
+  [server route](src/lib/proxy/forward.ts) that drops everything outside an allowlist of headers, then
+  adds a shared secret and the visitor's address as written by Vercel. Without it, all visitors would
+  reach the API from one address and share one rate limit.
+- **Timeouts are ordered from the inside out.** The proxy gives up at 50 s, the function would be stopped
+  at 60 s and the browser waits 65 s, so a sleeping API is reported as "still starting" and not as a
+  generic failure. The numbers are explained in [timeouts.ts](src/lib/proxy/timeouts.ts).
 - **The network is not trusted.** A 200 that is not the expected JSON becomes an ordinary error with a
   retry. Fields that an older back end does not send are completed in one place, `wire.ts`.
 
 ## Tests
 
 ```bash
-npm test                          # 270 unit tests (Vitest)
+npm test                          # 687 unit tests (Vitest)
 npx playwright install chromium   # first time only
-npm run test:e2e                  # 63 browser tests, each in both languages (Playwright)
+npm run test:e2e                  # 195 browser tests, each in both languages (Playwright)
 ```
 
 CI runs a dependency audit, lint, type check, unit tests, build and the browser tests on every pull
 request. The browser tests mock the API inside the page with the contract's own types, so they need
-neither the back end nor the network. They cover login in one click, language switching, reloading,
-session expiry, late replies, retries, focus, the content policy, and the layout at 320, 375,
-768 and 1280 px in light and dark, checked with axe.
+neither the back end nor the network. The proxy is the exception: it runs on the real Next server
+against a fake API in `e2e/upstream.mjs`. The suite covers the scenarios, the credit cards and the
+analyst desk, language switching, reloading, session expiry, late replies, retries, focus, the content
+policy, and the layout at 320, 375, 768 and 1280 px in light and dark, checked with axe.
 
-Not covered: real iOS and Android devices, and real screen readers.
+Not covered: the real back end, real iOS and Android devices, and real screen readers.
 
 ## Run it locally
 
@@ -65,9 +84,8 @@ npm run dev                  # http://localhost:3000
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `BACKEND_URL` | `http://localhost:8000` | Back-end URL used by the `/api` proxy. Read at build time: changing it needs a new build. Required for a production deployment on Vercel. |
-| `NEXT_PUBLIC_API_URL` | `/api` | Base path for browser calls (keeps the proxy) |
-| `NEXT_PUBLIC_API_TIMEOUT` | `60000` | How long to wait for an answer, in ms. Waking the free server takes about a minute. |
+| `BACKEND_URL` | `http://localhost:8000` | Where the server forwards `/api`. Required in production: the build fails without it. On Vercel, a change applies from the next deployment. |
+| `PROXY_SECRET` | empty | Proves to the back end that a request came through this site, so it can count the rate limit per visitor. Same value on both sides. Server only: never prefix it with `NEXT_PUBLIC_`. Leave it empty locally. |
 | `NEXT_PUBLIC_SITE_URL` | detected on Vercel | Public address, for canonical and share links |
 
 ## Project structure
@@ -77,14 +95,21 @@ messages/                 every customer-facing text, pt-BR.json and en.json, sa
 src/
   proxy.ts                picks the language on "/", leaves /api alone
   i18n/                   locales, navigation, page metadata
-  app/[locale]/           layout, chat page, 404, crash screen, share image
+  app/[locale]/           chat, /how-it-works, /review, layout, crash screen, share image
+  app/api/[...path]/      the route that forwards /api to the back end
   components/chat/        conversation, input, chips, progress, session panel
   components/chat/AnswerCards.tsx   the one place where a card under an answer is added
+  components/entry/       first screen and scenario guide
+  components/credit/      decision, confirmation and what-if cards
+  components/trace/       what decided each answer
+  components/review/      the credit desk
   lib/conversation/       store, response parsing, failures, what each state expects
+  lib/scenes/             the scenario runner
+  lib/proxy/              what crosses between the browser and the API
   lib/                    fetch client, masks, formatting, theme
   services/               API calls
   types/api.ts            the HTTP contract
-e2e/                      browser tests and the mocked API
+e2e/                      browser tests, the mocked API and the fake upstream
 ```
 
 **To add a text**, add the key to both files in `messages/`. The keys are typed, a test compares the two

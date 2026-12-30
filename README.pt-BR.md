@@ -9,8 +9,19 @@ conversa fica no [back-end](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-H
 (Python, FastAPI); este app a apresenta.
 
 **[Demonstração](https://ia-agent-tech-for-humans-frontend.vercel.app/)**. Abre no idioma do seu
-navegador. Clique em um cliente de demonstração para entrar, sem criar conta. A API dorme quando fica
-parada, então o primeiro acesso pode levar cerca de um minuto.
+navegador, sem criar conta. A API dorme quando fica parada e leva cerca de 35 segundos para acordar.
+
+Três roteiros guiados são o caminho mais curto. Cada link abre um deles direto:
+
+| Roteiro | O que mostra |
+|---|---|
+| [`/pt?scene=denial`](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=denial) | Um pedido negado, com a regra que negou e o que mudaria o resultado |
+| [`/pt?scene=review`](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=review) | Um pedido vai para uma pessoa, e você vira o analista que decide |
+| [`/pt?scene=cost`](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=cost) | O que decidiu cada resposta, quanto tempo levou e quanto custou |
+
+Há mais duas páginas: [`/pt/how-it-works`](https://ia-agent-tech-for-humans-frontend.vercel.app/pt/how-it-works)
+explica a arquitetura com números ao vivo e deixa você tentar enganar o guarda da saída, e
+[`/pt/review`](https://ia-agent-tech-for-humans-frontend.vercel.app/pt/review) é a mesa de crédito.
 
 **Tecnologias:** Next.js 16 (App Router) · React 19 · TypeScript · next-intl 4 · Tailwind CSS 3 ·
 Vitest · Playwright
@@ -34,6 +45,13 @@ Vitest · Playwright
 - **As páginas saem prontas do build nos dois idiomas**, então a tela abre enquanto a API ainda acorda.
   Isso impede uma Content-Security-Policy com nonce. A política estática, com o que ela cobre e o que não
   cobre, está explicada em [next.config.mjs](next.config.mjs).
+- **A API sabe quem está chamando, e o navegador não consegue mentir sobre isso.** O `/api` passa por uma
+  [rota no servidor](src/lib/proxy/forward.ts) que descarta tudo o que não está em uma lista de
+  cabeçalhos e acrescenta um segredo compartilhado e o endereço do visitante, escrito pela Vercel. Sem
+  isso, todos chegariam à API com o mesmo endereço e dividiriam um só limite de uso.
+- **Os prazos crescem de dentro para fora.** O proxy desiste em 50 s, a função seria encerrada em 60 s e o
+  navegador espera 65 s. Assim uma API dormindo aparece como "ainda iniciando", e não como uma falha
+  qualquer. A conta está em [timeouts.ts](src/lib/proxy/timeouts.ts).
 - **A rede não é confiável.** Um 200 que não traz o JSON esperado vira um erro comum, com nova tentativa.
   Os campos que um back-end antigo não manda são completados em um lugar só, o `wire.ts`.
 
@@ -55,18 +73,19 @@ ou animações decorativas.
 ## Testes
 
 ```bash
-npm test                          # 270 testes unitários (Vitest)
+npm test                          # 687 testes unitários (Vitest)
 npx playwright install chromium   # só na primeira vez
-npm run test:e2e                  # 63 testes de tela, cada um nos dois idiomas (Playwright)
+npm run test:e2e                  # 195 testes de tela, cada um nos dois idiomas (Playwright)
 ```
 
 O CI roda auditoria de dependências, lint, tipos, testes unitários, build e os testes de tela em cada pull
 request. Os testes de tela simulam a API dentro da página, com os tipos do próprio contrato: não precisam
-do back-end nem de rede. Eles cobrem a entrada em um clique, a troca de idioma, a recarga, a sessão
-expirada, respostas atrasadas, reenvio, foco, a política de conteúdo e o layout em 320, 375, 768 e 1280 px, nos
-temas claro e escuro, conferido com o axe.
+do back-end nem de rede. A exceção é o proxy, testado no servidor Next de verdade contra uma API de
+mentira (`e2e/upstream.mjs`). A suíte cobre os roteiros, os cards de crédito e a mesa do analista, a troca
+de idioma, a recarga, a sessão expirada, respostas atrasadas, reenvio, foco, a política de conteúdo e o
+layout em 320, 375, 768 e 1280 px, nos temas claro e escuro, conferido com o axe.
 
-Fora da cobertura: aparelhos iOS e Android de verdade, e leitores de tela de verdade.
+Fora da cobertura: o back-end de verdade, aparelhos iOS e Android de verdade, e leitores de tela de verdade.
 
 ## Rodando localmente
 
@@ -80,9 +99,8 @@ npm run dev                  # http://localhost:3000
 
 | Variável | Padrão | Para que serve |
 |---|---|---|
-| `BACKEND_URL` | `http://localhost:8000` | Endereço do back-end usado pelo proxy `/api`. É lido no build: mudar exige um build novo. Obrigatória em produção na Vercel. |
-| `NEXT_PUBLIC_API_URL` | `/api` | Base das chamadas no navegador (mantém o proxy) |
-| `NEXT_PUBLIC_API_TIMEOUT` | `60000` | Quanto esperar por uma resposta, em ms. Acordar o servidor gratuito leva cerca de um minuto. |
+| `BACKEND_URL` | `http://localhost:8000` | Para onde o servidor repassa `/api`. Obrigatória em produção: sem ela o build falha. Na Vercel, uma mudança vale a partir do próximo deploy. |
+| `PROXY_SECRET` | vazia | Prova ao back-end que o pedido passou por este site, para ele contar o limite de uso por visitante. O mesmo valor nos dois lados. Só no servidor: nunca com o prefixo `NEXT_PUBLIC_`. Em desenvolvimento local fica vazia. |
 | `NEXT_PUBLIC_SITE_URL` | detectado na Vercel | Endereço público, para os links canônicos e de compartilhamento |
 
 ## Estrutura
@@ -92,14 +110,21 @@ messages/                 todo texto para o cliente, pt-BR.json e en.json, com a
 src/
   proxy.ts                escolhe o idioma em "/", sem tocar em /api
   i18n/                   idiomas, navegação e metadados das páginas
-  app/[locale]/           layout, página do chat, 404, tela de falha, imagem de compartilhamento
+  app/[locale]/           chat, /how-it-works, /review, layout, tela de falha, imagem de compartilhamento
+  app/api/[...path]/      a rota que repassa /api ao back-end
   components/chat/        conversa, campo, respostas sugeridas, progresso, painel
   components/chat/AnswerCards.tsx   o único lugar onde entra um card abaixo de uma resposta
+  components/entry/       primeira tela e guia dos roteiros
+  components/credit/      cards de decisão, confirmação e simulação
+  components/trace/       o que decidiu cada resposta
+  components/review/      a mesa de crédito
   lib/conversation/       estado da conversa, leitura das respostas, falhas, o que cada etapa espera
+  lib/scenes/             o andamento dos roteiros
+  lib/proxy/              o que passa entre o navegador e a API
   lib/                    cliente HTTP, máscaras, formatação, tema
   services/               chamadas à API
   types/api.ts            o contrato HTTP
-e2e/                      testes de tela e a API simulada
+e2e/                      testes de tela, a API simulada e a API de mentira do proxy
 ```
 
 **Para acrescentar um texto**, crie a chave nos dois arquivos de `messages/`. As chaves são tipadas, um

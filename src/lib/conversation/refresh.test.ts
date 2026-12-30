@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { HttpError } from "@/lib/http";
 import { chatResponse, snapshot } from "@/test/builders";
 import { fakeChatApi, memoryStorage } from "@/test/chat";
