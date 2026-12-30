@@ -7,6 +7,8 @@ import { Fernanda } from "./people.data";
 /** No chat, tudo em que outra parte age: o analista, um agente de fora, o dono dos dados. */
 
 async function expectAccessible(page: Page) {
+  // Sem as animações: no meio de uma entrada o texto ainda está claro, e o contraste sai errado.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
     .analyze();
@@ -46,6 +48,30 @@ test.describe("enquanto um pedido espera", () => {
     expect(api.callsTo("unified/session")).toHaveLength(asked);
   });
 
+  test("ao recarregar, o convite para decidir já está à vista", async ({ page, api, copy, home }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await new Fernanda(api).resume(page);
+    await page.goto(home);
+    await expect(page.getByRole("link", { name: copy.review.handoff.action })).toBeInViewport({
+      ratio: 1,
+    });
+  });
+
+  test("fora da demonstração não há mesa, e ninguém é convidado a decidir", async ({
+    page,
+    api,
+    copy,
+    home,
+  }) => {
+    const fernanda = new Fernanda(api);
+    await fernanda.resume(page);
+    await api.reply("unified/session", fernanda.history([], { account: null }));
+    await api.reply("demo/personas", { detail: "Not found" }, 404);
+    await page.goto(home);
+    await expect(page.getByRole("log")).toContainText(fernanda.text.asked);
+    await expect(page.getByRole("link", { name: copy.review.handoff.action })).toHaveCount(0);
+  });
+
   test("sem pedido em aberto nem agente, ninguém fica perguntando", async ({ page, api, home }) => {
     await page.clock.install();
     await page.goto(home);
@@ -83,19 +109,35 @@ test.describe("seus dados", () => {
 
     await question.getByRole("button", { name: copy.my_data.confirm, exact: true }).click();
     await expect(page.getByText(copy.my_data.deleted)).toBeVisible();
+    await expect(question).toHaveCount(0);
     await expect(page.getByRole("log")).toContainText("CPF");
     await expect(page.getByRole("banner")).not.toContainText("Fernanda");
     // A sessão não existe mais: despedir-se dela só criaria outra.
     expect(api.callsTo("unified/chat")).toHaveLength(0);
   });
 
+  test("apagar uma sessão que já acabou não diz que apagou", async ({ page, api, copy, home }) => {
+    await new Fernanda(api).resume(page);
+    await api.reply("me", { detail: "Session not found" }, 404);
+    await page.goto(home);
+    await page.getByRole("button", { name: copy.my_data.delete }).click();
+    await page.getByRole("button", { name: copy.my_data.confirm, exact: true }).click();
+    await expect(page.getByText("Session not found")).toBeVisible();
+    await expect(page.getByText(copy.my_data.deleted)).toHaveCount(0);
+  });
+
   test("reiniciar troca a conversa pela da cópia nova", async ({ page, api, copy, home }) => {
     const fernanda = new Fernanda(api);
     await fernanda.resume(page);
     await api.reply("unified/demo-reset", fernanda.turn({ message_id: "r1", revision: 3 }));
+    await api.reply("agent-access", fernanda.access());
     await page.goto(home);
     await expect(page.getByRole("log")).toContainText(fernanda.text.asked);
+    await expect(page.getByRole("button", { name: copy.agent_access.manage })).toBeVisible();
+    await api.reply("agent-access", fernanda.access({ expires_at: null, max_amount: null }));
     await page.getByRole("button", { name: copy.my_data.reset }).click();
+    // O acesso dado a um agente era da cópia antiga, mesmo com o id da sessão igual.
+    await expect(page.getByRole("button", { name: copy.agent_access.open })).toBeVisible();
     await expect(page.getByRole("log")).toHaveText(new RegExp(fernanda.text.signedIn.slice(0, 20)));
     await expect(page.getByRole("log")).not.toContainText(fernanda.text.asked);
     expect(api.callsTo("unified/demo-reset")[0].body).toMatchObject({
@@ -155,6 +197,14 @@ test.describe("conecte sua IA", () => {
     await sheet.getByRole("button", { name: t.copy_of.replace("{what}", t.config) }).click();
     const config = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
     expect(config.mcpServers["banco-agil"].headers.Authorization).toBe(`Bearer ${TOKEN}`);
+
+    // Selecionar o token arrastando até fora da janela não pode fechá-la: ele não aparece de novo.
+    const box = (await sheet.getByText(TOKEN, { exact: true }).boundingBox())!;
+    await page.mouse.move(box.x + box.width - 4, box.y + 6);
+    await page.mouse.down();
+    await page.mouse.move(40, box.y + 6, { steps: 4 });
+    await page.mouse.up();
+    await expect(sheet.getByText(TOKEN, { exact: true })).toBeVisible();
 
     // Fechar e abrir de novo não traz o token de volta.
     await page.keyboard.press("Escape");

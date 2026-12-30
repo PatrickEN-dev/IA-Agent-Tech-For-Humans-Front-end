@@ -26,10 +26,10 @@ const TEXT = {
     dossier: [
       ["Valor pedido", "R$ 20.000,00"],
       ["Limite no pedido", "R$ 8.000,00"],
-      ["Score", "680 (base 680, teto R$ 15.000,00)"],
-      ["Alçada de quem analisa", "R$ 45.000,00"],
-      ["Entrevista", "Nenhuma entrevista feita"],
-      ["Outros pedidos de aumento", "Nenhum"],
+      ["Score no pedido", "680 (base 680), teto R$ 15.000,00"],
+      ["Você pode aprovar até", "R$ 45.000,00"],
+      ["Entrevista", "Nenhuma: o score vem só do histórico"],
+      ["Outros pedidos de aumento", "0 pedidos"],
     ],
   },
   en: {
@@ -45,10 +45,10 @@ const TEXT = {
     dossier: [
       ["Amount requested", "R$ 20,000.00"],
       ["Limit at the time", "R$ 8,000.00"],
-      ["Score", "680 (base 680, ceiling R$ 15,000.00)"],
-      ["Analyst authority", "R$ 45,000.00"],
-      ["Interview", "No interview on record"],
-      ["Other increase requests", "None"],
+      ["Score at the time", "680 (base 680), ceiling R$ 15,000.00"],
+      ["You can approve up to", "R$ 45,000.00"],
+      ["Interview", "None: the score comes from history alone"],
+      ["Other increase requests", "0 requests"],
     ],
   },
 } satisfies Record<Locale, unknown>;
@@ -90,6 +90,7 @@ export class Fernanda {
       ...this.pending,
       customer_name: "Fernanda Costa Ribeiro",
       dossier: this.text.dossier.map(([label, value]) => ({ label, value })),
+      authority: 45000,
     };
   }
 
