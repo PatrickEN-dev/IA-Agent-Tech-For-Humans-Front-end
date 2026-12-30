@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
+import { expectSound } from "./checks";
 import { expect, gate, test } from "./fixtures";
 
 const SIZES = [
@@ -9,20 +9,6 @@ const SIZES = [
   { width: 768, height: 1024 },
   { width: 1280, height: 800 },
 ];
-
-async function expectNoSidewaysScroll(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-  );
-  expect(overflow).toBe(0);
-}
-
-async function expectAccessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-    .analyze();
-  expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html}`)).toEqual([]);
-}
 
 const VARIANTS = SIZES.flatMap((size) =>
   (["light", "dark"] as const).map((colorScheme) => ({ size, colorScheme }))
@@ -39,8 +25,7 @@ for (const { size, colorScheme } of VARIANTS) {
       home,
     }, testInfo) => {
       const check = async (name: string) => {
-        await expectNoSidewaysScroll(page);
-        await expectAccessible(page);
+        await expectSound(page);
         await testInfo.attach(name, { body: await page.screenshot(), contentType: "image/png" });
       };
 

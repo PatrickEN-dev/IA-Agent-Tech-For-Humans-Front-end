@@ -1,4 +1,11 @@
-import type { ChatResponse, Decision, DemoPersona, SessionSnapshot, TurnTrace } from "@/types/api";
+import type {
+  ChatResponse,
+  Decision,
+  DemoPersona,
+  ProposedAction,
+  SessionSnapshot,
+  TurnTrace,
+} from "@/types/api";
 
 /** Objetos completos do contrato, para cada teste dizer só o que importa nele. */
 
@@ -57,6 +64,20 @@ export function persona(overrides: Partial<DemoPersona> = {}): DemoPersona {
     limite_atual: 500,
     max_limit_for_score: 1000,
     perfil: "Score 315",
+    ...overrides,
+  };
+}
+
+/** Camila pede R$ 4.500 com teto de R$ 5.000: aprovado assim que ela confirmar. */
+export function proposal(overrides: Partial<ProposedAction> = {}): ProposedAction {
+  return {
+    id: "acao-1",
+    type: "limit_increase",
+    current: 3000,
+    proposed: 4500,
+    expected_outcome: "approved",
+    expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
+    origin: "chat",
     ...overrides,
   };
 }

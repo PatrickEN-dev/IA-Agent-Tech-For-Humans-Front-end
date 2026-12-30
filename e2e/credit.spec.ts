@@ -1,53 +1,12 @@
-import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import type { ChatResponse, Decision, ProposedAction, Simulation } from "../src/types/api";
+import { decision, proposal } from "../src/test/builders";
+import type { ChatResponse, Simulation } from "../src/types/api";
+import { expectAccessible, expectNoSidewaysScroll } from "./checks";
 import { expect, gate, test, type MockApi } from "./fixtures";
 
 /** Proposta, decisão e simulador. Os números são os que a política devolve para estes clientes. */
 
 const REVIEW = "decisions/BA-2026-7F3K9Q/review";
-
-function proposal(overrides: Partial<ProposedAction> = {}): ProposedAction {
-  return {
-    id: "acao-1",
-    type: "limit_increase",
-    current: 3000,
-    proposed: 4500,
-    expected_outcome: "approved",
-    expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
-    origin: "chat",
-    ...overrides,
-  };
-}
-
-function decision(overrides: Partial<Decision> = {}): Decision {
-  return {
-    protocol: "BA-2026-7F3K9Q",
-    kind: "limit_increase",
-    outcome: "denied",
-    requested: 15000,
-    limit_before: 500,
-    limit_after: 500,
-    score_before: 315,
-    score_after: 315,
-    ceiling: 1000,
-    review_limit: null,
-    policy_version: "2027.1",
-    rule_id: "R4-ABOVE-CEILING",
-    decided_by: "policy",
-    analyst_reason: null,
-    origin: "chat",
-    created_at: "2026-12-30T14:05:00Z",
-    reasons: [{ code: "ABOVE_CEILING", text: "R$ 15.000,00 > R$ 1.000,00" }],
-    factors: [],
-    counterfactuals: [
-      { code: "LOWER_AMOUNT", text: "R$ 1.000,00", reachable: true },
-      { code: "SCORE_FOR_APPROVAL", text: "Score 700", reachable: false },
-    ],
-    can_request_review: true,
-    ...overrides,
-  };
-}
 
 const SIMULATION: Simulation = {
   score_now: 315,
@@ -74,23 +33,6 @@ async function resume(
   await api.reply("unified/session", api.snapshot([answer], status));
   await page.goto(home);
   await expect(page.getByRole("log")).toContainText("Resposta");
-}
-
-async function expectAccessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-    .analyze();
-  expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html}`)).toEqual([]);
-}
-
-/** Nada passa da borda, nem na página nem dentro da lista de mensagens. */
-async function expectNoSidewaysScroll(page: Page) {
-  const overflow = await page.evaluate(() =>
-    [document.documentElement, ...document.querySelectorAll("[role=log], dialog, dialog > div")].map(
-      (box) => box.scrollWidth - box.clientWidth
-    )
-  );
-  expect(Math.max(...overflow)).toBe(0);
 }
 
 test.describe("proposta em aberto, no celular", () => {

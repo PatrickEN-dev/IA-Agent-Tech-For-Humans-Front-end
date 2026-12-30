@@ -1,42 +1,12 @@
-import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { SCENARIOS, SCENE_IDS, type SceneId } from "../src/lib/scenarios";
-import type { Decision, ProposedAction } from "../src/types/api";
+import { decision, proposal, turnTrace } from "../src/test/builders";
+import { expectSound } from "./checks";
 import { expect, gate, test, type MockApi } from "./fixtures";
 
 /** A primeira tela: escolher um roteiro, com o servidor acordado, dormindo ou fora do ar. */
 
-const PROPOSAL: ProposedAction = {
-  id: "acao-1",
-  type: "limit_increase",
-  current: 8000,
-  proposed: 20000,
-  expected_outcome: "pending_review",
-  expires_at: "2027-12-30T15:00:00Z",
-  origin: "chat",
-};
-
-const decision = (outcome: "denied" | "pending_review"): Decision => ({
-  protocol: "20261230-0001",
-  kind: "limit_increase",
-  outcome,
-  requested: 20000,
-  limit_before: 8000,
-  limit_after: 8000,
-  score_before: 720,
-  score_after: 720,
-  ceiling: 15000,
-  policy_version: "2027.1",
-  rule_id: "R2-REVIEW-BAND",
-  decided_by: "policy",
-  analyst_reason: null,
-  origin: "chat",
-  created_at: "2026-12-30T12:00:00Z",
-  reasons: [],
-  factors: [],
-  counterfactuals: [],
-  can_request_review: false,
-});
+const PROPOSAL = proposal({ current: 8000, proposed: 20000, expected_outcome: "pending_review" });
 
 /** Segura a abertura da sessão, como o servidor gratuito faz enquanto acorda. */
 async function asleep(api: MockApi) {
@@ -51,17 +21,6 @@ async function asleep(api: MockApi) {
 
 const scenes = (page: Page, copy: { entry: { scenes: string } }) =>
   page.getByRole("list", { name: copy.entry.scenes });
-
-async function expectClean(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-  );
-  expect(overflow).toBe(0);
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-    .analyze();
-  expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html}`)).toEqual([]);
-}
 
 test("um roteiro escolhido com o servidor dormindo começa sozinho quando ele acorda", async ({
   page,
@@ -284,14 +243,14 @@ test.describe("em um celular", () => {
   for (const id of SCENE_IDS) {
     test(`o link ?scene=${id} vai até o fim`, async ({ page, api, copy, home }) => {
       const answers = {
-        denial: [api.signedIn({ decision: decision("denied") }), api.signedIn()],
+        denial: [api.signedIn({ decision: decision() }), api.signedIn()],
         review: [api.signedIn({ proposed_action: PROPOSAL, expects: "yes_no" })],
         cost: [api.signedIn(), api.signedIn(), api.signedIn()],
       }[id];
       await api.on("unified/chat", (route) => route.fulfill({ json: answers.shift() }));
       await api.reply(
         "unified/actions/acao-1",
-        api.signedIn({ decision: decision("pending_review") })
+        api.signedIn({ decision: decision({ outcome: "pending_review", can_request_review: false }) })
       );
 
       await page.goto(`${home}?scene=${id}`);
@@ -327,7 +286,7 @@ test.describe("em um celular", () => {
   test("o código e o autor estão a um toque", async ({ page, home }) => {
     await page.goto(home);
     const links = page.getByRole("main").getByRole("link");
-    for (const link of (await links.all()).slice(0, 4)) {
+    for (const link of (await links.all()).slice(0, 5)) {
       await expect(link).toBeInViewport({ ratio: 1 });
     }
     const hrefs = await links.evaluateAll((all) => all.map((link) => link.getAttribute("href")));
@@ -336,9 +295,39 @@ test.describe("em um celular", () => {
       "https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Front-end",
       "https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end",
       `${home}/how-it-works`,
+      `${home}/review`,
       `${home}/how-it-works#lab`,
     ]);
   });
+});
+
+test("o roteiro do custo termina abrindo os bastidores da última resposta", async ({
+  page,
+  api,
+  copy,
+  home,
+}) => {
+  // Quem desligou a linha antes ainda a vê neste roteiro, que é sobre ela.
+  await page.addInitScript(() => localStorage.setItem("behind_the_scenes", "off"));
+  const trace = turnTrace({ locale: api.locale, decided_by: "model", total_ms: 840 });
+  trace.llm = { calls: 1, model: "modelo", input_tokens: 40, output_tokens: 9, cost_usd: 0.0002 };
+  await api.reply("unified/chat", api.signedIn({ trace }));
+  await page.goto(`${home}?scene=cost`);
+  const guide = page.getByRole("region", { name: copy.entry.guide.region });
+  for (const step of SCENARIOS.cost.steps) {
+    if (step.kind !== "message") continue;
+    await guide.getByRole("button", { name: step.text[api.locale] }).click();
+  }
+  await expect(page.getByText(/840\sms/)).toHaveCount(3);
+
+  const opener = guide.getByRole("button", { name: copy.entry.guide.open_trace });
+  await opener.click();
+  const panel = page.getByRole("dialog", { name: copy.trace.title });
+  await expect(panel).toContainText(copy.trace.understood.model);
+  await expectSound(page);
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(opener).toBeFocused();
 });
 
 test("um roteiro desconhecido no endereço só mostra a tela inicial", async ({ page, api, copy, home }) => {
@@ -391,7 +380,7 @@ for (const width of [320, 375, 768, 1280]) {
           .click();
         await page.clock.runFor(6_000);
         await expect(page.getByText(copy.entry.wake.text)).toBeInViewport({ ratio: 1 });
-        await expectClean(page);
+        await expectSound(page);
 
         server.open();
         const guide = page.getByRole("region", { name: copy.entry.guide.region });
@@ -399,7 +388,7 @@ for (const width of [320, 375, 768, 1280]) {
         await expect(page.getByRole("button", { name: copy.header.end_service })).toBeInViewport({
           ratio: 1,
         });
-        await expectClean(page);
+        await expectSound(page);
       });
     });
   }

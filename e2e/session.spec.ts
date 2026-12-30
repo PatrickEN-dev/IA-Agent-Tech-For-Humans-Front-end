@@ -1,4 +1,4 @@
-import type { ProposedAction } from "../src/types/api";
+import { proposal } from "../src/test/builders";
 import { expect, test } from "./fixtures";
 
 /** Recarregar a página ou trocar de idioma não pode custar a conversa. */
@@ -110,15 +110,7 @@ test("uma ação proposta é confirmada pelo id dela, mesmo depois de recarregar
   copy,
   home,
 }) => {
-  const proposed_action: ProposedAction = {
-    id: "acao-1",
-    type: "limit_increase",
-    current: 3000,
-    proposed: 4500,
-    expected_outcome: "approved",
-    expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
-    origin: "chat",
-  };
+  const proposed_action = proposal();
   await page.goto(home);
   await page.getByRole("button", { name: /Maria Helena Santos/ }).click();
   await expect(page.getByRole("banner")).toContainText("Maria");

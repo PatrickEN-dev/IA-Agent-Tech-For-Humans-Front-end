@@ -1,7 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { evalReport, metrics, rejection, scenarios } from "../src/test/demo";
 import type { TurnTrace } from "../src/types/api";
+import { expectSound } from "./checks";
 import { expect, test, type MockApi } from "./fixtures";
 
 /** Bastidores no chat, a página "Como funciona" e o laboratório do guarda. */
@@ -39,6 +39,14 @@ function traceOf(api: MockApi, overrides: Partial<TurnTrace> = {}): TurnTrace {
   };
 }
 
+/** Antes de entrar a tela é a dos roteiros. A resposta ao login é a primeira com bastidores. */
+async function signIn(page: Page, api: MockApi, home: string, trace: TurnTrace | null) {
+  await api.reply("unified/demo-login", api.signedIn({ trace }));
+  await page.goto(home);
+  await page.getByRole("button", { name: /Maria/ }).locator("visible=true").first().click();
+  await expect(page.getByRole("log")).toContainText("Score 315");
+}
+
 async function mockDemo(api: MockApi) {
   await api.reply("demo/metrics", metrics());
   await api.reply("demo/evals", evalReport());
@@ -55,17 +63,6 @@ async function mockDemo(api: MockApi) {
       ]),
     });
   });
-}
-
-async function expectSound(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-  );
-  expect(overflow).toBe(0);
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-    .analyze();
-  expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html}`)).toEqual([]);
 }
 
 const SIZES = [
@@ -106,10 +103,6 @@ for (const viewport of SIZES) {
         const sheet = page.getByRole("dialog", { name: copy.trace.title });
         await expect(sheet.getByText(copy.trace.understood.rule)).toBeVisible();
         await expect(sheet.getByText(/2027\.1/)).toBeVisible();
-        // No meio da transição de entrada o texto ainda está translúcido, e o axe mede isso.
-        await sheet.evaluate((element) =>
-          Promise.all(element.getAnimations().map((animation) => animation.finished))
-        );
         await expectSound(page);
         await shot("bastidores");
         await sheet.getByRole("button", { name: copy.trace.json }).click();
@@ -160,8 +153,7 @@ test("a linha some com o interruptor, e a escolha sobrevive à recarga", async (
   copy,
   home,
 }) => {
-  await api.reply("unified/init", api.response({ trace: traceOf(api) }));
-  await page.goto(home);
+  await signIn(page, api, home, traceOf(api));
   const toggle = page.getByRole("switch", { name: copy.trace.switch });
   const line = page.getByText(copy.trace.no_model);
   await expect(toggle).toBeChecked();
@@ -172,6 +164,8 @@ test("a linha some com o interruptor, e a escolha sobrevive à recarga", async (
   await expect(toggle).not.toBeChecked();
   await expect(line).toHaveCount(0);
 
+  const answer = { role: "assistant" as const, content: "Olá", trace: traceOf(api) };
+  await api.reply("unified/session", api.snapshot([answer]));
   await page.reload();
   await expect(toggle).not.toBeChecked();
   await expect(line).toHaveCount(0);
@@ -179,11 +173,11 @@ test("a linha some com o interruptor, e a escolha sobrevive à recarga", async (
 
 test("sem bastidores na resposta, o chat não mostra nem a linha nem o interruptor", async ({
   page,
+  api,
   copy,
   home,
 }) => {
-  await page.goto(home);
-  await expect(page.getByRole("log")).toContainText("CPF");
+  await signIn(page, api, home, null);
   await expect(page.getByRole("switch")).toHaveCount(0);
   await expect(page.getByText(copy.trace.no_model)).toHaveCount(0);
 });
@@ -247,8 +241,7 @@ test("um clique duplo abre os bastidores, e um nome sem espaços não estoura o 
   const long = "modelo-de-nome-sem-fim".replaceAll("-", "").repeat(5);
   const llm = { calls: 1, model: long, input_tokens: 9, output_tokens: 9, cost_usd: 0.01 };
   const steps = [{ kind: "llm", label: long, detail: long, ms: 1240, status: "error" } as const];
-  await api.reply("unified/init", api.response({ trace: traceOf(api, { llm, steps }) }));
-  await page.goto(home);
+  await signIn(page, api, home, traceOf(api, { llm, steps }));
   await page.getByText(/ · 1 .*model/).dblclick();
   const sheet = page.getByRole("dialog", { name: copy.trace.title });
   await expect(sheet).toBeVisible();
@@ -261,8 +254,7 @@ test("um clique duplo abre os bastidores, e um nome sem espaços não estoura o 
 
 test("um registro com passos quebrados não derruba a conversa", async ({ page, api, copy, home }) => {
   const steps = [null, { kind: "tool", label: "USD/BRL" }] as unknown as TurnTrace["steps"];
-  await api.reply("unified/init", api.response({ trace: traceOf(api, { steps }) }));
-  await page.goto(home);
+  await signIn(page, api, home, traceOf(api, { steps }));
   await page.getByText(copy.trace.no_model).click();
   const sheet = page.getByRole("dialog", { name: copy.trace.title });
   await expect(sheet.getByRole("listitem")).toHaveText(["USD/BRL"]);

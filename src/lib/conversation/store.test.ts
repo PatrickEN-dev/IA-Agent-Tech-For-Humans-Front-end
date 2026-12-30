@@ -1,19 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "@/lib/http";
 import type { ChatApi } from "@/services/api.service";
-import type { ProposedAction } from "@/types/api";
-import { chatResponse, decision, persona, snapshot } from "@/test/builders";
+import { chatResponse, decision, persona, proposal, snapshot } from "@/test/builders";
 import { ConversationStore, type SessionIdStorage } from "./store";
 
-const PROPOSAL: ProposedAction = {
-  id: "acao-1",
-  type: "limit_increase",
-  current: 3000,
-  proposed: 4500,
-  expected_outcome: "approved",
-  expires_at: "2026-12-30T15:00:00Z",
-  origin: "chat",
-};
+const PROPOSAL = proposal();
 
 function memoryStorage(initial: string | null = null): SessionIdStorage & { value: string | null } {
   return {

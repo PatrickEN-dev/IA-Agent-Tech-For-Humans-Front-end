@@ -1,20 +1,10 @@
-import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import { expectAccessible, expectNoSidewaysScroll, expectSound } from "./checks";
 import { expect, test } from "./fixtures";
 import { Fernanda, PROTOCOL } from "./people.data";
 
 /** A mesa do analista: a mesma visita pede como cliente, decide como banco e volta. */
 
 const REASON = "Cliente antiga, com as contas em dia.";
-
-async function expectAccessible(page: Page) {
-  // Sem as animações: no meio de uma entrada o texto ainda está claro, e o contraste sai errado.
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-    .analyze();
-  expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html}`)).toEqual([]);
-}
 
 test("pedir, trocar de lado, aprovar e voltar, sem recarregar nada", async ({
   page,
@@ -232,10 +222,7 @@ for (const width of [320, 768]) {
       await api.reply("review/cases", { items: [item, { ...item, protocol: "BA-2026-OUTRO1" }] });
       await page.goto(`${home}/review`);
       await expect(page.getByText(written.trim())).toBeVisible();
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-      );
-      expect(overflow).toBe(0);
+      await expectNoSidewaysScroll(page);
     });
   });
 }
@@ -259,11 +246,7 @@ for (const width of [320, 375, 768, 1280]) {
         await expect(
           page.getByText(copy.review.decision.reason_short.replace("{min}", "10"))
         ).toBeVisible();
-        const overflow = await page.evaluate(
-          () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-        );
-        expect(overflow).toBe(0);
-        await expectAccessible(page);
+        await expectSound(page);
 
         await api.reply(`review/cases/${PROTOCOL}`, fernanda.decided("denied", REASON));
         await page.getByRole("textbox", { name: copy.review.decision.reason }).fill(REASON);

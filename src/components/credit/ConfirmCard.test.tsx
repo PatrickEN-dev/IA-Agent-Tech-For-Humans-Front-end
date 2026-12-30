@@ -1,21 +1,14 @@
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProposalStatus } from "@/lib/credit/proposals";
+import { proposal } from "@/test/builders";
 import { LOCALES, MESSAGES, renderIn } from "@/test/render";
 import type { Locale, ProposedAction } from "@/types/api";
 import { ConfirmCard } from "./ConfirmCard";
 
 const NOW = new Date("2026-12-30T12:00:00Z");
 
-const ACTION: ProposedAction = {
-  id: "a1",
-  type: "limit_increase",
-  current: 3000,
-  proposed: 4500,
-  expected_outcome: "approved",
-  expires_at: "2026-12-30T12:10:00Z",
-  origin: "chat",
-};
+const ACTION = proposal({ expires_at: "2026-12-30T12:10:00Z" });
 
 function show(
   locale: Locale,

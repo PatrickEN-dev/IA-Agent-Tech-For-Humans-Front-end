@@ -1,18 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { chatResponse, decision } from "@/test/builders";
+import { chatResponse, decision, proposal } from "@/test/builders";
 import type { ProposedAction } from "@/types/api";
 import type { AssistantMessage, ChatMessage, UserMessage } from "@/types/chat";
 import { proposalFor } from "./proposals";
 
-const ACTION: ProposedAction = {
-  id: "a1",
-  type: "limit_increase",
-  current: 3000,
-  proposed: 4500,
-  expected_outcome: "approved",
-  expires_at: "2099-01-01T00:00:00Z",
-  origin: "chat",
-};
+const ACTION = proposal({ id: "a1" });
 
 const answer = (id: string, fields: Partial<AssistantMessage> = {}): AssistantMessage => ({
   id,

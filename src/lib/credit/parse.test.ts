@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decision } from "@/test/builders";
+import { decision, proposal } from "@/test/builders";
 import { parseDecision, parseProposedAction } from "./parse";
 
 describe("parseDecision", () => {
@@ -39,15 +39,7 @@ describe("parseDecision", () => {
 });
 
 describe("parseProposedAction", () => {
-  const action = {
-    id: "a1",
-    type: "limit_increase",
-    current: 3000,
-    proposed: 4500,
-    expected_outcome: "approved",
-    expires_at: "2026-12-30T12:10:00Z",
-    origin: "chat",
-  };
+  const action = proposal();
 
   it("uma proposta do contrato passa inteira", () => {
     expect(parseProposedAction(action)).toEqual(action);

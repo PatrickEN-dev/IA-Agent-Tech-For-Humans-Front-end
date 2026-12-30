@@ -3,7 +3,7 @@ import en from "../../../messages/en.json";
 import ptBR from "../../../messages/pt-BR.json";
 import { parseChatResponse } from "@/lib/conversation/wire";
 import type { ChatResponse, OrchestratorState } from "@/types/api";
-import { chatResponse } from "@/test/builders";
+import { chatResponse, proposal } from "@/test/builders";
 import { chipsFor } from "./chips";
 
 const MENU = ["consultar_limite", "solicitar_aumento", "cotacao_cambio", "atualizar_perfil"];
@@ -84,15 +84,7 @@ describe("dentro de um fluxo", () => {
   });
 
   it("uma proposta em aberto se responde no card dela, e não em atalhos", () => {
-    const proposed_action = {
-      id: "a1",
-      type: "limit_increase",
-      current: 500,
-      proposed: 900,
-      expected_outcome: "approved",
-      expires_at: "2026-12-30T15:00:00Z",
-      origin: "chat",
-    } as const;
+    const proposed_action = proposal();
     expect(
       keys({ state: "authenticated", available_actions: MENU, expects: "yes_no", proposed_action })
     ).toEqual([]);

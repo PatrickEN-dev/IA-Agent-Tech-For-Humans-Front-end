@@ -1,19 +1,10 @@
 import { readFile } from "node:fs/promises";
-import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import { proposal } from "../src/test/builders";
+import { expectAccessible, expectSound } from "./checks";
 import { expect, test } from "./fixtures";
 import { Fernanda } from "./people.data";
 
 /** No chat, tudo em que outra parte age: o analista, um agente de fora, o dono dos dados. */
-
-async function expectAccessible(page: Page) {
-  // Sem as animações: no meio de uma entrada o texto ainda está claro, e o contraste sai errado.
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-    .analyze();
-  expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html}`)).toEqual([]);
-}
 
 test.describe("enquanto um pedido espera", () => {
   test("a decisão chega sozinha, sem tirar o foco nem a rolagem de quem lê", async ({
@@ -109,8 +100,10 @@ test.describe("seus dados", () => {
 
     await question.getByRole("button", { name: copy.my_data.confirm, exact: true }).click();
     await expect(page.getByText(copy.my_data.deleted)).toBeVisible();
+    await expect(page.getByText(copy.my_data.deleted)).toBeFocused();
     await expect(question).toHaveCount(0);
-    await expect(page.getByRole("log")).toContainText("CPF");
+    // Sem ninguém identificado, a visita recomeça pela tela inicial.
+    await expect(page.getByRole("heading", { name: copy.entry.title })).toBeVisible();
     await expect(page.getByRole("banner")).not.toContainText("Fernanda");
     // A sessão não existe mais: despedir-se dela só criaria outra.
     expect(api.callsTo("unified/chat")).toHaveLength(0);
@@ -244,15 +237,7 @@ test.describe("conecte sua IA", () => {
       ...quiet,
       revision: 2,
       messages: [signedIn, { id: "m2", role: "assistant", content: fernanda.text.proposal }],
-      proposed_action: {
-        id: "acao-1",
-        type: "limit_increase",
-        current: 8000,
-        proposed: 12000,
-        expected_outcome: "approved",
-        expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
-        origin: "external_agent",
-      },
+      proposed_action: proposal({ current: 8000, proposed: 12000, origin: "external_agent" }),
     });
     await page.clock.runFor(5_100);
     await expect(page.getByRole("log")).toContainText(fernanda.text.proposal);
@@ -293,9 +278,11 @@ test.describe("no celular", () => {
 
   test("a janela se fecha se a tela crescer e o painel já couber ao lado", async ({
     page,
+    api,
     copy,
     home,
   }) => {
+    await new Fernanda(api).resume(page);
     await page.goto(home);
     await page.getByRole("button", { name: copy.header.open_menu }).click();
     const sheet = page.getByRole("dialog", { name: copy.panel.title });
@@ -333,11 +320,7 @@ for (const [width, colorScheme] of [
       );
       await page.goto(home);
       await expect(page.getByRole("link", { name: copy.review.handoff.action })).toBeVisible();
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-      );
-      expect(overflow).toBe(0);
-      await expectAccessible(page);
+      await expectSound(page);
 
       if (width < 768) {
         await page.getByRole("button", { name: copy.header.open_menu }).click();

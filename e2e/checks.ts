@@ -1,0 +1,28 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page } from "@playwright/test";
+
+/** O que toda tela precisa passar, em qualquer largura e nos dois temas. */
+
+/** Nada passa da borda: nem na página, nem na conversa, nem em uma janela aberta. */
+export async function expectNoSidewaysScroll(page: Page) {
+  const overflow = await page.evaluate(() =>
+    [document.documentElement, ...document.querySelectorAll("[role=log], dialog, dialog > div")].map(
+      (box) => box.scrollWidth - box.clientWidth
+    )
+  );
+  expect(Math.max(...overflow)).toBe(0);
+}
+
+export async function expectAccessible(page: Page) {
+  // Sem as animações: no meio de uma entrada o texto ainda está claro, e o contraste sai errado.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+    .analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html}`)).toEqual([]);
+}
+
+export async function expectSound(page: Page) {
+  await expectNoSidewaysScroll(page);
+  await expectAccessible(page);
+}
