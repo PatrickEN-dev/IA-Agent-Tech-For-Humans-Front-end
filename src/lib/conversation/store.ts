@@ -1,3 +1,4 @@
+import { HttpError } from "@/lib/http";
 import type { ChatApi } from "@/services/api.service";
 import type {
   ActionDecision,
@@ -17,6 +18,9 @@ import { answerFrom, messagesFrom, newId, sessionFrom } from "./turns";
 
 /** Depois disso sem resposta, avisamos que o servidor pode estar acordando. */
 const SLOW_AFTER_MS = 4000;
+
+/** Um Retry-After absurdo não pode calar a consulta em segundo plano para sempre. */
+const LONGEST_QUIET_MS = 5 * 60_000;
 
 /** Onde o id da sessão sobrevive a uma recarga. */
 export interface SessionIdStorage {
@@ -51,6 +55,8 @@ export class ConversationStore {
   private abort = new AbortController();
   private opening = false;
   private demoLocale: Locale | null = null;
+  /** Até quando o servidor pediu para não perguntar de novo (Retry-After). */
+  private quietUntil = 0;
 
   constructor(
     private readonly api: ChatApi,
@@ -169,12 +175,16 @@ export class ConversationStore {
   async refresh(locale: Locale): Promise<boolean> {
     const { session_id: sessionId } = this.state.session;
     if (!sessionId || this.state.pending || this.state.phase !== "ready") return true;
+    // O limite de pedidos é um só para o visitante: insistir aqui gastaria a vez da mensagem dele.
+    if (Date.now() < this.quietUntil) return true;
 
     const asked = this.requests;
     let snapshot: SessionSnapshot | null;
     try {
       snapshot = await this.api.resume(sessionId, { locale, signal: this.abort.signal });
-    } catch {
+    } catch (error) {
+      const seconds = error instanceof HttpError ? error.retryAfterSeconds : null;
+      this.quietUntil = Date.now() + Math.min((seconds ?? 0) * 1000, LONGEST_QUIET_MS);
       return true;
     }
     // O cliente enviou algo, saiu, reiniciou ou trocou de conta nesse meio tempo: já é passado. A
