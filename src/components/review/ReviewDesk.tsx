@@ -147,7 +147,7 @@ export function ReviewDesk() {
           empty
         )}
       </main>
-      <SiteFooter />
+      <SiteFooter current="desk" />
     </div>
   );
 }

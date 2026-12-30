@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expectSound } from "./checks";
+import { expectNoPageScroll, expectSound } from "./checks";
 import { expect, gate, test } from "./fixtures";
 
 const SIZES = [
@@ -26,6 +26,7 @@ for (const { size, colorScheme } of VARIANTS) {
     }, testInfo) => {
       const check = async (name: string) => {
         await expectSound(page);
+        await expectNoPageScroll(page);
         await testInfo.attach(name, { body: await page.screenshot(), contentType: "image/png" });
       };
 
@@ -159,6 +160,14 @@ test("em um notebook baixo, o fim do painel lateral ainda é alcançável", asyn
   const safety = page.getByText(copy.panel.safety_text);
   await safety.scrollIntoViewIfNeeded();
   await expect(safety).toBeInViewport({ ratio: 1 });
+});
+
+test("com o painel cortado pela borda, quem rola é ele, e não a página", async ({ page, home }) => {
+  // Os textos só para leitor de tela são absolutos: os do painel esticavam a página por baixo dela.
+  await page.setViewportSize({ width: 1366, height: 520 });
+  await page.goto(home);
+  await expect(page.getByRole("button", { name: /Patricia Souza/ })).toBeVisible();
+  await expectNoPageScroll(page);
 });
 
 test.describe("tema", () => {

@@ -48,7 +48,7 @@ export function ChatHeader({
         <span className="hidden text-sm text-white/80 lg:block">{t("assistant")}</span>
 
         <div className="ml-auto flex items-center gap-3 text-sm sm:gap-4">
-          <ConnectionBadge connection={connection} className="text-white/85" compact />
+          <ConnectionBadge connection={connection} className="text-white/85" compact onNavy />
 
           {customerName ? (
             <span className="hidden items-center gap-2 border-l border-white/25 pl-4 md:inline-flex">

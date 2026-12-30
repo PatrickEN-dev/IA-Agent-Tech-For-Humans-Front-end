@@ -70,7 +70,6 @@ function ConfirmDelete({
   );
 }
 
-/** O lugar do botão que apagou: sem isto o foco se perderia junto com a seção. */
 /** O que o banco guarda deste visitante, e as três coisas que ele pode fazer com isso. */
 export function YourData({ session, pending, onReset, onDeleted }: YourDataProps) {
   const t = useTranslations("my_data");

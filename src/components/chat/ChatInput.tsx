@@ -38,6 +38,8 @@ interface ChatInputProps {
   expects: Expects | null;
   /** Uma resposta está a caminho: dá para escrever, mas ainda não para enviar. */
   pending: boolean;
+  /** Na tela inicial o convite são os roteiros: o botão do campo não disputa com eles. */
+  quiet?: boolean;
   /** Aviso fixo abaixo do campo (dados fictícios no ambiente de demonstração). */
   notice: string | null;
   /** O que já estava escrito antes de a tela ser remontada, e quem guarda o que se escreve. */
@@ -51,6 +53,7 @@ export function ChatInput({
   state,
   expects,
   pending,
+  quiet,
   notice,
   savedDraft,
   onDraft,
@@ -102,7 +105,12 @@ export function ChatInput({
           aria-invalid={tooLong}
           className="h-11 min-w-0 flex-1 rounded border border-line-control bg-surface px-3 text-base text-ink placeholder:text-ink-muted focus:border-navy-ink focus:outline-none focus:ring-2 focus:ring-navy-ink/60 md:h-10 md:text-sm"
         />
-        <Button type="submit" aria-disabled={pending || tooLong} className="max-md:h-11">
+        <Button
+          type="submit"
+          variant={quiet ? "secondary" : "primary"}
+          aria-disabled={pending || tooLong}
+          className="max-md:h-11"
+        >
           {t("send")}
         </Button>
       </form>

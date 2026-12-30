@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ProjectByline } from "@/components/site/ProjectLinks";
 import { Link } from "@/i18n/navigation";
@@ -29,14 +29,45 @@ interface RowProps {
   onClick?: () => void;
   /** Só na linha escolhida: em que pé ela está. */
   status?: string;
+  /** Por onde começar: a única linha com cara de botão cheio. */
+  featured?: boolean;
 }
 
-function Row({ title, text, href, disabled, onClick, status }: RowProps) {
+/**
+ * O fim da linha. É só desenho, porque o alvo é a linha inteira (ver TARGET).
+ *
+ * Quatro linhas iguais não diziam por onde começar, e o único botão cheio da tela era o de enviar
+ * um CPF, que ninguém tem. A largura é a mesma nas quatro, para as setas ficarem alinhadas.
+ */
+function Trailing({ busy, featured }: { busy: boolean; featured?: boolean }) {
+  const t = useTranslations("entry");
+  if (busy) {
+    return (
+      <Loader2 size={16} className="mx-2.5 shrink-0 animate-spin text-navy-ink" aria-hidden="true" />
+    );
+  }
+  return (
+    <span
+      className={cn(
+        "inline-flex h-9 shrink-0 items-center gap-1 rounded px-2.5 text-sm font-medium",
+        featured
+          ? "bg-navy text-white transition-colors group-hover:bg-navy-hover"
+          : "text-ink-muted group-hover:text-navy-ink"
+      )}
+      aria-hidden="true"
+    >
+      {featured && <span className="max-sm:hidden">{t("start")}</span>}
+      <ChevronRight size={16} />
+    </span>
+  );
+}
+
+function Row({ title, text, href, disabled, onClick, status, featured }: RowProps) {
   const descriptionId = useId();
   return (
     <li
       className={cn(
-        "relative flex items-center gap-4 px-4 py-3.5 transition-colors",
+        "group relative flex items-center gap-3 py-3.5 pl-4 pr-3 transition-colors",
         !disabled && "hover:bg-navy-tint",
         status && "bg-navy-tint shadow-[inset_3px_0_0_rgb(var(--navy-ink))]"
       )}
@@ -64,7 +95,7 @@ function Row({ title, text, href, disabled, onClick, status }: RowProps) {
           {status && <p className="mt-1 font-medium text-ink">{status}</p>}
         </div>
       </div>
-      <ChevronRight size={16} className="shrink-0 text-ink-muted" aria-hidden="true" />
+      <Trailing busy={status !== undefined} featured={featured && !disabled} />
     </li>
   );
 }
@@ -120,7 +151,7 @@ export function ScenarioPicker({
           <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-muted md:text-[15px]">
             {t("intro")}
           </p>
-          <ProjectByline className="mt-3 text-sm leading-relaxed md:hidden" />
+          <ProjectByline withPages className="mt-3 text-sm leading-relaxed md:hidden" />
 
           <ul
             aria-label={t("scenes")}
@@ -131,6 +162,8 @@ export function ScenarioPicker({
                 key={id}
                 title={t(`scene.${id}.title`)}
                 text={t(`scene.${id}.text`)}
+                // Com um roteiro já escolhido, o convite para começar outro só confundiria.
+                featured={id === rows[0] && queued === null}
                 {...(id === "guard"
                   ? { href: "/how-it-works#lab" }
                   : { onClick: () => onChoose(id), disabled: signingIn, status: statusOf(id) })}

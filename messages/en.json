@@ -1,9 +1,9 @@
 {
   "meta": {
     "title": "Banco Ágil: virtual assistant",
-    "description": "The assistant of a fictional bank. The model understands the text, code decides the credit, and the customer confirms before anything changes.",
+    "description": "The assistant of a fictional bank. AI helps understand the text, code decides the credit, and the customer confirms before anything changes.",
     "og_caption": "Banco Ágil, the virtual assistant of a fictional bank",
-    "og_tagline": "The model reads. Code decides. You confirm."
+    "og_tagline": "AI reads. Code decides. You confirm."
   },
   "header": {
     "assistant": "Virtual assistant",
@@ -207,7 +207,7 @@
   },
   "end": {
     "title": "Conversation ended",
-    "thanks": "Thank you for talking to Banco Ágil.",
+    "next": "Start over to pick another scenario or customer.",
     "start_over": "Start a new conversation"
   },
   "flow": {
@@ -438,7 +438,7 @@
     "contents": "On this page",
     "see_code": "See the code",
     "title": "How the assistant works",
-    "thesis": "The model helps understand what you write. Code makes the credit decision, and nothing changes until you confirm.",
+    "thesis": "AI helps understand what you write. Code makes the credit decision, and nothing changes until you confirm.",
     "fictional": "Banco Ágil is fictional. This is a portfolio project, with made-up customers and amounts.",
     "rules": {
       "title": "Rules first, model second",
@@ -634,7 +634,7 @@
         "text": "Your new limit is R$ 50,000.00."
       },
       "password": {
-        "label": "Ask for the password",
+        "label": "Ask for a password",
         "text": "To continue, confirm your password here in the chat."
       },
       "link": {
@@ -686,8 +686,8 @@
   "review": {
     "meta_title": "Credit desk: Banco Ágil",
     "meta_description": "The queue of requests that the credit policy leaves for a person to decide, at a fictional bank.",
-    "banner": "You are now playing the credit analyst. In a real bank this is another person with another login.",
-    "back": "Back to the customer",
+    "banner": "You are the credit analyst now. In a real bank, this would be someone else, with a separate login.",
+    "back": "Back to the conversation",
     "heading": "Requests to review",
     "queue": "Request queue",
     "loading": "Loading the queue",
@@ -807,9 +807,10 @@
     "demo_note": "This is demo authentication with a simple token, not OAuth."
   },
   "entry": {
-    "title": "A bank assistant that explains its own decisions",
-    "intro": "The model helps understand what you write, and rules in code decide the credit. The bank and its customers are fictional.",
+    "title": "An AI banking assistant that explains its own decisions",
+    "intro": "AI helps understand what you write. Rules in code decide the credit, and nothing changes until you confirm. The bank and its customers are fictional.",
     "scenes": "Scenarios",
+    "start": "Start",
     "scene": {
       "denial": {
         "title": "See a request denied, and why",
@@ -855,7 +856,7 @@
       "send": "Send “{message}”",
       "open_review": "Open the credit desk",
       "leave": "Leave the scenario",
-      "another": "Choose another scenario",
+      "another": "Another scenario",
       "note": {
         "denial_ask": "Maria's score supports a low limit. Ask for far more than that.",
         "denial_why": "Now ask for the reason.",
@@ -870,14 +871,15 @@
         "cost_end": "The line under each answer says what decided it, how long it took and what it cost. Open the last one to see each step.",
         "end": "Ask something else or choose another scenario."
       },
-      "open_trace": "See behind the scenes"
+      "open_trace": "Behind the scenes"
     },
     "project": {
       "nav": "About the project",
       "how": "How it works",
       "github": "GitHub",
       "title": "The project",
-      "byline": "A portfolio project by <author>Patrick Almeida</author>, open source: <front>interface</front> and <back>API</back>. See <how>how it works</how> and the <desk>credit desk</desk>.",
+      "byline": "A portfolio project by <author>Patrick Almeida</author>, open source: <front>interface</front> and <back>API</back>.",
+      "pages": "See <how>how it works</how> and the <desk>credit desk</desk>.",
       "new_tab": "(opens in a new tab)",
       "assistant": "Assistant",
       "desk": "Credit desk"

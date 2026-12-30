@@ -37,6 +37,8 @@ const config: Config = {
         },
         // Cor da marca, igual nos dois temas: o monograma e o item ativo sobre fundo branco.
         brand: "#0f2a4a",
+        // Status sobre a barra azul, que não muda com o tema.
+        "on-navy": { success: "#4ec286", danger: "#f7968c", waiting: "#d6a854" },
         accent: token("accent"),
         success: token("success"),
         danger: {

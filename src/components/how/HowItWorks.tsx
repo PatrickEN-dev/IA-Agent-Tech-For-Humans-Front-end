@@ -16,7 +16,7 @@ function WhoDoesWhat() {
     { title: t("model_title"), items: [t("model_1"), t("model_2"), t("model_3")] },
   ];
   return (
-    <div className="grid gap-x-8 gap-y-5 text-sm sm:grid-cols-2">
+    <div className="grid gap-x-8 gap-y-5 text-sm leading-relaxed sm:grid-cols-2">
       {columns.map(({ title, items }) => (
         <div key={title}>
           <h3 className="font-semibold">{title}</h3>
@@ -41,7 +41,7 @@ function PolicyOutcomes() {
     then: t(`${outcome}.then`),
   }));
   return (
-    <dl className="divide-y divide-line border-y border-line text-sm">
+    <dl className="divide-y divide-line border-y border-line text-sm leading-relaxed">
       {rows.map(({ outcome, when, then }) => (
         <div key={outcome} className="grid gap-x-8 gap-y-0.5 py-2.5 sm:grid-cols-2">
           <dt className="text-ink-muted">{when}</dt>
@@ -77,7 +77,7 @@ function Contents() {
           <li key={id}>
             <a
               href={`#${id}`}
-              className="flex min-h-11 items-center px-3 py-1.5 text-ink-muted transition-colors hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink"
+              className="block px-3 py-1.5 leading-snug text-ink-muted transition-colors hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink"
             >
               {t(`${id}.title`)}
             </a>
@@ -187,7 +187,7 @@ export function HowItWorks() {
           </Section>
         </main>
       </div>
-      <SiteFooter />
+      <SiteFooter current="how" />
     </>
   );
 }

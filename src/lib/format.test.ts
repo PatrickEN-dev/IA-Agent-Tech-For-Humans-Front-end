@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMoney, formatTime, keepMoneyTogether } from "./format";
+import { formatDateTime, formatMoney, formatTime, keepMoneyTogether, splitCodes } from "./format";
 
 describe("formatMoney", () => {
   it.each([
@@ -19,7 +19,36 @@ describe("formatTime", () => {
   it("segue o relógio de cada idioma", () => {
     const afternoon = new Date(2026, 11, 30, 14, 5);
     expect(formatTime(afternoon, "pt-BR")).toBe("14:05");
-    expect(formatTime(afternoon, "en")).toMatch(/^02:05\sPM$/);
+    expect(formatTime(afternoon, "en")).toMatch(/^2:05\sPM$/);
+  });
+});
+
+describe("formatDateTime", () => {
+  it("em português é a data de um extrato, e em inglês o mês vai por extenso", () => {
+    const moment = new Date(2026, 11, 30, 14, 5).toISOString();
+    expect(formatDateTime(moment, "pt-BR")).toBe("30/12/2026, 14:05");
+    expect(formatDateTime(moment, "en")).toMatch(/^Dec 30, 2026, 2:05\sPM$/);
+  });
+
+  it("o que não é data não vira um horário inventado", () => {
+    expect(formatDateTime("ontem", "pt-BR")).toBeNull();
+  });
+});
+
+describe("splitCodes", () => {
+  const codes = (text: string) =>
+    splitCodes(text)
+      .filter((part) => part.isCode)
+      .map((part) => part.text);
+
+  it("separa protocolos e regras, e nada se perde", () => {
+    const text = "Protocolo BA-2026-7F3K9Q, regra R4-ABOVE-CEILING.";
+    expect(codes(text)).toEqual(["BA-2026-7F3K9Q", "R4-ABOVE-CEILING"]);
+    expect(splitCodes(text).map((part) => part.text).join("")).toBe(text);
+  });
+
+  it("palavras com hífen, CPF e datas continuam texto", () => {
+    expect(codes("sign-in com o 529.982.247-25 em 2026-12-30, bem-vindo")).toEqual([]);
   });
 });
 

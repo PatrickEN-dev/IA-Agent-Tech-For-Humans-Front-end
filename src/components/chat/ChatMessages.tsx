@@ -56,10 +56,10 @@ function groupMessages(messages: Message[]): Message[][] {
 function FailureNotice({ children }: { children: ReactNode }) {
   return (
     <div
-      className="flex items-start gap-2 rounded border border-danger/40 bg-danger-tint px-3 py-2 text-sm text-danger"
+      className="flex items-start gap-2 rounded border border-danger/40 bg-danger-tint px-3 py-2 text-sm leading-relaxed text-danger"
       role="alert"
     >
-      <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+      <AlertCircle size={16} className="mt-[3px] shrink-0" aria-hidden="true" />
       <span>{children}</span>
     </div>
   );
@@ -88,7 +88,13 @@ function UnsentMessage({
       </FailureNotice>
       {/* Uma sessão encerrada não aceita reenvio: a saída é o cartão de encerramento, abaixo. */}
       {message.failure.reason !== "session_ended" && (
-        <Button variant="secondary" size="sm" disabled={disabled} onClick={onRetry}>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={disabled}
+          onClick={onRetry}
+          className="max-md:h-11"
+        >
           <RefreshCw size={14} aria-hidden="true" />
           {t("try_again")}
         </Button>
@@ -192,7 +198,7 @@ export function ChatMessages({
                         key={message.id}
                         data-message-id={message.id}
                         className={cn(
-                          "flex min-w-0 max-w-full flex-col gap-1.5",
+                          "flex min-w-0 max-w-full flex-col gap-2",
                           isUser && "items-end"
                         )}
                       >
@@ -223,12 +229,22 @@ export function ChatMessages({
             )}
             {phase === "failed" && (
               <div className="flex flex-wrap gap-2">
-                <Button variant="secondary" size="sm" onClick={onRetryOpening}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={onRetryOpening}
+                  className="max-md:h-11"
+                >
                   <RefreshCw size={14} aria-hidden="true" />
                   {t("try_again")}
                 </Button>
                 {onStartOver && (
-                  <Button variant="secondary" size="sm" onClick={onStartOver}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={onStartOver}
+                    className="max-md:h-11"
+                  >
                     {tEnd("start_over")}
                   </Button>
                 )}

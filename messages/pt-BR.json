@@ -1,9 +1,9 @@
 {
   "meta": {
     "title": "Banco Ágil: assistente virtual",
-    "description": "Assistente de um banco fictício. O modelo entende o texto, o código decide o crédito e o cliente confirma antes de qualquer mudança.",
+    "description": "Assistente de um banco fictício. A IA ajuda a entender o texto, o código decide o crédito e o cliente confirma antes de qualquer mudança.",
     "og_caption": "Banco Ágil, assistente virtual de um banco fictício",
-    "og_tagline": "O modelo lê. O código decide. Você confirma."
+    "og_tagline": "A IA lê. O código decide. Você confirma."
   },
   "header": {
     "assistant": "Assistente virtual",
@@ -207,7 +207,7 @@
   },
   "end": {
     "title": "Atendimento encerrado",
-    "thanks": "Obrigado por falar com o Banco Ágil.",
+    "next": "Comece de novo para escolher outro roteiro ou cliente.",
     "start_over": "Iniciar novo atendimento"
   },
   "flow": {
@@ -438,7 +438,7 @@
     "contents": "Nesta página",
     "see_code": "Ver o código",
     "title": "Como o assistente funciona",
-    "thesis": "O modelo ajuda a entender o que você escreve. Quem decide o crédito é o código, e nada muda sem a sua confirmação.",
+    "thesis": "A IA ajuda a entender o que você escreve. Quem decide o crédito é o código, e nada muda sem a sua confirmação.",
     "fictional": "O Banco Ágil é fictício. É um projeto de portfólio, com clientes e valores inventados.",
     "rules": {
       "title": "Regras primeiro, modelo depois",
@@ -687,7 +687,7 @@
     "meta_title": "Mesa de crédito: Banco Ágil",
     "meta_description": "A fila dos pedidos que a política de crédito deixa para uma pessoa decidir, em um banco fictício.",
     "banner": "Agora quem analisa o crédito é você. Em um banco de verdade, seria outra pessoa, com outro login.",
-    "back": "Voltar ao cliente",
+    "back": "Voltar à conversa",
     "heading": "Pedidos para analisar",
     "queue": "Fila de pedidos",
     "loading": "Carregando a fila",
@@ -807,9 +807,10 @@
     "demo_note": "Esta é uma autenticação de demonstração, com um token simples, e não OAuth."
   },
   "entry": {
-    "title": "Um assistente de banco que explica as próprias decisões",
-    "intro": "O modelo ajuda a entender o que você escreve, e regras em código decidem o crédito. O banco e os clientes são fictícios.",
+    "title": "Um assistente bancário com IA que explica as próprias decisões",
+    "intro": "A IA ajuda a entender o que você escreve. Quem decide o crédito são regras em código, e nada muda sem você confirmar. Banco e clientes são fictícios.",
     "scenes": "Roteiros",
+    "start": "Começar",
     "scene": {
       "denial": {
         "title": "Ver um pedido negado, e por quê",
@@ -855,7 +856,7 @@
       "send": "Enviar “{message}”",
       "open_review": "Abrir a mesa de crédito",
       "leave": "Sair do roteiro",
-      "another": "Escolher outro roteiro",
+      "another": "Outro roteiro",
       "note": {
         "denial_ask": "O score da Maria sustenta um limite baixo. Peça bem mais do que isso.",
         "denial_why": "Agora pergunte o motivo.",
@@ -877,7 +878,8 @@
       "how": "Como funciona",
       "github": "GitHub",
       "title": "O projeto",
-      "byline": "Projeto de portfólio de <author>Patrick Almeida</author>, com código aberto: <front>interface</front> e <back>API</back>. Veja <how>como funciona</how> e a <desk>mesa de crédito</desk>.",
+      "byline": "Projeto de portfólio de <author>Patrick Almeida</author>, com código aberto: <front>interface</front> e <back>API</back>.",
+      "pages": "Veja <how>como funciona</how> e a <desk>mesa de crédito</desk>.",
       "new_tab": "(abre em outra aba)",
       "assistant": "Assistente",
       "desk": "Mesa de crédito"

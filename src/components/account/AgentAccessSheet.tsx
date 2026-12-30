@@ -25,7 +25,7 @@ function clientConfig(url: string, token: string): string {
 function Powers({ scopes }: { scopes: AgentScope[] }) {
   const t = useTranslations("agent_access");
   return (
-    <div className="divide-y divide-line rounded border border-line text-sm">
+    <div className="divide-y divide-line rounded border border-line text-sm leading-relaxed">
       <div className="px-3 py-2.5">
         <h3 className="font-medium text-ink">{t("can")}</h3>
         <ul className="mt-1 list-disc space-y-1 pl-5 text-ink marker:text-ink-muted">
@@ -157,7 +157,7 @@ function ActiveAccess({
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3 rounded border border-line px-3 py-2.5">
-        <div className="min-w-0 text-sm">
+        <div className="min-w-0 text-sm leading-relaxed">
           <h3 className="font-medium text-ink">{t("active")}</h3>
           <p className="text-ink-muted">
             {access.max_amount !== null && (
@@ -237,7 +237,7 @@ export function AgentAccessSheet({ agent, proposal, onClose }: AgentAccessSheetP
         {agent.failure && (
           <p
             role="alert"
-            className="rounded border border-danger/40 bg-danger-tint px-3 py-2 text-sm text-danger"
+            className="rounded border border-danger/40 bg-danger-tint px-3 py-2 text-sm leading-relaxed text-danger"
           >
             {failureText(agent.failure)}
           </p>

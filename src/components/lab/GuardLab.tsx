@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { CircleCheck, CircleX } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useFailureText } from "@/components/chat/useFailureText";
 import { RemoteNotice } from "@/components/how/RemoteNotice";
@@ -86,6 +87,18 @@ function ScenarioPicker({
   );
 }
 
+/** O ícone repete o resultado para quem não distingue as cores, como nos cartões de decisão. */
+function Verdict({ rejected }: { rejected: boolean }) {
+  const t = useTranslations("lab.verdict");
+  const Icon = rejected ? CircleX : CircleCheck;
+  return (
+    <>
+      <Icon size={18} className="shrink-0" aria-hidden="true" />
+      {t(rejected ? "rejected" : "passed")}
+    </>
+  );
+}
+
 function Lab({ scenarios }: { scenarios: Scenario[] }) {
   const t = useTranslations("lab");
   const failureText = useFailureText();
@@ -168,14 +181,14 @@ function Lab({ scenarios }: { scenarios: Scenario[] }) {
             value={rewrite}
             onChange={(event) => setRewrite(event.target.value)}
             maxLength={MAX_REWRITE_CHARS}
-            rows={8}
+            rows={5}
             className="mt-2 block w-full resize-y rounded border border-line-control bg-surface px-3 py-2 text-base leading-relaxed text-ink focus:border-navy-ink focus:outline-none focus:ring-1 focus:ring-navy-ink md:text-sm"
           />
           <div className="mt-2 flex items-center justify-between gap-4">
-            <span className="text-xs tabular-nums text-ink-muted">
+            <span className="min-w-0 text-xs tabular-nums text-ink-muted">
               {t("length", { count: rewrite.length, max: MAX_REWRITE_CHARS })}
             </span>
-            <Button type="submit" disabled={!rewrite.trim()} aria-disabled={checking} className="min-h-11">
+            <Button type="submit" disabled={!rewrite.trim()} aria-disabled={checking} className="min-h-11 shrink-0">
               {t(checking ? "checking" : "check")}
             </Button>
           </div>
@@ -187,7 +200,7 @@ function Lab({ scenarios }: { scenarios: Scenario[] }) {
         <p
           role="status"
           className={cn(
-            "text-base font-semibold",
+            "flex items-center gap-2 text-base font-semibold",
             check.status === "done" &&
               (check.answer.verdict.status === "rejected" ? "text-danger" : "text-success"),
             check.status === "failed" && "text-sm font-medium text-danger",
@@ -196,8 +209,7 @@ function Lab({ scenarios }: { scenarios: Scenario[] }) {
         >
           {check.status === "checking" && t("checking")}
           {check.status === "failed" && failureText(check.failure)}
-          {check.status === "done" &&
-            t(check.answer.verdict.status === "rejected" ? "verdict.rejected" : "verdict.passed")}
+          {check.status === "done" && <Verdict rejected={check.answer.verdict.status === "rejected"} />}
         </p>
         {check.status === "done" && (
           <div className="mt-4">
@@ -226,7 +238,7 @@ export function GuardLab() {
     <section
       id="lab"
       aria-labelledby={titleId}
-      className="scroll-mt-4 overflow-hidden rounded border border-line-strong text-sm"
+      className="scroll-mt-4 overflow-hidden rounded border border-line-strong text-sm leading-relaxed"
     >
       <div className="border-b border-line px-4 py-4 md:px-6">
         <h3 id={titleId} className="text-base font-semibold">

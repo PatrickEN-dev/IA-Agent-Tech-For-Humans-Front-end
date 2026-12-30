@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { SafetyNote } from "@/components/chat/SafetyNote";
 import { ProjectSection } from "@/components/site/ProjectLinks";
 import type { ConversationState } from "@/lib/conversation/state";
 import { cn } from "@/lib/utils";
@@ -26,7 +27,6 @@ export function EntryPanel({
   children,
 }: EntryPanelProps) {
   const tPersona = useTranslations("persona");
-  const tPanel = useTranslations("panel");
   const tProject = useTranslations("entry.project");
 
   return (
@@ -47,11 +47,8 @@ export function EntryPanel({
         </div>
       )}
       {children}
-      <ProjectSection />
-      <section className="px-4 py-3 text-xs leading-relaxed text-ink-muted">
-        <h2 className="font-medium text-ink">{tPanel("safety")}</h2>
-        <p className="mt-1">{tPanel("safety_text")}</p>
-      </section>
+      <ProjectSection embedded={embedded} />
+      <SafetyNote embedded={embedded} />
     </aside>
   );
 }

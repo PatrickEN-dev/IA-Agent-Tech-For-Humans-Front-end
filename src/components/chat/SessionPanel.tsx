@@ -1,8 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { PanelAction } from "@/components/account/PanelAction";
 import { ProjectSection } from "@/components/site/ProjectLinks";
 import { isFlowOpen, type ConnectionStatus } from "@/lib/conversation/selectors";
 import type { DemoOptions, SessionView } from "@/lib/conversation/state";
@@ -11,6 +11,7 @@ import { SERVICES, type ChipKey } from "./chips";
 import { ConnectionBadge } from "./ConnectionBadge";
 import { useStageLabel } from "./FlowProgress";
 import { PersonaPicker } from "./PersonaPicker";
+import { SafetyNote } from "./SafetyNote";
 
 interface SessionPanelProps {
   connection: ConnectionStatus;
@@ -24,7 +25,7 @@ interface SessionPanelProps {
   onCreateAccount: () => void;
   /** Dentro da janela do celular, que já tem o título e a borda. */
   embedded?: boolean;
-  /** Seções da conta, entre os serviços e o aviso de segurança. */
+  /** Seções da conta, entre os serviços e o projeto. */
   children?: ReactNode;
 }
 
@@ -58,7 +59,7 @@ export function SessionPanel({
   const flowOpen = isFlowOpen(session);
   // Um serviço clicado no meio da entrevista jogava fora as respostas já dadas, sem avisar.
   const servicesEnabled = session.authenticated && !ended && !flowOpen && !pending;
-  // No encerramento, a mesma lista já está no cartão principal.
+  // No encerramento, a saída está no cartão principal, e leva à tela com a mesma lista.
   const showPersonas =
     !session.authenticated && !ended && (demo.personas.length > 0 || demo.signupEnabled);
 
@@ -107,14 +108,12 @@ export function SessionPanel({
         <ul className="-mx-2 mt-1">
           {SERVICES.map((service) => (
             <li key={service}>
-              <button
-                type="button"
+              <PanelAction
                 disabled={!servicesEnabled || !session.available_actions.includes(service)}
                 onClick={() => onChip(service)}
-                className="w-full rounded px-2 py-1.5 text-left text-sm text-ink transition-colors hover:bg-navy-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink max-md:min-h-11 disabled:cursor-default disabled:text-ink-muted disabled:hover:bg-transparent"
               >
                 {tChips(`${service}.label`)}
-              </button>
+              </PanelAction>
             </li>
           ))}
         </ul>
@@ -122,17 +121,11 @@ export function SessionPanel({
 
       {children}
 
-      <section className="px-4 py-3 text-xs leading-relaxed text-ink-muted">
-        <h2 className="flex items-center gap-1.5 font-medium text-ink">
-          <ShieldCheck size={13} aria-hidden="true" />
-          {t("safety")}
-        </h2>
-        <p className="mt-1">{t("safety_text")}</p>
-      </section>
-
-      <div className="border-t border-line">
-        <ProjectSection />
+      {/* A mesma ordem da tela inicial (ver EntryPanel). */}
+      <div className="border-b border-line">
+        <ProjectSection embedded={embedded} />
       </div>
+      <SafetyNote embedded={embedded} />
     </aside>
   );
 }

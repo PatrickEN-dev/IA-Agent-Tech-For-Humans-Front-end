@@ -39,8 +39,8 @@ export type PageId = keyof typeof PAGES;
 /**
  * As páginas do site na barra do topo, a partir de 768 px.
  *
- * No celular a barra não comporta os nomes: lá os mesmos links estão no menu do chat e no rodapé
- * das outras páginas (ver ProjectByline).
+ * No celular a barra não comporta os nomes: lá os mesmos links estão no menu do chat (ver
+ * ProjectSection) e no rodapé das outras páginas (ver SiteFooter).
  */
 export function ProjectNav({ current }: { current: PageId }) {
   const t = useTranslations("entry.project");
@@ -70,8 +70,14 @@ export function ProjectNav({ current }: { current: PageId }) {
   );
 }
 
-/** Quem fez, onde está o código e o que mais há para ver, em duas frases. */
-export function ProjectByline({ className }: { className?: string }) {
+/** Quem fez e onde está o código. Com `withPages`, também o que mais há para ver. */
+export function ProjectByline({
+  withPages,
+  className,
+}: {
+  withPages?: boolean;
+  className?: string;
+}) {
   const t = useTranslations("entry.project");
   return (
     <p className={cn("text-ink-muted", className)}>
@@ -79,20 +85,53 @@ export function ProjectByline({ className }: { className?: string }) {
         author: (text) => <ExternalLink href={GITHUB.author}>{text}</ExternalLink>,
         front: (text) => <ExternalLink href={GITHUB.front}>{text}</ExternalLink>,
         back: (text) => <ExternalLink href={GITHUB.back}>{text}</ExternalLink>,
-        how: (text) => <PageLink href={PAGES.how}>{text}</PageLink>,
-        desk: (text) => <PageLink href={PAGES.desk}>{text}</PageLink>,
       })}
+      {withPages && " "}
+      {withPages &&
+        t.rich("pages", {
+          how: (text) => <PageLink href={PAGES.how}>{text}</PageLink>,
+          desk: (text) => <PageLink href={PAGES.desk}>{text}</PageLink>,
+        })}
     </p>
   );
 }
 
-/** A mesma frase como seção de um painel lateral. */
-export function ProjectSection() {
+/** Os links para as outras páginas do site. A própria página fica de fora. */
+export function OtherPages({ current, className }: { current: PageId; className?: string }) {
+  const t = useTranslations("entry.project");
+  return (["assistant", "how", "desk"] as const)
+    .filter((page) => page !== current)
+    .map((page) => (
+      <li key={page}>
+        <Link href={PAGES[page]} className={className}>
+          {t(page)}
+        </Link>
+      </li>
+    ));
+}
+
+/**
+ * O projeto como seção de um painel lateral.
+ *
+ * No menu do celular (`embedded`) as páginas são linhas de 44 px, e não duas palavras no meio de
+ * uma frase: é o único lugar em que elas aparecem durante a conversa.
+ */
+export function ProjectSection({ embedded }: { embedded?: boolean }) {
   const t = useTranslations("entry.project");
   return (
     <section className="px-4 py-3 text-xs leading-relaxed">
-      <h2 className="font-medium text-ink">{t("title")}</h2>
-      <ProjectByline className="mt-1" />
+      <h2 className={cn("text-ink", embedded ? "text-sm font-semibold" : "font-medium")}>
+        {t("title")}
+      </h2>
+      <ProjectByline withPages={!embedded} className="mt-1" />
+      {embedded && (
+        <ul className="-mx-2 mt-1">
+          <OtherPages
+            current="assistant"
+            className="flex min-h-11 items-center rounded px-2 text-sm font-medium text-navy-ink transition-colors hover:bg-navy-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink"
+          />
+        </ul>
+      )}
     </section>
   );
 }

@@ -30,14 +30,16 @@ export function PersonaList({ personas, disabled, onSelect }: PersonaListProps) 
               onClick={() => onSelect(persona.id)}
               className="w-full rounded border border-line bg-surface px-3 py-2 text-left transition-colors hover:border-navy-ink hover:bg-navy-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+              {/* Um nome comprido quebra na coluna dele: o score fica sempre no mesmo canto. */}
+              <span className="flex items-baseline justify-between gap-x-2">
                 <span className="min-w-0 break-words text-sm font-medium text-ink">{persona.nome}</span>{" "}
-                <span className="text-xs tabular-nums text-ink-muted">
+                <span className="shrink-0 text-xs tabular-nums text-ink-muted">
                   {t("score", { score: persona.score })}
                 </span>
               </span>{" "}
               {goal && <span className="mt-0.5 block text-xs text-ink">{tGoal(goal)}</span>}{" "}
-              <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs tabular-nums text-ink-muted">
+              {/* No tablet a coluna é estreita, e só alguns valores caberiam lado a lado. */}
+              <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs tabular-nums text-ink-muted md:max-lg:flex-col">
                 <span className="whitespace-nowrap">
                   {t("limit", { value: formatMoney(persona.limite_atual, locale) })}
                 </span>{" "}

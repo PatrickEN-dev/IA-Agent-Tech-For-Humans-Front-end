@@ -97,7 +97,7 @@ export function Dialog({
       </header>
       <div
         className={cn(
-          "min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]",
+          "relative min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]",
           bodyClassName
         )}
       >

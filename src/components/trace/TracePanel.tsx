@@ -18,11 +18,10 @@ function TraceLine({ trace }: { trace: TurnTrace }) {
         {...trigger}
         className="group -my-2.5 -ml-1 inline-flex min-h-11 items-center self-start text-left text-xs text-ink-muted transition-colors hover:text-ink focus:outline-none"
       >
-        <span className="inline-flex items-center gap-1 rounded px-1 tabular-nums group-focus-visible:ring-2 group-focus-visible:ring-navy-ink">
-          <span>
-            <span className="sr-only">{t("prefix")}</span> {summary}
-          </span>
-          <ChevronDown size={14} className="shrink-0" aria-hidden="true" />
+        {/* A seta corre com o texto: em duas linhas, uma coluna só dela a deixava longe da frase. */}
+        <span className="rounded px-1 leading-snug tabular-nums group-focus-visible:ring-2 group-focus-visible:ring-navy-ink">
+          <span className="sr-only">{t("prefix")}</span> {summary}
+          <ChevronDown size={14} className="ml-1 inline-block align-[-3px]" aria-hidden="true" />
         </span>
       </button>
       {sheet}

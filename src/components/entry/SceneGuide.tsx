@@ -118,11 +118,11 @@ export function SceneGuide({
       )}
       {lastTrace ? (
         <div className="col-span-2 mt-2.5 flex flex-wrap gap-2">
-          <OpenTrace trace={lastTrace} className={cn(button, "max-sm:flex-1")} />
+          <OpenTrace trace={lastTrace} className={cn(button, "max-sm:flex-1 max-sm:px-3")} />
           <Button
             variant="secondary"
             onClick={onAnother}
-            className={cn(button, "max-sm:flex-1")}
+            className={cn(button, "max-sm:flex-1 max-sm:px-3")}
           >
             {t("guide.another")}
           </Button>
