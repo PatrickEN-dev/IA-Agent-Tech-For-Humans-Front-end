@@ -60,7 +60,8 @@ const securityHeaders = [
  * gastar o limite de uso dos outros. Por isso é um aviso, e não um erro.
  */
 if (process.env.VERCEL_ENV === "production") {
-  if (!/^https?:/.test(process.env.BACKEND_URL ?? "") || !URL.canParse(process.env.BACKEND_URL)) {
+  const backend = process.env.BACKEND_URL?.trim() ?? "";
+  if (!/^https?:/.test(backend) || !URL.canParse(backend)) {
     throw new Error("BACKEND_URL must be the http(s) address of the API in a production deployment.");
   }
   if (!process.env.PROXY_SECRET?.trim()) {

@@ -90,6 +90,11 @@ describe("o que chega à API", () => {
     expect(received[0].url).toBe("/api/me");
   });
 
+  it("um espaço ou uma quebra de linha colados com o endereço não fazem parte dele", async () => {
+    await send("/api/me", {}, { url: ` ${url}/\n` });
+    expect(received[0].url).toBe("/api/me");
+  });
+
   it("o corpo e os cabeçalhos do contrato passam sem mudança", async () => {
     const body = JSON.stringify({ message: "olá, quero R$ 5 mil" });
     const headers = {
@@ -113,7 +118,7 @@ describe("o que chega à API", () => {
     }
   });
 
-  it.each(["curto", "com espaço no meio", "a".repeat(65), "id;rm-rf-tudo"])(
+  it.each(["curto", "com espaço no meio", "a".repeat(65), "id;rm-rf-tudo", "52998224725", "529-982-247-25"])(
     "o id de pedido %j não serve, e a API cria o dela",
     async (id) => {
       await send("/api/me", { headers: { "X-Request-ID": id } });
