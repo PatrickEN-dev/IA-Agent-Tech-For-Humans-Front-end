@@ -11,15 +11,19 @@ const LOOK: Record<DecisionOutcome, { icon: LucideIcon; tone: string }> = {
   denied: { icon: CircleX, tone: "text-danger" },
 };
 
+/** Um pedido que o cliente encerrou chega como "denied", mas ninguém o recusou. */
+const CLOSED = { icon: Info, tone: "text-navy-ink" };
+
 interface OutcomeLabelProps {
   outcome: DecisionOutcome;
+  closed?: boolean;
   children: string;
   className?: string;
 }
 
 /** O resultado em palavras. O ícone repete a informação para quem não distingue as cores. */
-export function OutcomeLabel({ outcome, children, className }: OutcomeLabelProps) {
-  const { icon: Icon, tone } = LOOK[outcome];
+export function OutcomeLabel({ outcome, closed, children, className }: OutcomeLabelProps) {
+  const { icon: Icon, tone } = closed ? CLOSED : LOOK[outcome];
   return (
     <p className={cn("flex items-center gap-2 text-base font-semibold text-ink", className)}>
       <Icon size={18} className={cn("shrink-0", tone)} aria-hidden="true" />
