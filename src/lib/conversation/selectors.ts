@@ -21,3 +21,15 @@ export function lastProtocolOf(messages: ChatMessage[]): string | null {
   const decided = messages.findLast((message) => message.role === "assistant" && message.decision);
   return decided?.role === "assistant" ? (decided.decision?.protocol ?? null) : null;
 }
+
+/**
+ * Ninguém se identificou nem escreveu nada ainda: é a vez da tela inicial, e não da conversa.
+ *
+ * Sem o modo demo não há o que escolher, e quem recarrega no meio de uma conversa espera por ela.
+ */
+export function isAtTheDoor({ phase, session, messages, ...state }: ConversationState): boolean {
+  if (state.demoStatus === "off") return false;
+  if (phase !== "ready") return !state.resuming;
+  if (session.authenticated || messages.some((message) => message.role === "user")) return false;
+  return session.state === "welcome" || session.state === "collecting_cpf";
+}

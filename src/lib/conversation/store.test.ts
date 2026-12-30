@@ -484,6 +484,7 @@ describe("clientes de demonstração", () => {
     await vi.advanceTimersByTimeAsync(1500);
     await loading;
     expect(store.getState().demo.personas).toHaveLength(1);
+    expect(store.getState().demoStatus).toBe("ready");
   });
 
   it("desiste depois de três falhas sem atrapalhar o chat, e a troca de idioma tenta de novo", async () => {
@@ -493,11 +494,16 @@ describe("clientes de demonstração", () => {
     await vi.advanceTimersByTimeAsync(4500);
     await loading;
     expect(api.getPersonas).toHaveBeenCalledTimes(3);
-    expect(store.getState()).toMatchObject({ failure: null, pending: false });
+    expect(store.getState()).toMatchObject({
+      failure: null,
+      pending: false,
+      demoStatus: "failed",
+    });
 
     api.getPersonas.mockReset().mockResolvedValue(null);
     await store.loadDemo("en");
     expect(api.getPersonas).toHaveBeenCalledTimes(1);
+    expect(store.getState().demoStatus).toBe("off");
   });
 
   it("a lista acompanha o idioma, e a resposta do idioma anterior não vence a do atual", async () => {

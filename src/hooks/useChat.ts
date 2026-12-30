@@ -30,7 +30,7 @@ const sessionIdStorage: SessionIdStorage = {
 
 // Um por aba, fora de qualquer componente: ver ConversationStore. No servidor ele nunca muda,
 // porque só efeitos o acionam.
-const store = new ConversationStore(chatApi, sessionIdStorage);
+export const store = new ConversationStore(chatApi, sessionIdStorage);
 
 /** Liga a conversa aos componentes e leva junto o idioma da interface em cada chamada. */
 export function useChat() {
@@ -71,6 +71,7 @@ export function useChat() {
     },
     retryMessage: (messageId: string) => void store.retry(messageId, locale),
     retryOpening: () => void store.start(locale),
+    retryDemo: () => void store.loadDemo(locale),
     restart: () => void restart(),
     loginAsPersona: (personaId: string) => void store.loginAsPersona(personaId, locale),
     savedDraft: store.draft,

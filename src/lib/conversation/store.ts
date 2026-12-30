@@ -31,6 +31,8 @@ export interface ConversationState {
   pending: boolean;
   /** A resposta passou do tempo normal de espera. */
   slow: boolean;
+  /** Quando começou a espera em curso, em milissegundos. */
+  waitingSince: number | null;
   /** Se a última chamada chegou ao servidor. */
   reachable: boolean;
   browserOnline: boolean;
@@ -39,6 +41,10 @@ export interface ConversationState {
   /** Falha que não pertence a uma mensagem: abrir a conversa ou entrar como persona. */
   failure: Failure | null;
   demo: DemoOptions;
+  /** `off` é um back-end fora do modo demo; `failed`, um que não respondeu. */
+  demoStatus: "loading" | "ready" | "off" | "failed";
+  /** Há uma conversa guardada sendo retomada, e não uma visita nova. */
+  resuming: boolean;
 }
 
 const NO_SESSION: SessionView = {
@@ -59,12 +65,15 @@ export const INITIAL_STATE: ConversationState = {
   phase: "connecting",
   pending: false,
   slow: false,
+  waitingSince: null,
   reachable: true,
   browserOnline: true,
   session: NO_SESSION,
   messages: [],
   failure: null,
   demo: { personas: [], notice: null, signupEnabled: false },
+  demoStatus: "loading",
+  resuming: false,
 };
 
 /** Onde o id da sessão sobrevive a uma recarga. */
@@ -201,7 +210,7 @@ export class ConversationStore {
   async start(locale: Locale): Promise<void> {
     if (this.opening || this.state.phase === "ready") return;
     this.opening = true;
-    this.update({ phase: "connecting" });
+    this.update({ phase: "connecting", resuming: this.storage.get() !== null });
 
     const opened = await this.request((signal) => this.open(locale, signal));
     if (!opened) return;
@@ -246,8 +255,8 @@ export class ConversationStore {
         });
     }
 
-    const { demo, browserOnline } = this.state;
-    this.update({ ...INITIAL_STATE, demo, browserOnline });
+    const { demo, demoStatus, browserOnline } = this.state;
+    this.update({ ...INITIAL_STATE, demo, demoStatus, browserOnline });
     return this.start(locale);
   }
 
@@ -301,17 +310,26 @@ export class ConversationStore {
   async loadDemo(locale: Locale): Promise<void> {
     if (this.demoLocale === locale) return;
     this.demoLocale = locale;
+    // Trocar de idioma busca a lista de novo, mas a que já está na tela continua valendo.
+    if (this.state.demoStatus === "failed") this.update({ demoStatus: "loading" });
 
     const changed = () => this.demoLocale !== locale;
     let data: DemoPersonasResponse | null;
     try {
       data = await insist(() => this.api.getPersonas({ locale }), changed);
     } catch {
-      if (!changed()) this.demoLocale = null;
+      if (changed()) return;
+      this.demoLocale = null;
+      if (this.state.demoStatus === "loading") this.update({ demoStatus: "failed" });
       return;
     }
-    if (!data || changed()) return;
+    if (changed()) return;
+    if (!data) {
+      this.update({ demoStatus: "off" });
+      return;
+    }
     this.update({
+      demoStatus: "ready",
       demo: { personas: data.personas, notice: data.aviso, signupEnabled: data.signup_enabled },
     });
   }
@@ -425,7 +443,7 @@ export class ConversationStore {
     const epoch = this.epoch;
     const isCurrent = () => epoch === this.epoch;
 
-    this.update({ pending: true, slow: false, failure: null });
+    this.update({ pending: true, slow: false, waitingSince: Date.now(), failure: null });
     const slowTimer = setTimeout(() => {
       if (isCurrent()) this.update({ slow: true });
     }, SLOW_AFTER_MS);

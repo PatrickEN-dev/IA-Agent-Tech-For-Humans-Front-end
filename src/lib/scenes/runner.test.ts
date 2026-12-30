@@ -1,0 +1,195 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ConversationStore } from "@/lib/conversation/store";
+import { HttpError } from "@/lib/http";
+import type { ChatApi } from "@/services/api.service";
+import { chatResponse, persona } from "@/test/builders";
+import type { ChatResponse, Decision, DemoPersonasResponse, ProposedAction } from "@/types/api";
+import { progressOf, SceneRunner } from "./runner";
+
+const PEOPLE: DemoPersonasResponse = {
+  demo_mode: true,
+  signup_enabled: true,
+  aviso: "Dados fictícios",
+  personas: [
+    persona({ id: "maria", primeiro_nome: "Maria", goal_code: "denied" }),
+    persona({ id: "fernanda", primeiro_nome: "Fernanda", goal_code: "review" }),
+  ],
+};
+
+const signedIn = (overrides: Partial<ChatResponse> = {}) =>
+  chatResponse({ state: "authenticated", authenticated: true, user_name: "Ana", ...overrides });
+
+const PROPOSAL = { id: "acao-1" } as ProposedAction;
+const PENDING = { protocol: "P1", outcome: "pending_review", decided_by: "policy" } as Decision;
+
+function setup() {
+  let saved: string | null = null;
+  const api = {
+    init: vi.fn<ChatApi["init"]>(async () => chatResponse()),
+    resume: vi.fn<ChatApi["resume"]>(async () => null),
+    sendMessage: vi.fn<ChatApi["sendMessage"]>(async () => signedIn()),
+    resolveAction: vi.fn<ChatApi["resolveAction"]>(async () => signedIn()),
+    demoLogin: vi.fn<ChatApi["demoLogin"]>(async () => signedIn()),
+    getPersonas: vi.fn<ChatApi["getPersonas"]>(async () => PEOPLE),
+  };
+  const chat = new ConversationStore(api, { get: () => saved, set: (id) => (saved = id) });
+  const runner = new SceneRunner(chat);
+  const open = async () => {
+    await chat.start("pt-BR");
+    await chat.loadDemo("pt-BR");
+  };
+  const progress = () => progressOf(runner.getState(), chat.getState());
+  const settle = () => vi.advanceTimersByTimeAsync(0);
+  return { api, chat, runner, open, progress, settle };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("escolher um roteiro", () => {
+  it("com o servidor dormindo, espera e entra sozinho, no idioma que a tela tiver", async () => {
+    const { api, runner, open, progress, settle } = setup();
+    let wake!: (response: ChatResponse) => void;
+    api.init.mockReturnValueOnce(new Promise((resolve) => (wake = resolve)));
+    const opened = open();
+
+    runner.choose("denial", "pt-BR");
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect(runner.getState().queued).toBe("denial");
+    expect(api.demoLogin).not.toHaveBeenCalled();
+
+    runner.setLocale("en");
+    wake(chatResponse());
+    await opened;
+    await settle();
+
+    expect(api.demoLogin).toHaveBeenCalledTimes(1);
+    expect(api.demoLogin.mock.calls[0][0].personaId).toBe("maria");
+    expect(api.demoLogin.mock.calls[0][1].locale).toBe("en");
+    expect(progress()).toMatchObject({ id: "denial", index: 0, blocked: false });
+    // Entrar não manda nada: a primeira mensagem espera um clique.
+    expect(api.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it("trocar de ideia durante a espera vale a última escolha", async () => {
+    const { api, runner, open, settle } = setup();
+    runner.choose("denial", "pt-BR");
+    runner.choose("review", "pt-BR");
+    await open();
+    await settle();
+    expect(api.demoLogin.mock.calls.map(([login]) => login.personaId)).toEqual(["fernanda"]);
+  });
+
+  it("uma falha ao entrar não deixa um roteiro pela metade", async () => {
+    const { api, chat, runner, open, settle } = setup();
+    await open();
+    api.demoLogin.mockRejectedValueOnce(new HttpError("http", 503));
+    runner.choose("denial", "pt-BR");
+    await settle();
+    expect(runner.getState()).toEqual({ queued: null, active: null, sent: null });
+    expect(chat.getState().failure?.reason).toBe("starting");
+
+    runner.choose("denial", "pt-BR");
+    await settle();
+    expect(runner.getState().active).toBe("denial");
+  });
+
+  it("fora do modo demo, ou sem o cliente do roteiro, a escolha é esquecida", async () => {
+    const off = setup();
+    off.api.getPersonas.mockResolvedValue(null);
+    off.runner.choose("denial", "pt-BR");
+    await off.open();
+    expect(off.runner.getState().queued).toBeNull();
+
+    const partial = setup();
+    partial.runner.choose("cost", "pt-BR");
+    await partial.open();
+    expect(partial.runner.getState().queued).toBeNull();
+    expect(partial.api.demoLogin).not.toHaveBeenCalled();
+  });
+});
+
+describe("os passos", () => {
+  async function started(id: "denial" | "review") {
+    const all = setup();
+    await all.open();
+    all.runner.choose(id, "en");
+    await all.settle();
+    return all;
+  }
+
+  it("cada clique manda uma frase no idioma da tela, e o último encerra", async () => {
+    const { api, runner, progress, settle } = await started("denial");
+    runner.sendStep("en");
+    // O próximo só aparece quando a resposta chega, e um clique duplo não manda duas vezes.
+    expect(progress()).toMatchObject({ index: 0, blocked: true });
+    runner.sendStep("en");
+    await settle();
+    expect(progress()).toMatchObject({ index: 1, blocked: false });
+
+    runner.sendStep("pt-BR");
+    await settle();
+    expect(api.sendMessage.mock.calls.map(([turn]) => turn.message)).toEqual([
+      "I want to raise my limit to 15 thousand",
+      "por que foi negado?",
+    ]);
+    expect(progress()).toMatchObject({ index: 2, total: 2, step: null });
+  });
+
+  it("uma mensagem que falhou segura o passo até ser reenviada", async () => {
+    const { api, chat, runner, progress, settle } = await started("denial");
+    api.sendMessage.mockRejectedValueOnce(new HttpError("http", 503));
+    runner.sendStep("en");
+    await settle();
+    expect(progress()).toMatchObject({ index: 0, blocked: true });
+
+    await chat.retry(chat.getState().messages.at(-1)!.id, "en");
+    expect(progress()).toMatchObject({ index: 1, blocked: false });
+  });
+
+  it("a confirmação feita no card leva à mesa, e a decisão do analista encerra", async () => {
+    const { api, chat, runner, progress, settle } = await started("review");
+    api.sendMessage.mockResolvedValueOnce(signedIn({ proposed_action: PROPOSAL }));
+    runner.sendStep("en");
+    await settle();
+    expect(progress()?.step?.kind).toBe("confirm");
+
+    api.resolveAction.mockResolvedValueOnce(signedIn({ decision: PENDING }));
+    await chat.resolveAction("confirm", "Confirm", "en");
+    expect(progress()?.step).toMatchObject({ kind: "visit", path: "/review" });
+
+    api.sendMessage.mockResolvedValueOnce(
+      signedIn({ decision: { ...PENDING, decided_by: "analyst" } })
+    );
+    await chat.send("any news?", "en");
+    expect(progress()?.step).toBeNull();
+  });
+
+  it("quem desiste da proposta volta ao pedido, e não a um passo sem botão", async () => {
+    const { api, chat, runner, progress, settle } = await started("review");
+    api.sendMessage.mockResolvedValueOnce(signedIn({ proposed_action: PROPOSAL }));
+    runner.sendStep("en");
+    await settle();
+    await chat.resolveAction("reject", "Not now", "en");
+    expect(progress()).toMatchObject({ index: 0, blocked: false });
+  });
+
+  it("um servidor que não pede confirmação não prende o roteiro no primeiro passo", async () => {
+    const { runner, progress, settle } = await started("review");
+    runner.sendStep("en");
+    await settle();
+    expect(progress()?.step?.kind).toBe("visit");
+  });
+
+  it("encerrar o atendimento encerra o roteiro", async () => {
+    const { chat, runner, progress } = await started("denial");
+    await chat.restart("en");
+    expect(runner.getState().active).toBeNull();
+    expect(progress()).toBeNull();
+  });
+});
