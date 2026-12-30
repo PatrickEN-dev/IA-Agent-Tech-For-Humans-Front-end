@@ -1,0 +1,187 @@
+{
+  "meta": {
+    "title": "Banco Ágil: virtual assistant",
+    "description": "The assistant of a fictional bank. The model understands the text, code decides the credit, and the customer confirms before anything changes.",
+    "og_caption": "Banco Ágil, the virtual assistant of a fictional bank",
+    "og_tagline": "The model reads. Code decides. You confirm."
+  },
+  "header": {
+    "assistant": "Virtual assistant",
+    "customer": "Customer",
+    "end_service": "End conversation",
+    "language": "Language",
+    "toggle_theme": "Switch between light and dark theme"
+  },
+  "connection": {
+    "connecting": "Connecting",
+    "online": "Online",
+    "offline": "Not responding"
+  },
+  "conversation": {
+    "heading": "Banco Ágil: chat with the virtual assistant",
+    "region": "Conversation with the assistant",
+    "log": "Conversation history",
+    "assistant": "Banco Ágil assistant",
+    "you": "You",
+    "you_initial": "Y",
+    "connecting": "Connecting to the assistant",
+    "waking_up": "The server is starting. On a first visit this can take about a minute.",
+    "typing": "Typing",
+    "still_waiting": "The server is taking longer than usual. Your message was sent, please wait a little longer.",
+    "go_to_last": "Latest message",
+    "sending": "Sending",
+    "not_sent": "Not sent",
+    "try_again": "Try again",
+    "start_over": "Start a new conversation"
+  },
+  "composer": {
+    "label": "Message",
+    "send": "Send",
+    "enter_to_send": "Press Enter to send",
+    "placeholder": {
+      "free_text": "Write your message",
+      "cpf": "Enter your CPF",
+      "date": "DD/MM/YYYY",
+      "cep": "CEP (postal code)",
+      "name": "First and last name",
+      "yes_no": "Yes or no",
+      "amount": "Amount in reais",
+      "limit": "New limit amount",
+      "income": "Monthly income",
+      "expenses": "Monthly expenses",
+      "currency": "Currency to convert",
+      "currency_to": "Convert to",
+      "employment": "Type of work",
+      "integer": "A number",
+      "dependents": "Number of dependents",
+      "signup_cpf": "CPF for the test account",
+      "signup_cep": "CEP (postal code)"
+    },
+    "hint": {
+      "cpf": "CPF is the Brazilian tax ID: 11 digits, with or without dots.",
+      "date": "Day first, then month and year. Example: 15/05/1990 is 15 May 1990.",
+      "limit": "Examples: 10k, 10 thousand or 10,000. Amounts are in Brazilian reais.",
+      "income": "Examples: 5k, 5 thousand or 5,000. Amounts are in Brazilian reais.",
+      "expenses": "A rough total is fine. Example: 2k.",
+      "currency": "Examples: dollar, euro or USD.",
+      "currency_to": "Examples: real or BRL.",
+      "signup_cpf": "CPF is the Brazilian tax ID. You can write \"generate one for me\".",
+      "signup_cep": "Only used to fill in the city and state. You can skip it."
+    }
+  },
+  "chips": {
+    "group": "Suggested replies",
+    "sign_in_as": "Sign in as {name} ({score})",
+    "yes": { "label": "Yes", "message": "yes" },
+    "no": { "label": "No", "message": "no" },
+    "cancel": { "label": "Cancel", "message": "cancel" },
+    "confirm_action": { "label": "Confirm", "message": "Confirm" },
+    "reject_action": { "label": "Not now", "message": "Not now" },
+    "consultar_limite": { "label": "Check my limit", "message": "show me my credit limit" },
+    "solicitar_aumento": { "label": "Request an increase", "message": "I want to increase my limit" },
+    "cotacao_cambio": { "label": "Exchange rates", "message": "exchange rates" },
+    "atualizar_perfil": { "label": "Update my profile", "message": "I want to update my financial profile" },
+    "create_account": { "label": "Create a test account", "message": "create account" },
+    "generate_cpf": { "label": "Generate a CPF for me", "message": "generate one for me" },
+    "skip": { "label": "Skip", "message": "skip" },
+    "profile_yes": { "label": "Yes, update it", "message": "yes" },
+    "profile_no": { "label": "No, start over", "message": "no" },
+    "employment_clt": { "label": "Employee (CLT)", "message": "employee (CLT)" },
+    "employment_self": { "label": "Self-employed", "message": "self-employed" },
+    "employment_mei": { "label": "Small business (MEI)", "message": "small business owner (MEI)" },
+    "employment_public": { "label": "Civil servant", "message": "civil servant" },
+    "employment_none": { "label": "Unemployed", "message": "unemployed" },
+    "dependents_0": { "label": "None", "message": "none" },
+    "dependents_1": { "label": "1", "message": "1" },
+    "dependents_2": { "label": "2", "message": "2" },
+    "dependents_3": { "label": "3", "message": "3" },
+    "currency_brl": { "label": "Brazilian real (BRL)", "message": "BRL" },
+    "currency_usd": { "label": "US dollar (USD)", "message": "USD" },
+    "currency_eur": { "label": "Euro (EUR)", "message": "EUR" },
+    "currency_gbp": { "label": "Pound (GBP)", "message": "GBP" },
+    "currency_jpy": { "label": "Yen (JPY)", "message": "JPY" },
+    "currency_ars": { "label": "Argentine peso (ARS)", "message": "ARS" },
+    "limit_5k": { "label": "R$ 5k", "message": "5k" },
+    "limit_10k": { "label": "R$ 10k", "message": "10k" },
+    "limit_20k": { "label": "R$ 20k", "message": "20k" },
+    "goodbye": { "label": "End", "message": "goodbye" }
+  },
+  "persona": {
+    "region": "Enter the demo",
+    "title": "Sign in with one click",
+    "intro": "Fictional customers, ready to try. Pick a profile or create your own test account.",
+    "summary": "Score {score} · limit {limit} · ceiling {ceiling}",
+    "create_account": "Create my test account"
+  },
+  "end": {
+    "title": "Conversation ended",
+    "thanks": "Thank you for talking to Banco Ágil.",
+    "start_over": "Start a new conversation"
+  },
+  "flow": {
+    "progress": "{step} · {index} of {total}",
+    "progress_text": "{step}, step {index} of {total}",
+    "name": {
+      "identification": "Identification",
+      "signup": "Test account",
+      "increase": "Limit increase",
+      "profile": "Financial profile",
+      "exchange": "Exchange rates"
+    },
+    "step": {
+      "cpf": "CPF",
+      "birthdate": "Date of birth",
+      "name": "Name",
+      "cep": "Postal code",
+      "limit": "Amount",
+      "income": "Monthly income",
+      "employment": "Type of work",
+      "expenses": "Monthly expenses",
+      "dependents": "Dependents",
+      "debts": "Debts",
+      "review": "Review",
+      "currency_from": "Currency to convert",
+      "currency_to": "Target currency"
+    },
+    "start": "Start",
+    "menu": "Service menu",
+    "ended": "Ended"
+  },
+  "panel": {
+    "region": "Conversation summary",
+    "title": "Your conversation",
+    "status": "Status",
+    "customer": "Customer",
+    "not_identified": "Not identified",
+    "stage": "Step",
+    "last_protocol": "Last protocol",
+    "services": "Services",
+    "services_after_sign_in": "Available after you sign in.",
+    "services_during_flow": "Finish or cancel the current step to use the services.",
+    "safety": "Safety",
+    "safety_text": "The assistant never asks for a password, card code or token. This is a fictional bank: do not enter real data."
+  },
+  "errors": {
+    "init": "I couldn't start the conversation.",
+    "network": "Couldn't reach the server. Check your connection.",
+    "timeout": "The server took too long to answer. Try again in a few seconds.",
+    "starting": "The server is unavailable or still starting. Try again in a few seconds.",
+    "unavailable": "The server ran into a problem. Try again in a few seconds.",
+    "too_long": "That message is too long. Try a shorter one.",
+    "not_understood": "I couldn't understand that message. Try writing it another way.",
+    "rate_limited": "Too many messages in a short time. Wait a few seconds and try again.",
+    "rate_limited_for": "Too many messages in a short time. Try again in {seconds, plural, one {# second} other {# seconds}}.",
+    "session_ended": "Your session has ended. Start a new conversation to continue.",
+    "unexpected": "Something didn't go as expected. Try again."
+  },
+  "not_found": {
+    "title": "Page not found",
+    "text": "The address you opened doesn't exist on this site.",
+    "back": "Back to the assistant"
+  },
+  "crash": {
+    "title": "This screen stopped working",
+    "text": "That was our fault. Your conversation is still saved on the server.",
+    "retry": "Try again"
+  }
+}

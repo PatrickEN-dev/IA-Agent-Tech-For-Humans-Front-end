@@ -1,0 +1,187 @@
+{
+  "meta": {
+    "title": "Banco Ágil: assistente virtual",
+    "description": "Assistente de um banco fictício. O modelo entende o texto, o código decide o crédito e o cliente confirma antes de qualquer mudança.",
+    "og_caption": "Banco Ágil, assistente virtual de um banco fictício",
+    "og_tagline": "O modelo lê. O código decide. Você confirma."
+  },
+  "header": {
+    "assistant": "Assistente virtual",
+    "customer": "Cliente",
+    "end_service": "Encerrar atendimento",
+    "language": "Idioma",
+    "toggle_theme": "Alternar entre tema claro e escuro"
+  },
+  "connection": {
+    "connecting": "Conectando",
+    "online": "Online",
+    "offline": "Sem resposta"
+  },
+  "conversation": {
+    "heading": "Banco Ágil: converse com o assistente virtual",
+    "region": "Conversa com o assistente",
+    "log": "Histórico da conversa",
+    "assistant": "Assistente Banco Ágil",
+    "you": "Você",
+    "you_initial": "V",
+    "connecting": "Conectando ao assistente",
+    "waking_up": "O servidor está iniciando. Na primeira visita isso pode levar cerca de um minuto.",
+    "typing": "Digitando",
+    "still_waiting": "O servidor está demorando mais que o normal. Sua mensagem foi enviada, aguarde mais um pouco.",
+    "go_to_last": "Última mensagem",
+    "sending": "Enviando",
+    "not_sent": "Não enviada",
+    "try_again": "Tentar novamente",
+    "start_over": "Iniciar novo atendimento"
+  },
+  "composer": {
+    "label": "Mensagem",
+    "send": "Enviar",
+    "enter_to_send": "Enter para enviar",
+    "placeholder": {
+      "free_text": "Escreva sua mensagem",
+      "cpf": "Digite seu CPF",
+      "date": "DD/MM/AAAA",
+      "cep": "CEP",
+      "name": "Nome e sobrenome",
+      "yes_no": "Sim ou não",
+      "amount": "Valor em reais",
+      "limit": "Valor do novo limite",
+      "income": "Renda mensal",
+      "expenses": "Despesas mensais",
+      "currency": "Moeda de origem",
+      "currency_to": "Moeda de destino",
+      "employment": "Tipo de trabalho",
+      "integer": "Um número",
+      "dependents": "Número de dependentes",
+      "signup_cpf": "CPF da conta de teste",
+      "signup_cep": "CEP"
+    },
+    "hint": {
+      "cpf": "11 números, com ou sem pontos.",
+      "date": "Dia, mês e ano. Exemplo: 15/05/1990.",
+      "limit": "Exemplos: 10 mil, 10k ou 10.000.",
+      "income": "Exemplos: 5 mil, 5k ou 5.000.",
+      "expenses": "Um total aproximado. Exemplo: 2 mil.",
+      "currency": "Exemplos: dólar, euro ou USD.",
+      "currency_to": "Exemplos: real ou BRL.",
+      "signup_cpf": "Se preferir, escreva \"gera um pra mim\".",
+      "signup_cep": "Só serve para preencher cidade e estado. Você pode pular."
+    }
+  },
+  "chips": {
+    "group": "Respostas sugeridas",
+    "sign_in_as": "Entrar como {name} ({score})",
+    "yes": { "label": "Sim", "message": "sim" },
+    "no": { "label": "Não", "message": "não" },
+    "cancel": { "label": "Cancelar", "message": "cancelar" },
+    "confirm_action": { "label": "Confirmar", "message": "Confirmar" },
+    "reject_action": { "label": "Agora não", "message": "Agora não" },
+    "consultar_limite": { "label": "Consultar limite", "message": "quero ver meu limite" },
+    "solicitar_aumento": { "label": "Solicitar aumento", "message": "quero aumentar meu limite" },
+    "cotacao_cambio": { "label": "Cotação de moedas", "message": "cotação de moedas" },
+    "atualizar_perfil": { "label": "Atualizar perfil", "message": "quero atualizar meu perfil" },
+    "create_account": { "label": "Criar conta de teste", "message": "criar conta" },
+    "generate_cpf": { "label": "Gerar um CPF para mim", "message": "gera um pra mim" },
+    "skip": { "label": "Pular", "message": "pular" },
+    "profile_yes": { "label": "Sim, pode atualizar", "message": "sim" },
+    "profile_no": { "label": "Não, quero refazer", "message": "não" },
+    "employment_clt": { "label": "CLT", "message": "CLT" },
+    "employment_self": { "label": "Autônomo", "message": "autônomo" },
+    "employment_mei": { "label": "MEI", "message": "MEI" },
+    "employment_public": { "label": "Servidor público", "message": "servidor público" },
+    "employment_none": { "label": "Desempregado", "message": "desempregado" },
+    "dependents_0": { "label": "Nenhum", "message": "nenhum" },
+    "dependents_1": { "label": "1", "message": "1" },
+    "dependents_2": { "label": "2", "message": "2" },
+    "dependents_3": { "label": "3", "message": "3" },
+    "currency_brl": { "label": "Real (BRL)", "message": "BRL" },
+    "currency_usd": { "label": "Dólar (USD)", "message": "USD" },
+    "currency_eur": { "label": "Euro (EUR)", "message": "EUR" },
+    "currency_gbp": { "label": "Libra (GBP)", "message": "GBP" },
+    "currency_jpy": { "label": "Iene (JPY)", "message": "JPY" },
+    "currency_ars": { "label": "Peso argentino (ARS)", "message": "ARS" },
+    "limit_5k": { "label": "R$ 5 mil", "message": "5 mil" },
+    "limit_10k": { "label": "R$ 10 mil", "message": "10 mil" },
+    "limit_20k": { "label": "R$ 20 mil", "message": "20 mil" },
+    "goodbye": { "label": "Encerrar", "message": "tchau" }
+  },
+  "persona": {
+    "region": "Entrar na demonstração",
+    "title": "Entrar em um clique",
+    "intro": "Clientes fictícios prontos para testar. Escolha um perfil ou crie a sua conta de teste.",
+    "summary": "Score {score} · limite {limit} · teto {ceiling}",
+    "create_account": "Criar minha conta de teste"
+  },
+  "end": {
+    "title": "Atendimento encerrado",
+    "thanks": "Obrigado por falar com o Banco Ágil.",
+    "start_over": "Iniciar novo atendimento"
+  },
+  "flow": {
+    "progress": "{step} · {index} de {total}",
+    "progress_text": "{step}, etapa {index} de {total}",
+    "name": {
+      "identification": "Identificação",
+      "signup": "Conta de teste",
+      "increase": "Aumento de limite",
+      "profile": "Perfil financeiro",
+      "exchange": "Câmbio"
+    },
+    "step": {
+      "cpf": "CPF",
+      "birthdate": "Data de nascimento",
+      "name": "Nome",
+      "cep": "CEP",
+      "limit": "Valor desejado",
+      "income": "Renda mensal",
+      "employment": "Tipo de trabalho",
+      "expenses": "Despesas mensais",
+      "dependents": "Dependentes",
+      "debts": "Dívidas",
+      "review": "Conferência",
+      "currency_from": "Moeda de origem",
+      "currency_to": "Moeda de destino"
+    },
+    "start": "Início",
+    "menu": "Menu de serviços",
+    "ended": "Encerrado"
+  },
+  "panel": {
+    "region": "Resumo do atendimento",
+    "title": "Atendimento",
+    "status": "Status",
+    "customer": "Cliente",
+    "not_identified": "Não identificado",
+    "stage": "Etapa",
+    "last_protocol": "Último protocolo",
+    "services": "Serviços",
+    "services_after_sign_in": "Disponíveis após a identificação do cliente.",
+    "services_during_flow": "Termine ou cancele a etapa atual para usar os serviços.",
+    "safety": "Segurança",
+    "safety_text": "O assistente nunca pede senha, código do cartão ou token. Este é um banco fictício: não informe dados reais."
+  },
+  "errors": {
+    "init": "Não consegui iniciar o atendimento.",
+    "network": "Não foi possível conectar ao servidor. Verifique sua conexão.",
+    "timeout": "O servidor demorou para responder. Tente novamente em alguns segundos.",
+    "starting": "O servidor está indisponível ou ainda iniciando. Tente novamente em alguns segundos.",
+    "unavailable": "O servidor teve um problema. Tente novamente em alguns segundos.",
+    "too_long": "Essa mensagem é longa demais. Tente escrever de forma mais curta.",
+    "not_understood": "Não consegui entender essa mensagem. Tente escrever de outra forma.",
+    "rate_limited": "Muitas mensagens em pouco tempo. Espere alguns segundos e tente novamente.",
+    "rate_limited_for": "Muitas mensagens em pouco tempo. Tente novamente em {seconds, plural, one {# segundo} other {# segundos}}.",
+    "session_ended": "Sua sessão terminou. Inicie um novo atendimento para continuar.",
+    "unexpected": "Algo não saiu como esperado. Tente novamente."
+  },
+  "not_found": {
+    "title": "Página não encontrada",
+    "text": "O endereço que você abriu não existe neste site.",
+    "back": "Voltar para o assistente"
+  },
+  "crash": {
+    "title": "Esta tela parou de funcionar",
+    "text": "Foi uma falha nossa. Sua conversa continua salva no servidor.",
+    "retry": "Tentar novamente"
+  }
+}

@@ -1,4 +1,4 @@
-/** @type {import('next').NextConfig} */
+import createNextIntlPlugin from "next-intl/plugin";
 
 /**
  * Cabeçalhos de segurança.
@@ -20,6 +20,7 @@ const securityHeaders = [
   },
 ];
 
+/** @type {import('next').NextConfig} */
 const nextConfig = {
   // Não anunciar a stack em todo response.
   poweredByHeader: false,
@@ -40,4 +41,6 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
+export default withNextIntl(nextConfig);
