@@ -116,7 +116,7 @@ export function YourData({ session, pending, onReset, onDeleted }: YourDataProps
   return (
     <section className="border-b border-line px-4 py-3">
       <h2 className="text-sm font-semibold text-ink">{t("title")}</h2>
-      <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+      <p className="mt-1 text-xs leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
         {account === "sandbox" && name ? t("sandbox", { name }) : t("signup")} {t("contents")}
       </p>
       <ul className="-mx-2 mt-1">

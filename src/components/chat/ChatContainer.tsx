@@ -180,6 +180,7 @@ export function ChatContainer() {
                 )
               }
               savedDraft={chat.savedDraft}
+              ended={state.ended}
               onDraft={chat.saveDraft}
               onSend={chat.send}
               onChip={chat.sendChip}

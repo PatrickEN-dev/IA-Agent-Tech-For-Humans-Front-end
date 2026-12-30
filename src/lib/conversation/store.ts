@@ -11,6 +11,7 @@ import type { UserMessage } from "@/types/chat";
 import { describeFailure, isUnreachable, type Failure } from "./failure";
 import { insist } from "./insist";
 import { mergeSnapshot } from "./merge";
+import { isAtTheDoor } from "./selectors";
 import { INITIAL_STATE, NO_SESSION, type ConversationState } from "./state";
 import { answerFrom, messagesFrom, newId, sessionFrom } from "./turns";
 
@@ -100,7 +101,6 @@ export class ConversationStore {
     this.abort.abort();
     this.abort = new AbortController();
     this.opening = false;
-    this.draft = "";
     this.storage.set(null);
 
     if (farewell && sessionId && state !== "goodbye") {
@@ -114,8 +114,9 @@ export class ConversationStore {
         });
     }
 
-    const { demo, demoStatus, browserOnline } = this.state;
-    this.update({ ...INITIAL_STATE, demo, demoStatus, browserOnline });
+    const { demo, demoStatus, browserOnline, ended } = this.state;
+    this.update({ ...INITIAL_STATE, demo, demoStatus, browserOnline, ended });
+    this.discardDraft();
     return this.start(locale);
   }
 
@@ -251,8 +252,11 @@ export class ConversationStore {
     if (!result) return false;
     if (!result.ok) {
       this.update({ failure: result.failure });
+      if (result.failure.reason === "session_ended") this.leaveEndedSession();
       return false;
     }
+    // Quem ainda não tinha começado continua dono do que está escrevendo no campo.
+    if (!isAtTheDoor(this.state)) this.discardDraft();
     this.update({ messages: [], session: NO_SESSION });
     this.applyTurn(result.value);
     this.update({ phase: "ready" });
@@ -339,11 +343,18 @@ export class ConversationStore {
     }
 
     this.patchMessage(id, { status: "failed", failure: result.failure });
-    if (result.failure.reason === "session_ended") {
-      // Nada mais funciona nesta sessão: a tela de encerramento é a que tem uma saída.
-      this.storage.set(null);
-      this.update({ session: { ...NO_SESSION, state: "goodbye" } });
-    }
+    if (result.failure.reason === "session_ended") this.leaveEndedSession();
+  }
+
+  /** Nada mais funciona em uma sessão que acabou: a tela de encerramento é a que tem uma saída. */
+  private leaveEndedSession(): void {
+    this.storage.set(null);
+    this.update({ session: { ...NO_SESSION, state: "goodbye" } });
+  }
+
+  private discardDraft(): void {
+    this.draft = "";
+    this.update({ ended: this.state.ended + 1 });
   }
 
   private open(locale: Locale, signal: AbortSignal): Promise<ChatResponse | SessionSnapshot> {

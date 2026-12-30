@@ -17,6 +17,8 @@ interface ChatFooterProps {
   /** O próximo passo de um roteiro em andamento. */
   guide: ReactNode;
   savedDraft: string;
+  /** Muda quando a conversa acaba, e o campo esquece o que o cliente anterior escreveu nele. */
+  ended: number;
   onDraft: (text: string) => void;
   onSend: (text: string) => void;
   onChip: (chip: ChipKey) => void;
@@ -58,6 +60,7 @@ export function ChatFooter({
   atTheDoor,
   guide,
   savedDraft,
+  ended,
   onDraft,
   onSend,
   onChip,
@@ -95,6 +98,7 @@ export function ChatFooter({
             onSelectPersona={onSelectPersona}
           />
           <ChatInput
+            key={ended}
             inputRef={inputRef}
             state={session.state}
             expects={session.expects}

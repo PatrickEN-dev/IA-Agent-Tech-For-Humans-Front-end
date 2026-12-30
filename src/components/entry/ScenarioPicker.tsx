@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ProjectByline } from "@/components/site/ProjectLinks";
@@ -91,7 +91,16 @@ export function ScenarioPicker({
   onRetry,
 }: ScenarioPickerProps) {
   const t = useTranslations("entry");
-  const { phase, demo, demoStatus } = chat;
+  const { phase, demo, demoStatus, ended } = chat;
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  // Quem encerrou um atendimento usou um botão que sumiu com ele, e o foco caiu no <body>. Na
+  // primeira visita ninguém perdeu nada, e o foco fica onde o navegador o deixou.
+  useEffect(() => {
+    if (ended === 0 || document.activeElement !== document.body) return;
+    titleRef.current?.focus({ preventScroll: true });
+  }, [ended]);
+
   const signingIn = phase === "ready" && demoStatus === "ready" && chat.pending;
 
   const statusOf = (id: SceneId) => {
@@ -114,7 +123,11 @@ export function ScenarioPicker({
       </p>
       <div className="min-h-0 flex-1 md:overflow-y-auto">
         <div className="mx-auto max-w-2xl px-4 py-6 md:px-6">
-          <h2 className="text-balance text-xl font-semibold leading-snug tracking-tight text-ink md:text-2xl">
+          <h2
+            ref={titleRef}
+            tabIndex={-1}
+            className="text-balance text-xl font-semibold leading-snug tracking-tight text-ink focus:outline-none md:text-2xl"
+          >
             {t("title")}
           </h2>
           <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-muted md:text-[15px]">

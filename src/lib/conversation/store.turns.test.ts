@@ -143,6 +143,20 @@ describe("enviar mensagens", () => {
     expect(store.getState().session).toMatchObject({ state: "goodbye", user_name: null });
     expect(storage.value).toBeNull();
   });
+
+  it("um 401 ao reiniciar a demonstração leva à mesma saída, com o motivo", async () => {
+    const { api, storage, store } = openStore();
+    await store.start("pt-BR");
+    await store.loginAsPersona("maria", "pt-BR");
+    api.demoReset.mockRejectedValueOnce(new HttpError("http", 401));
+    await store.resetDemo("pt-BR");
+
+    expect(store.getState()).toMatchObject({
+      session: { state: "goodbye", authenticated: false },
+      failure: { reason: "session_ended" },
+    });
+    expect(storage.value).toBeNull();
+  });
 });
 
 describe("ação proposta", () => {

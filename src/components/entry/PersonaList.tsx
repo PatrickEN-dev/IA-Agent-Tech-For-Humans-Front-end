@@ -26,9 +26,11 @@ export function PersonaList({ personas, disabled, onSelect }: PersonaListProps) 
           <li key={persona.id}>
             <button
               type="button"
-              disabled={disabled}
-              onClick={() => onSelect(persona.id)}
-              className="w-full rounded border border-line bg-surface px-3 py-2 text-left transition-colors hover:border-navy-ink hover:bg-navy-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink disabled:cursor-not-allowed disabled:opacity-60"
+              aria-disabled={disabled}
+              onClick={() => {
+                if (!disabled) onSelect(persona.id);
+              }}
+              className="w-full rounded border border-line bg-surface px-3 py-2 text-left transition-colors hover:border-navy-ink hover:bg-navy-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink aria-disabled:cursor-default aria-disabled:opacity-60"
             >
               <span className="flex flex-wrap items-baseline justify-between gap-x-2">
                 <span className="min-w-0 break-words text-sm font-medium text-ink">{persona.nome}</span>{" "}

@@ -130,6 +130,19 @@ describe("abrir a conversa", () => {
     });
   });
 
+  it("um pedido recusado não se repete: insistir gastaria o limite de quem já passou dele", async () => {
+    const { api, store } = openStore();
+    api.init.mockRejectedValue(new HttpError("http", 429, undefined, 30));
+    const opening = store.start("en");
+    await vi.advanceTimersByTimeAsync(10_000);
+    await opening;
+    expect(api.init).toHaveBeenCalledTimes(1);
+    expect(store.getState()).toMatchObject({
+      phase: "failed",
+      failure: { reason: "rate_limited", retryAfterSeconds: 30 },
+    });
+  });
+
   it("uma sessão que nunca mais abre deixa começar outra, em vez de prender o cliente", async () => {
     const { api, storage, store, texts } = openStore("S-QUEBRADA");
     api.resume.mockRejectedValue(new HttpError("http", 500));
@@ -262,10 +275,25 @@ describe("encerrar com uma resposta a caminho", () => {
   });
 });
 
-it("o rascunho não passa de um cliente para o próximo", async () => {
-  const { store } = openStore();
+it("o rascunho não passa de um cliente para o próximo, por nenhuma das saídas", async () => {
+  const { api, store } = openStore();
   await store.start("pt-BR");
+  // Na porta ainda não há cliente anterior: quem escreve e depois escolhe entrar é a mesma pessoa.
+  store.draft = "529";
+  await store.loginAsPersona("maria", "pt-BR");
+  expect(store).toMatchObject({ draft: "529" });
+  expect(store.getState().ended).toBe(0);
+
   store.draft = "meu CPF é 529";
   await store.restart("pt-BR");
   expect(store.draft).toBe("");
+  expect(store.getState().ended).toBe(1);
+
+  await store.loginAsPersona("maria", "pt-BR");
+  api.sendMessage.mockRejectedValueOnce(new HttpError("http", 401));
+  store.draft = "e a minha renda";
+  await store.send("oi", "pt-BR");
+  await store.loginAsPersona("patricia", "pt-BR");
+  expect(store.draft).toBe("");
+  expect(store.getState().ended).toBe(2);
 });
