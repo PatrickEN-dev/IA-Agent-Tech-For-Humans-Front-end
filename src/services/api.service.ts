@@ -36,9 +36,22 @@ export function call(path: string, { locale, signal }: CallContext, options: Cal
 }
 
 /** Um 4xx diz que aquilo não existe mais, ou não aqui. O resto é falha passageira. */
-export function isGone(error: unknown): boolean {
+function isGone(error: unknown): boolean {
   if (!(error instanceof HttpError) || error.status === null) return false;
   return error.status >= 400 && error.status < 500 && ![408, 429].includes(error.status);
+}
+
+/** Troca por `null` a falha que só quer dizer "isso não existe". As outras continuam sendo erro. */
+export async function orNull<T>(
+  request: Promise<T>,
+  isAbsent: (error: unknown) => boolean = isGone
+): Promise<T | null> {
+  try {
+    return await request;
+  } catch (error) {
+    if (isAbsent(error)) return null;
+    throw error;
+  }
 }
 
 /**
@@ -53,13 +66,8 @@ export const chatApi = {
   },
 
   /** Devolve `null` se a sessão não existe mais. Falha de rede é erro, e não sessão perdida. */
-  async resume(sessionId: string, context: CallContext): Promise<SessionSnapshot | null> {
-    try {
-      return parseSnapshot(await call("/unified/session", context, { sessionId }));
-    } catch (error) {
-      if (isGone(error)) return null;
-      throw error;
-    }
+  resume(sessionId: string, context: CallContext): Promise<SessionSnapshot | null> {
+    return orNull(call("/unified/session", context, { sessionId }).then(parseSnapshot));
   },
 
   /** Repetir o mesmo `clientMessageId` devolve a resposta já dada, sem executar de novo. */
@@ -113,13 +121,8 @@ export const chatApi = {
   },
 
   /** Devolve `null` fora do modo demo, em que o back-end responde 404. O resto das falhas é erro. */
-  async getPersonas(context: CallContext): Promise<DemoPersonasResponse | null> {
-    try {
-      return parsePersonas(await call("/demo/personas", context));
-    } catch (error) {
-      if (isGone(error)) return null;
-      throw error;
-    }
+  getPersonas(context: CallContext): Promise<DemoPersonasResponse | null> {
+    return orNull(call("/demo/personas", context).then(parsePersonas));
   },
 };
 

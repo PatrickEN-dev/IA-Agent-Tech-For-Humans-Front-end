@@ -10,7 +10,7 @@ import type {
   ReviewCaseRequest,
   ReviewErrorCode,
 } from "@/types/api";
-import { call, type CallContext } from "./api.service";
+import { call, orNull, type CallContext } from "./api.service";
 
 /** Chamadas das telas em que outra parte age: o analista, o dono dos dados, o agente de fora. */
 
@@ -59,13 +59,8 @@ function parseAgentAccess(fields: unknown): AgentAccess {
 }
 
 /** Devolve `null` em um 404: o servidor não oferece o recurso, ou a sessão já não existe. */
-async function ifFound<T>(request: Promise<T>): Promise<T | null> {
-  try {
-    return await request;
-  } catch (error) {
-    if (error instanceof HttpError && error.status === 404) return null;
-    throw error;
-  }
+function ifFound<T>(request: Promise<T>): Promise<T | null> {
+  return orNull(request, (error) => error instanceof HttpError && error.status === 404);
 }
 
 export const reviewApi = {
