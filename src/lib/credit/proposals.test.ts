@@ -27,14 +27,18 @@ const answer = (id: string, fields: Partial<AssistantMessage> = {}): AssistantMe
   ...fields,
 });
 
-const click = (decision: "confirm" | "reject", status: UserMessage["status"]): UserMessage => ({
+const click = (
+  decision: "confirm" | "reject",
+  status: UserMessage["status"],
+  failure: UserMessage["failure"] = null
+): UserMessage => ({
   id: "click",
   role: "user",
   content: "Confirmar",
   timestamp: null,
   locale: "pt-BR",
   status,
-  failure: null,
+  failure,
   action: { id: "a1", decision },
 });
 
@@ -52,6 +56,18 @@ describe("em que pé está a proposta", () => {
   it("aberta enquanto o servidor a mantém, mesmo depois de um envio que falhou", () => {
     expect(statusOf([asked], ACTION)).toBe("open");
     expect(statusOf([asked, click("confirm", "failed")], ACTION)).toBe("open");
+  });
+
+  it("sem resposta do servidor não dá para dizer que o clique não valeu", () => {
+    const failed = (reason: "timeout" | "rate_limited") =>
+      click("confirm", "failed", { reason, detail: null, retryAfterSeconds: null });
+    expect(statusOf([asked, failed("timeout")], ACTION)).toBe("unanswered");
+    expect(statusOf([asked, failed("rate_limited")], ACTION)).toBe("open");
+  });
+
+  it("um clique reenviado depois de outra pergunta também confirma", () => {
+    const messages = [asked, answer("m2"), click("confirm", "sent"), answer("m3", { decision: approved })];
+    expect(statusOf(messages, null)).toBe("confirmed");
   });
 
   it("enviando, enquanto a resposta não chega", () => {

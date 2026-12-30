@@ -61,6 +61,15 @@ describe.each(LOCALES)("card de confirmação (%s)", (locale) => {
     expect(screen.getByRole("status")).toHaveTextContent(copy.confirm.ending.expired);
   });
 
+  it("sem saber se o clique chegou, não diz que nada mudou nem vence", () => {
+    show(locale, { status: "unanswered" });
+    act(() => vi.advanceTimersByTime(10 * 60_000 + 1));
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+    const card = screen.getByRole("group");
+    expect(card).toHaveTextContent(copy.confirm.unanswered);
+    expect(card).not.toHaveTextContent(copy.confirm.nothing_yet);
+  });
+
   it.each(["confirmed", "rejected", "closed"] as const)("%s fica como registro", (status) => {
     show(locale, { status });
     expect(screen.queryByRole("button")).toBeNull();
@@ -91,8 +100,13 @@ it.each([{ status: "sending" as const }, { disabled: true }])(
   }
 );
 
-it("um prazo ilegível não vira uma hora inválida nem tranca a proposta", () => {
-  show("pt-BR", { expires_at: "amanhã" });
-  expect(screen.getAllByRole("button")).toHaveLength(2);
-  expect(screen.getByRole("group")).not.toHaveTextContent(/Invalid|NaN/);
-});
+// Com o relógio do aparelho adiantado, toda proposta chegaria "vencida".
+it.each(["amanhã", "2026-12-30T11:59:00Z"])(
+  "um prazo que não serve (%s) não aparece nem tranca a proposta",
+  (expires_at) => {
+    show("pt-BR", { expires_at });
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+    expect(screen.getByRole("group")).toHaveTextContent(MESSAGES["pt-BR"].credit.confirm.nothing_yet);
+    expect(screen.getByRole("group")).not.toHaveTextContent(/Invalid|NaN|\d\d:\d\d/);
+  }
+);

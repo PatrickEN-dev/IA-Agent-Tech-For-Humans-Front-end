@@ -4,11 +4,12 @@ import type {
   Decision,
   DecisionFactor,
   DecisionOutcome,
+  ProposedAction,
   Simulation,
 } from "@/types/api";
 
 /**
- * Confere uma decisão antes de ela virar card.
+ * Confere uma proposta, uma decisão ou uma simulação antes de ela virar card.
  *
  * O texto da resposta já conta o que aconteceu. O card só entra se os números dele existem: um
  * "R$ NaN" em um comprovante de crédito é pior do que não ter comprovante.
@@ -24,6 +25,12 @@ const CREDIT_OUTCOMES: readonly CreditOutcome[] = [
   "denied",
 ];
 const OUTCOMES: readonly DecisionOutcome[] = [...CREDIT_OUTCOMES, "scored", "recorded_only"];
+const ACTION_TYPES: readonly ProposedAction["type"][] = [
+  "limit_increase",
+  "limit_decrease",
+  "profile_update",
+];
+const EXPECTED_OUTCOMES = ["approved", "pending_review", "denied"] as const;
 const REQUIRED_NUMBERS = ["limit_before", "limit_after", "score_before", "score_after", "ceiling"];
 
 function isFields(value: unknown): value is Fields {
@@ -36,6 +43,10 @@ function isNumber(value: unknown): value is number {
 
 function numberOrNull(value: unknown): number | null {
   return isNumber(value) ? value : null;
+}
+
+function textOrEmpty(value: unknown): string {
+  return typeof value === "string" ? value : "";
 }
 
 /** Os itens de uma lista que têm a frase a mostrar. Uma lista ausente vale como vazia. */
@@ -58,6 +69,25 @@ function parseCounterfactuals(value: unknown): Counterfactual[] {
   }));
 }
 
+/** Sem card, a pergunta continua no texto e um "sim" escrito ainda responde a ela. */
+export function parseProposedAction(value: unknown): ProposedAction | null {
+  if (!isFields(value) || typeof value.id !== "string" || !value.id) return null;
+  const type = ACTION_TYPES.find((known) => known === value.type);
+  const proposed = numberOrNull(value.proposed);
+  // Ninguém pode confirmar uma mudança de limite sem ler o valor dela.
+  if (!type || (type !== "profile_update" && proposed === null)) return null;
+
+  return {
+    id: value.id,
+    type,
+    current: numberOrNull(value.current),
+    proposed,
+    expected_outcome: EXPECTED_OUTCOMES.find((known) => known === value.expected_outcome) ?? null,
+    expires_at: textOrEmpty(value.expires_at),
+    origin: value.origin === "external_agent" ? "external_agent" : "chat",
+  };
+}
+
 export function parseDecision(value: unknown): Decision | null {
   if (!isFields(value) || typeof value.protocol !== "string" || !value.protocol) return null;
   const known =
@@ -70,6 +100,8 @@ export function parseDecision(value: unknown): Decision | null {
     ...(value as unknown as Decision),
     requested: numberOrNull(value.requested),
     review_limit: numberOrNull(value.review_limit),
+    policy_version: textOrEmpty(value.policy_version),
+    rule_id: textOrEmpty(value.rule_id),
     reasons: itemsWith<Decision["reasons"][number]>(value.reasons, "text"),
     factors: parseFactors(value.factors),
     counterfactuals: parseCounterfactuals(value.counterfactuals),

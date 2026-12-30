@@ -57,7 +57,9 @@ export function ChatFooter({
   onSelectPersona,
   onCreateAccount,
 }: ChatFooterProps) {
-  const { inputRef, regionRef } = useFocusFallback(!pending, session.state);
+  // Uma proposta respondida leva embora os botões dela sem que o estado mude.
+  const stage = `${session.state} ${session.proposed_action?.id}`;
+  const { inputRef, regionRef } = useFocusFallback(!pending, stage);
 
   return (
     <div

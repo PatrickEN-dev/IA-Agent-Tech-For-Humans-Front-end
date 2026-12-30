@@ -220,19 +220,20 @@
       "reject": "Agora não",
       "change": "De {from} para {to}",
       "profile_title": "Atualização do perfil financeiro",
-      "profile_effect": "Suas respostas recalculam o score. O limite não muda.",
+      "profile_effect": "Suas respostas serão registradas e podem mudar seu score. O limite não muda.",
       "external_agent": "Pedido por um agente externo, em seu nome",
       "expected": {
         "approved": "Pela regra atual, a aprovação é imediata.",
-        "pending_review": "Pela regra atual, uma pessoa analisa antes de aprovar.",
+        "pending_review": "Pela regra atual, uma pessoa vai analisar este pedido.",
         "denied": "Pela regra atual, este pedido não seria aprovado."
       },
       "valid_until": "Nada muda antes de você confirmar. Vale até {time}.",
       "nothing_yet": "Nada muda antes de você confirmar.",
+      "unanswered": "Não sabemos se a sua resposta chegou. Pode tentar de novo: ela só vale uma vez.",
       "ending": {
         "confirmed": "Confirmado por você.",
-        "rejected": "Você recusou. Nada mudou.",
-        "expired": "O prazo passou e nada mudou. Se ainda quiser, peça de novo.",
+        "rejected": "Recusado por você.",
+        "expired": "O prazo passou. Se ainda quiser, peça de novo.",
         "closed": "Esta proposta não vale mais."
       }
     },

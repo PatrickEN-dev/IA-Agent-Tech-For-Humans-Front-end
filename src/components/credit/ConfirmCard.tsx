@@ -8,7 +8,7 @@ import type { Proposal } from "@/lib/credit/proposals";
 import { formatMoney, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ActionDecision, ProposedAction } from "@/types/api";
-import { useExpired } from "./useExpired";
+import { useDeadline } from "./useDeadline";
 
 interface ConfirmCardProps {
   proposal: Proposal;
@@ -52,13 +52,12 @@ export function ConfirmCard({ proposal, disabled, onResolve }: ConfirmCardProps)
   const locale = useLocale();
   const titleId = useId();
   const { action, status } = proposal;
-  const timedOut = useExpired(action.expires_at);
+  const deadline = useDeadline(action.expires_at);
 
-  const waiting = status === "open" || status === "sending";
-  const ending = status === "open" && timedOut ? "expired" : waiting ? null : status;
+  // Depois de um clique sem resposta o prazo não encerra nada: só o servidor sabe se ele valeu.
+  const waiting = status === "open" || status === "sending" || status === "unanswered";
+  const ending = status === "open" && deadline === "passed" ? "expired" : waiting ? null : status;
   const locked = disabled || status === "sending";
-  const deadline = new Date(action.expires_at);
-  const time = Number.isNaN(deadline.getTime()) ? null : formatTime(deadline, locale);
   const { icon: Icon, tone } = CLOSED_ICON[ending ?? "closed"];
 
   const resolve = (decision: ActionDecision) => {
@@ -70,7 +69,7 @@ export function ConfirmCard({ proposal, disabled, onResolve }: ConfirmCardProps)
       role="group"
       aria-labelledby={titleId}
       className={cn(
-        "rounded border bg-surface px-4 py-3 text-sm leading-relaxed text-ink",
+        "break-words rounded border bg-surface px-4 py-3 text-sm leading-relaxed text-ink",
         ending ? "border-line" : "border-navy-ink"
       )}
     >
@@ -99,7 +98,11 @@ export function ConfirmCard({ proposal, disabled, onResolve }: ConfirmCardProps)
             </Button>
           </div>
           <p className="mt-2 text-xs text-ink-muted">
-            {time ? t("valid_until", { time }) : t("nothing_yet")}
+            {status === "unanswered"
+              ? t("unanswered")
+              : deadline === "running"
+                ? t("valid_until", { time: formatTime(new Date(action.expires_at), locale) })
+                : t("nothing_yet")}
           </p>
         </>
       )}

@@ -1,3 +1,4 @@
+import { isUnreachable } from "@/lib/conversation/failure";
 import type { ConversationState } from "@/lib/conversation/store";
 import type { Decision, ProposedAction } from "@/types/api";
 import type { AssistantMessage, ChatMessage } from "@/types/chat";
@@ -5,11 +6,18 @@ import type { AssistantMessage, ChatMessage } from "@/types/chat";
 /**
  * - `open`: espera uma resposta do cliente.
  * - `sending`: a resposta está a caminho.
+ * - `unanswered`: o clique saiu e o servidor não respondeu. Ele pode ter executado ou não.
  * - `confirmed`: a decisão existe. Só o servidor pode dizer isso, nunca o clique.
  * - `rejected`: o cliente recusou pelo botão.
  * - `closed`: não vale mais, por outro motivo (venceu no servidor, foi trocada por outra).
  */
-export type ProposalStatus = "open" | "sending" | "confirmed" | "rejected" | "closed";
+export type ProposalStatus =
+  | "open"
+  | "sending"
+  | "unanswered"
+  | "confirmed"
+  | "rejected"
+  | "closed";
 
 export interface Proposal {
   action: ProposedAction;
@@ -53,9 +61,14 @@ export function proposalFor(
   const click = messages.findLast((other) => other.role === "user" && other.action?.id === action.id);
   const answered = click?.role === "user" ? click : null;
   if (answered?.status === "sending") return { action, status: "sending" };
-  if (open?.id === action.id) return { action, status: "open" };
+  if (open?.id === action.id) {
+    const lost = answered?.failure && isUnreachable(answered.failure);
+    return { action, status: lost ? "unanswered" : "open" };
+  }
 
-  const next = later.find((other) => other.role === "assistant");
+  // Um clique reenviado vai para o fim da conversa, e a resposta dele vem depois de outras.
+  const since = messages.indexOf(answered ?? message);
+  const next = messages.slice(since + 1).find((other) => other.role === "assistant");
   if (next?.role === "assistant" && isResultOf(next.decision, action)) {
     return { action, status: "confirmed" };
   }

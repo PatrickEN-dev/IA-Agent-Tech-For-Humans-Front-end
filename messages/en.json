@@ -220,19 +220,20 @@
       "reject": "Not now",
       "change": "From {from} to {to}",
       "profile_title": "Financial profile update",
-      "profile_effect": "Your answers recalculate the score. The limit does not change.",
+      "profile_effect": "Your answers will be saved and may change your score. Your limit stays the same.",
       "external_agent": "Requested by an external agent on your behalf",
       "expected": {
         "approved": "Under the current rules, approval is immediate.",
-        "pending_review": "Under the current rules, a person reviews it before approving.",
+        "pending_review": "Under the current rules, a person will review this request.",
         "denied": "Under the current rules, this request would not be approved."
       },
       "valid_until": "Nothing changes until you confirm. Valid until {time}.",
       "nothing_yet": "Nothing changes until you confirm.",
+      "unanswered": "We don't know if your answer arrived. You can try again: it only counts once.",
       "ending": {
         "confirmed": "Confirmed by you.",
-        "rejected": "You declined. Nothing changed.",
-        "expired": "Time ran out and nothing changed. If you still want it, ask again.",
+        "rejected": "Declined by you.",
+        "expired": "Time ran out. If you still want it, ask again.",
         "closed": "This proposal is no longer open."
       }
     },
