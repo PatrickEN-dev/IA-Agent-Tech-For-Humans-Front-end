@@ -33,7 +33,9 @@ export function CaseQueue({ cases, selected, onSelect }: CaseQueueProps) {
                     : "border-l-transparent hover:bg-surface-muted"
                 )}
               >
-                <span className="block text-sm font-medium text-ink">{item.customer_name}</span>
+                <span className="block text-sm font-medium text-ink [overflow-wrap:anywhere]">
+                  {item.customer_name || t("unnamed")}
+                </span>
                 {item.requested !== null && (
                   <span className="mt-0.5 block text-sm tabular-nums text-ink">
                     {formatMoney(item.requested, locale)}

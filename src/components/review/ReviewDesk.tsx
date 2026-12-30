@@ -14,26 +14,41 @@ import { CaseView } from "./CaseView";
 import { EmptyQueue } from "./EmptyQueue";
 import { ReviewHeader } from "./ReviewHeader";
 
-function Loading() {
+function Loading({ slow }: { slow?: boolean }) {
   const t = useTranslations("review");
+  const tConversation = useTranslations("conversation");
   return (
-    <p role="status" className="flex items-center gap-2 py-6 text-sm text-ink-muted">
-      <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-      {t("loading")}
-    </p>
+    <div role="status" className="py-6 text-sm text-ink-muted">
+      <p className="flex items-center gap-2">
+        <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+        {t("loading")}
+      </p>
+      {slow && <p className="mt-2 max-w-md">{tConversation("waking_up")}</p>}
+    </div>
+  );
+}
+
+function Problem({ text, action, onAct }: { text: string; action: string; onAct: () => void }) {
+  return (
+    <div className="max-w-2xl rounded border border-danger/40 bg-danger-tint p-4" role="alert">
+      <p className="text-sm text-danger">{text}</p>
+      <Button variant="secondary" onClick={onAct} className="mt-3 h-11">
+        {action}
+      </Button>
+    </div>
   );
 }
 
 function LoadFailure({ failure, onRetry }: { failure: Failure; onRetry: () => void }) {
   const t = useTranslations("conversation");
-  const failureText = useFailureText();
+  return <Problem text={useFailureText()(failure)} action={t("try_again")} onAct={onRetry} />;
+}
+
+function SessionEnded({ onStartOver }: { onStartOver: () => void }) {
+  const tErrors = useTranslations("errors");
+  const tEnd = useTranslations("end");
   return (
-    <div className="max-w-2xl rounded border border-danger/40 bg-danger-tint p-4" role="alert">
-      <p className="text-sm text-danger">{failureText(failure)}</p>
-      <Button variant="secondary" onClick={onRetry} className="mt-3 h-11">
-        {t("try_again")}
-      </Button>
-    </div>
+    <Problem text={tErrors("session_ended")} action={tEnd("start_over")} onAct={onStartOver} />
   );
 }
 
@@ -47,22 +62,23 @@ function Unavailable() {
   );
 }
 
-function Desk({
-  sessionId,
-  empty,
-  onDecided,
-}: {
+interface DeskProps {
   sessionId: string;
   empty: ReactNode;
-  onDecided: () => void;
-}) {
-  const { listing, reload, decide } = useReviewCases(sessionId);
+  /** Traz para a conversa o que mudou no servidor. Devolve `false` se a sessão acabou lá. */
+  refresh: () => Promise<boolean>;
+  onStartOver: () => void;
+}
+
+function Desk({ sessionId, empty, refresh, onStartOver }: DeskProps) {
+  const { listing, reload, decide } = useReviewCases(sessionId, refresh);
   const [chosen, setChosen] = useState<string | null>(null);
 
   if (listing.status === "loading") return <Loading />;
   if (listing.status === "unavailable") return <Unavailable />;
+  if (listing.status === "ended") return <SessionEnded onStartOver={onStartOver} />;
   if (listing.status === "failed") {
-    return <LoadFailure failure={listing.failure} onRetry={() => void reload()} />;
+    return <LoadFailure failure={listing.failure} onRetry={reload} />;
   }
 
   const { cases } = listing;
@@ -77,7 +93,8 @@ function Desk({
         item={selected}
         onDecide={async (request) => {
           const result = await decide(selected.protocol, request);
-          if (result.ok) onDecided();
+          // Mesmo se falhou: a decisão pode ter sido gravada e só a resposta ter se perdido.
+          void refresh();
           return result;
         }}
       />
@@ -90,7 +107,7 @@ export function ReviewDesk() {
   const t = useTranslations("review");
   const router = useRouter();
   const chat = useChat();
-  const { phase, session, demo, pending, failure } = chat.state;
+  const { phase, session, demo, pending, slow, failure } = chat.state;
 
   const empty = (
     <EmptyQueue
@@ -112,13 +129,14 @@ export function ReviewDesk() {
         {phase === "failed" && failure ? (
           <LoadFailure failure={failure} onRetry={chat.retryOpening} />
         ) : phase !== "ready" ? (
-          <Loading />
+          <Loading slow={slow} />
         ) : session.authenticated && session.session_id ? (
           <Desk
             key={session.session_id}
             sessionId={session.session_id}
             empty={empty}
-            onDecided={() => void chat.refresh()}
+            refresh={chat.refresh}
+            onStartOver={() => void chat.startAfresh()}
           />
         ) : (
           empty

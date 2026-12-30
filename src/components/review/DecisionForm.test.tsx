@@ -16,10 +16,14 @@ const refused = (code: ReviewErrorCode | null, detail: string | null = null): De
   failure: { reason: "unexpected", detail, retryAfterSeconds: null },
 });
 
+let cases = 0;
+
 function setup(locale: Locale, result: DecideResult = { ok: true }, authority?: number) {
   const onDecide = vi.fn(async () => result);
+  // Um protocolo por teste: o motivo não enviado fica guardado por pedido.
+  cases += 1;
   const item: ReviewCase = {
-    ...decision({ outcome: "pending_review", requested: 20000 }),
+    ...decision({ protocol: `BA-${cases}`, outcome: "pending_review", requested: 20000 }),
     customer_name: "Ana",
     dossier: [],
     authority,
@@ -27,6 +31,7 @@ function setup(locale: Locale, result: DecideResult = { ok: true }, authority?: 
   renderIn(locale, <DecisionForm item={item} onDecide={onDecide} />);
   const copy = MESSAGES[locale].review.decision;
   return {
+    item,
     onDecide,
     copy,
     reason: screen.getByRole<HTMLTextAreaElement>("textbox", { name: copy.reason }),
@@ -53,33 +58,69 @@ describe.each(LOCALES)("decisão do analista (%s)", (locale) => {
     const { onDecide, reason, reject } = setup(locale);
     fireEvent.change(reason, { target: { value: `  ${REASON}\n` } });
     fireEvent.click(reject);
-    await vi.waitFor(() => expect(reject).toBeEnabled());
-    expect(onDecide).toHaveBeenCalledWith({ decision: "reject", reason: REASON });
+    fireEvent.click(reject);
+    await vi.waitFor(() => expect(reject).toHaveAttribute("aria-disabled", "false"));
+    // O segundo clique, com o primeiro ainda no ar, não decide de novo.
+    expect(onDecide).toHaveBeenCalledExactlyOnceWith({ decision: "reject", reason: REASON });
   });
 
   it("acima da alçada, só dá para recusar", async () => {
-    const { reason, approve, reject, copy } = setup(locale, refused("above_authority"));
+    const { onDecide, reason, approve, reject, copy } = setup(locale, refused("above_authority"));
     fireEvent.change(reason, { target: { value: REASON } });
     fireEvent.click(approve);
     expect(await screen.findByRole("alert")).toHaveTextContent(copy.above_authority);
-    expect(approve).toBeDisabled();
-    expect(reject).toBeEnabled();
+    expect(approve).toHaveAttribute("aria-disabled", "true");
+    expect(reject).toHaveAttribute("aria-disabled", "false");
+    fireEvent.click(approve);
+    expect(onDecide).toHaveBeenCalledTimes(1);
     expect(reason).toHaveValue(REASON);
   });
 
   it("quando o servidor informa a alçada, avisa antes de tentar", () => {
     const { approve, copy } = setup(locale, { ok: true }, 3000);
-    expect(approve).toBeDisabled();
+    expect(approve).toHaveAttribute("aria-disabled", "true");
     expect(approve).toHaveAccessibleDescription(new RegExp(copy.can_still_reject));
     expect(screen.getByText(/3[.,]000/)).toBeInTheDocument();
   });
 
-  it("um caso decidido em outra tela não oferece mais os botões", async () => {
+  it("a alçada continua valendo quando a recusa seguinte falha por outro motivo", async () => {
+    const { onDecide, reason, approve, reject, copy } = setup(locale, refused("above_authority"));
+    fireEvent.change(reason, { target: { value: REASON } });
+    fireEvent.click(approve);
+    await screen.findByRole("alert");
+
+    onDecide.mockResolvedValueOnce(refused(null, "Tente mais tarde"));
+    fireEvent.click(reject);
+    expect(await screen.findByText("Tente mais tarde")).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(copy.can_still_reject))).toBeInTheDocument();
+    expect(approve).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("um pedido que já tinha fechado não oferece os botões, só a volta, com o foco no aviso", async () => {
     const { reason, approve, copy } = setup(locale, refused("already_decided"));
     fireEvent.change(reason, { target: { value: REASON } });
     fireEvent.click(approve);
-    expect(await screen.findByRole("alert")).toHaveTextContent(copy.already_decided);
+    await vi.waitFor(() => expect(screen.getByText(copy.already_decided)).toHaveFocus());
     expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByRole("link", { name: MESSAGES[locale].review.back })).toBeInTheDocument();
+  });
+
+  it("trocar de idioma ou de caso não apaga o motivo escrito, e enviar o esquece", async () => {
+    const { item, onDecide, reason } = setup(locale);
+    fireEvent.change(reason, { target: { value: REASON } });
+    cleanup();
+
+    const other = locale === "en" ? "pt-BR" : "en";
+    const t = MESSAGES[other].review.decision;
+    renderIn(other, <DecisionForm item={item} onDecide={onDecide} />);
+    const field = () => screen.getByRole("textbox", { name: t.reason });
+    expect(field()).toHaveValue(REASON);
+    const send = screen.getByRole("button", { name: t.approve });
+    fireEvent.click(send);
+    await vi.waitFor(() => expect(send).toHaveAttribute("aria-disabled", "false"));
+    cleanup();
+    renderIn(other, <DecisionForm item={item} onDecide={onDecide} />);
+    expect(field()).toHaveValue("");
   });
 
   it("outra falha mostra o motivo e guarda o texto para tentar de novo", async () => {
@@ -87,7 +128,7 @@ describe.each(LOCALES)("decisão do analista (%s)", (locale) => {
     fireEvent.change(reason, { target: { value: REASON } });
     fireEvent.click(approve);
     expect(await screen.findByRole("alert")).toHaveTextContent("Tente mais tarde");
-    expect(approve).toBeEnabled();
+    expect(approve).toHaveAttribute("aria-disabled", "false");
     expect(reason).toHaveValue(REASON);
   });
 });
