@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { DemoOptions, SessionView } from "@/lib/conversation/store";
 import { cn } from "@/lib/utils";
-import type { ActionDecision } from "@/types/api";
 import { chipsFor, type ChipKey } from "./chips";
 
 interface QuickRepliesProps {
@@ -13,7 +12,6 @@ interface QuickRepliesProps {
   /** Os botões continuam na tela enquanto a resposta não chega: sumir com eles roubava o foco. */
   disabled: boolean;
   onChip: (chip: ChipKey) => void;
-  onResolveAction: (decision: ActionDecision) => void;
   onSelectPersona: (personaId: string) => void;
 }
 
@@ -49,19 +47,12 @@ export function QuickReplies({
   demo,
   disabled,
   onChip,
-  onResolveAction,
   onSelectPersona,
 }: QuickRepliesProps) {
   const t = useTranslations("chips");
   const chips = chipsFor(session, demo.signupEnabled);
   const atTheDoor = session.state === "welcome" || session.state === "collecting_cpf";
   const personas = atTheDoor ? demo.personas : [];
-
-  const select = (key: ChipKey) => {
-    if (key === "confirm_action") onResolveAction("confirm");
-    else if (key === "reject_action") onResolveAction("reject");
-    else onChip(key);
-  };
 
   if (chips.length === 0 && personas.length === 0) return null;
 
@@ -93,7 +84,7 @@ export function QuickReplies({
           key={key}
           subtle={subtle}
           disabled={disabled}
-          onClick={() => select(key)}
+          onClick={() => onChip(key)}
         >
           {t(`${key}.label`)}
         </ChipButton>

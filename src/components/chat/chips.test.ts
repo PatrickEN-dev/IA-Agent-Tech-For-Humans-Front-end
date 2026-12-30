@@ -83,7 +83,7 @@ describe("dentro de um fluxo", () => {
     expect(keys({ state: "interview_debts", expects: "yes_no" })).toEqual(["yes", "no"]);
   });
 
-  it("uma proposta em aberto só aceita confirmar ou recusar", () => {
+  it("uma proposta em aberto se responde no card dela, e não em atalhos", () => {
     const proposed_action = {
       id: "a1",
       type: "limit_increase",
@@ -95,7 +95,7 @@ describe("dentro de um fluxo", () => {
     } as const;
     expect(
       keys({ state: "authenticated", available_actions: MENU, expects: "yes_no", proposed_action })
-    ).toEqual(["confirm_action", "reject_action"]);
+    ).toEqual([]);
   });
 
   it("um back-end antigo, sem `expects`, ainda tem os botões certos", () => {

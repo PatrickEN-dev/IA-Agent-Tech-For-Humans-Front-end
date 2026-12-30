@@ -115,7 +115,7 @@ test("uma ação proposta é confirmada pelo id dela, mesmo depois de recarregar
     current: 3000,
     proposed: 4500,
     expected_outcome: "approved",
-    expires_at: "2026-12-30T15:00:00Z",
+    expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
     origin: "chat",
   };
   await page.goto(home);
@@ -128,7 +128,7 @@ test("uma ação proposta é confirmada pelo id dela, mesmo depois de recarregar
   await api.reply("unified/actions/acao-1", api.signedIn());
   await page.reload();
 
-  await page.getByRole("button", { name: copy.chips.confirm_action.label }).click();
+  await page.getByRole("button", { name: copy.credit.confirm.confirm }).click();
   await expect(page.getByRole("log")).toContainText("Maria Helena Santos (");
   expect(api.callsTo("unified/actions/acao-1").map((call) => call.body)).toEqual([
     { session_id: "sessao-de-maria", decision: "confirm", locale: api.locale },

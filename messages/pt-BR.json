@@ -75,8 +75,6 @@
     "yes": { "label": "Sim", "message": "sim" },
     "no": { "label": "Não", "message": "não" },
     "cancel": { "label": "Cancelar", "message": "cancelar" },
-    "confirm_action": { "label": "Confirmar", "message": "Confirmar" },
-    "reject_action": { "label": "Agora não", "message": "Agora não" },
     "consultar_limite": { "label": "Consultar limite", "message": "quero ver meu limite" },
     "solicitar_aumento": { "label": "Solicitar aumento", "message": "quero aumentar meu limite" },
     "cotacao_cambio": { "label": "Cotação de moedas", "message": "cotação de moedas" },
@@ -184,5 +182,114 @@
     "title": "Esta tela parou de funcionar",
     "text": "Foi uma falha nossa. Sua conversa continua salva no servidor.",
     "retry": "Tentar novamente"
+  },
+  "credit": {
+    "kind": {
+      "limit_increase": "Aumento de limite",
+      "limit_decrease": "Redução de limite",
+      "interview": "Entrevista financeira"
+    },
+    "outcome": {
+      "approved": "Aprovado",
+      "already_covered": "Já cabe no seu limite",
+      "pending_review": "Em análise por uma pessoa",
+      "denied": "Não aprovado",
+      "scored": "Score recalculado",
+      "recorded_only": "Registrada, sem mudar o score"
+    },
+    "decision": {
+      "protocol": "Protocolo",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "copy_label": "Copiar o protocolo {protocol}",
+      "copy_failed": "Não deu para copiar. Selecione o número e copie.",
+      "limit_change": "Limite de {from} para {to}",
+      "score_change": "Score de {from} para {to}",
+      "external_agent": "Pedido por um agente externo",
+      "why": "Por quê",
+      "what_would_change": "O que mudaria isso",
+      "analyst": "Decidido por uma pessoa",
+      "factors": "Como este score é formado",
+      "factor_points": "{points} de {max}",
+      "about_policy": "Sobre esta política",
+      "about_policy_text": "São regras de um banco fictício, criadas para um desafio técnico. Nelas, o tipo de trabalho e o número de dependentes mudam o score. Um banco de verdade teria que justificar isso.",
+      "policy": "Política {version} · regra {rule}"
+    },
+    "confirm": {
+      "confirm": "Confirmar",
+      "reject": "Agora não",
+      "change": "De {from} para {to}",
+      "profile_title": "Atualização do perfil financeiro",
+      "profile_effect": "Suas respostas serão registradas e podem mudar seu score. O limite não muda.",
+      "external_agent": "Pedido por um agente externo, em seu nome",
+      "expected": {
+        "approved": "Pela regra atual, a aprovação é imediata.",
+        "pending_review": "Pela regra atual, uma pessoa vai analisar este pedido.",
+        "denied": "Pela regra atual, este pedido não seria aprovado."
+      },
+      "valid_until": "Nada muda antes de você confirmar. Vale até {time}.",
+      "nothing_yet": "Nada muda antes de você confirmar.",
+      "unanswered": "Não sabemos se a sua resposta chegou. Pode tentar de novo: ela só vale uma vez.",
+      "ending": {
+        "confirmed": "Confirmado por você.",
+        "rejected": "Recusado por você.",
+        "expired": "O prazo passou. Se ainda quiser, peça de novo.",
+        "closed": "Esta proposta não vale mais."
+      }
+    },
+    "review": {
+      "open": "Pedir revisão humana",
+      "reason": "Quer explicar algo para quem vai analisar? (opcional)",
+      "send": "Enviar para análise",
+      "sending": "Enviando",
+      "sent": "Pedido enviado. Agora quem decide é uma pessoa.",
+      "unavailable": "Não deu para abrir uma revisão para esta decisão.",
+      "rate_limited": "Foram muitos pedidos seguidos. Espere alguns segundos e tente de novo."
+    },
+    "simulator": {
+      "open": "Simular",
+      "title": "E se fosse diferente?",
+      "note": "Simulação: nada é salvo nem pedido.",
+      "close": "Fechar a simulação",
+      "currency": "R$",
+      "not_a_number": "Digite um valor em reais, como 4.500.",
+      "amount": "Valor pedido",
+      "with_interview": "Incluir uma nova entrevista",
+      "example": "Os valores são um exemplo. Troque pelos seus.",
+      "income": "Renda mensal",
+      "expenses": "Despesas mensais",
+      "employment": "Tipo de trabalho",
+      "dependents": "Dependentes",
+      "three_or_more": "3+",
+      "debts": "Dívidas em aberto",
+      "calculating": "Calculando",
+      "outcome": {
+        "approved": "Seria aprovado na hora",
+        "already_covered": "Já cabe no seu limite",
+        "pending_review": "Iria para uma pessoa analisar",
+        "denied": "Não seria aprovado"
+      },
+      "score": "Score",
+      "ceiling": "Teto",
+      "change": "de {from} para {to}",
+      "best_title": "Até onde uma entrevista chega",
+      "best_helps": "A melhor entrevista possível levaria seu score a {score} e seu teto a {ceiling}.",
+      "best_does_not_help": "Nem a melhor entrevista possível aumentaria seu teto de hoje, que é {ceiling}.",
+      "failure": {
+        "rate_limited": "Foram muitas simulações seguidas. Espere alguns segundos.",
+        "not_understood": "Este valor está fora do que dá para simular.",
+        "unexpected": "O simulador não está disponível agora."
+      }
+    },
+    "counterfactual": {
+      "reachable": "Possível hoje",
+      "unreachable": "Fora do alcance hoje"
+    },
+    "bar": {
+      "limit": "Limite",
+      "ceiling": "Teto para o score {score}",
+      "review": "Análise humana até",
+      "requested": "Valor pedido"
+    }
   }
 }

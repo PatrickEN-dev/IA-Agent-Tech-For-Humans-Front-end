@@ -1,9 +1,9 @@
+import { parseDecision, parseProposedAction } from "@/lib/credit/parse";
 import { HttpError } from "@/lib/http";
 import type {
   AgentType,
   ChatResponse,
   ConversationStatus,
-  Decision,
   DemoPersona,
   DemoPersonasResponse,
   Expects,
@@ -11,7 +11,6 @@ import type {
   Locale,
   OrchestratorState,
   PendingOffer,
-  ProposedAction,
   RedirectAction,
   SessionSnapshot,
   SnapshotMessage,
@@ -51,8 +50,7 @@ function isFields(value: unknown): value is Fields {
  * Objeto do contrato, ou `null` se ausente.
  *
  * `essential` é o campo de texto sem o qual ele não serve para nada: um aviso sem frase derrubava a
- * página, e uma proposta sem id confirmaria a ação "undefined". O resto é tipado pelo contrato, e
- * não conferido.
+ * página. O resto é tipado pelo contrato, e não conferido.
  */
 function objectOrNull<T>(value: unknown, essential: keyof T & string): T | null {
   return isFields(value) && textOrNull(value[essential]) !== null ? (value as T) : null;
@@ -98,7 +96,7 @@ function parseStatus(fields: Fields): ConversationStatus {
     available_actions: actions.filter((action): action is string => typeof action === "string"),
     expects: parseExpects(fields, state),
     pending_offer: parsePendingOffer(fields),
-    proposed_action: objectOrNull<ProposedAction>(fields.proposed_action, "id"),
+    proposed_action: parseProposedAction(fields.proposed_action),
     // Sem o campo, toda resposta vale como a mais recente, que é como o back-end antigo funciona.
     revision: typeof fields.revision === "number" ? fields.revision : 0,
   };
@@ -110,7 +108,7 @@ export function parseChatResponse(body: unknown): ChatResponse {
     ...parseStatus(body),
     message_id: textOrNull(body.message_id),
     message: requireText(body, "message"),
-    decision: objectOrNull<Decision>(body.decision, "protocol"),
+    decision: parseDecision(body.decision),
     insight: objectOrNull<Insight>(body.insight, "message"),
     trace: objectOrNull<TurnTrace>(body.trace, "request_id"),
   };
@@ -121,7 +119,7 @@ function parseSnapshotMessage(value: unknown): SnapshotMessage | null {
   if (value.role !== "user" && value.role !== "assistant") return null;
   return {
     ...(value as unknown as SnapshotMessage),
-    decision: objectOrNull<Decision>(value.decision, "protocol"),
+    decision: parseDecision(value.decision),
     trace: objectOrNull<TurnTrace>(value.trace, "request_id"),
   };
 }

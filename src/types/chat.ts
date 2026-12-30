@@ -28,6 +28,8 @@ export interface AssistantMessage extends BaseMessage {
   role: "assistant";
   proposedAction: ProposedAction | null;
   decision: Decision | null;
+  /** Idioma das frases da decisão, quando já não é o da mensagem: ela pode ser buscada de novo. */
+  decisionLocale?: Locale;
   insight: Insight | null;
   trace: TurnTrace | null;
 }

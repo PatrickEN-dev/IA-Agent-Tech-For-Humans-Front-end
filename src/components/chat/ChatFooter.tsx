@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import type { DemoOptions, SessionView } from "@/lib/conversation/store";
-import type { ActionDecision } from "@/types/api";
 import { ChatInput } from "./ChatInput";
 import type { ChipKey } from "./chips";
 import { EndOfService } from "./EndOfService";
@@ -17,7 +16,6 @@ interface ChatFooterProps {
   onDraft: (text: string) => void;
   onSend: (text: string) => void;
   onChip: (chip: ChipKey) => void;
-  onResolveAction: (decision: ActionDecision) => void;
   onRestart: () => void;
   onSelectPersona: (personaId: string) => void;
   onCreateAccount: () => void;
@@ -55,12 +53,13 @@ export function ChatFooter({
   onDraft,
   onSend,
   onChip,
-  onResolveAction,
   onRestart,
   onSelectPersona,
   onCreateAccount,
 }: ChatFooterProps) {
-  const { inputRef, regionRef } = useFocusFallback(!pending, session.state);
+  // Uma proposta respondida leva embora os botões dela sem que o estado mude.
+  const stage = `${session.state} ${session.proposed_action?.id}`;
+  const { inputRef, regionRef } = useFocusFallback(!pending, stage);
 
   return (
     <div
@@ -84,7 +83,6 @@ export function ChatFooter({
             demo={demo}
             disabled={pending}
             onChip={onChip}
-            onResolveAction={onResolveAction}
             onSelectPersona={onSelectPersona}
           />
           <ChatInput

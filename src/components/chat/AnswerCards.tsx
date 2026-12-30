@@ -1,5 +1,6 @@
 "use client";
 
+import { CreditCards, type CreditCardsContext } from "@/components/credit/CreditCards";
 import type { AssistantMessage } from "@/types/chat";
 import { SERVICES, type ChipKey } from "./chips";
 import { InsightNote } from "./InsightNote";
@@ -10,6 +11,8 @@ export interface AnswerCardsProps {
   isLatest: boolean;
   disabled: boolean;
   onChip: (chip: ChipKey) => void;
+  /** O que liga os cards de crédito à conversa. Sem isto, a decisão aparece só para leitura. */
+  credit?: CreditCardsContext;
 }
 
 /**
@@ -18,7 +21,7 @@ export interface AnswerCardsProps {
  * É o único lugar que liga um dado da mensagem (proposta, decisão, bastidores) ao card que o
  * desenha. Um card novo entra aqui, sem mexer na lista de mensagens.
  */
-export function AnswerCards({ message, isLatest, disabled, onChip }: AnswerCardsProps) {
+export function AnswerCards({ message, isLatest, disabled, onChip, credit }: AnswerCardsProps) {
   const { insight } = message;
   const service = SERVICES.find((known) => known === insight?.action);
 
@@ -33,6 +36,7 @@ export function AnswerCards({ message, isLatest, disabled, onChip }: AnswerCards
           onChip={onChip}
         />
       )}
+      <CreditCards message={message} disabled={disabled} context={credit} />
     </>
   );
 }

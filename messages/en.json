@@ -75,8 +75,6 @@
     "yes": { "label": "Yes", "message": "yes" },
     "no": { "label": "No", "message": "no" },
     "cancel": { "label": "Cancel", "message": "cancel" },
-    "confirm_action": { "label": "Confirm", "message": "Confirm" },
-    "reject_action": { "label": "Not now", "message": "Not now" },
     "consultar_limite": { "label": "Check my limit", "message": "show me my credit limit" },
     "solicitar_aumento": { "label": "Request an increase", "message": "I want to increase my limit" },
     "cotacao_cambio": { "label": "Exchange rates", "message": "exchange rates" },
@@ -184,5 +182,114 @@
     "title": "This screen stopped working",
     "text": "That was our fault. Your conversation is still saved on the server.",
     "retry": "Try again"
+  },
+  "credit": {
+    "kind": {
+      "limit_increase": "Limit increase",
+      "limit_decrease": "Limit decrease",
+      "interview": "Financial interview"
+    },
+    "outcome": {
+      "approved": "Approved",
+      "already_covered": "Already within your limit",
+      "pending_review": "Under human review",
+      "denied": "Not approved",
+      "scored": "Score recalculated",
+      "recorded_only": "Saved, score unchanged"
+    },
+    "decision": {
+      "protocol": "Protocol",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copy_label": "Copy protocol {protocol}",
+      "copy_failed": "Couldn't copy it. Select the number and copy it.",
+      "limit_change": "Limit from {from} to {to}",
+      "score_change": "Score from {from} to {to}",
+      "external_agent": "Requested by an external agent",
+      "why": "Why",
+      "what_would_change": "What would change this",
+      "analyst": "Decided by a person",
+      "factors": "How this score is built",
+      "factor_points": "{points} of {max}",
+      "about_policy": "About this policy",
+      "about_policy_text": "These are the rules of a fictional bank, written for a technical challenge. In them, type of work and number of dependents change the score. A real bank would have to justify that.",
+      "policy": "Policy {version} · rule {rule}"
+    },
+    "confirm": {
+      "confirm": "Confirm",
+      "reject": "Not now",
+      "change": "From {from} to {to}",
+      "profile_title": "Financial profile update",
+      "profile_effect": "Your answers will be saved and may change your score. Your limit stays the same.",
+      "external_agent": "Requested by an external agent on your behalf",
+      "expected": {
+        "approved": "Under the current rules, approval is immediate.",
+        "pending_review": "Under the current rules, a person will review this request.",
+        "denied": "Under the current rules, this request would not be approved."
+      },
+      "valid_until": "Nothing changes until you confirm. Valid until {time}.",
+      "nothing_yet": "Nothing changes until you confirm.",
+      "unanswered": "We don't know if your answer arrived. You can try again: it only counts once.",
+      "ending": {
+        "confirmed": "Confirmed by you.",
+        "rejected": "Declined by you.",
+        "expired": "Time ran out. If you still want it, ask again.",
+        "closed": "This proposal is no longer open."
+      }
+    },
+    "review": {
+      "open": "Ask for human review",
+      "reason": "Anything the reviewer should know? (optional)",
+      "send": "Send for review",
+      "sending": "Sending",
+      "sent": "Request sent. A person will now decide.",
+      "unavailable": "Couldn't open a review for this decision.",
+      "rate_limited": "Too many requests in a row. Wait a few seconds and try again."
+    },
+    "simulator": {
+      "open": "Simulate",
+      "title": "What if things were different?",
+      "note": "Simulation: nothing is saved or requested.",
+      "close": "Close the simulation",
+      "currency": "R$",
+      "not_a_number": "Enter an amount in reais, such as 4,500.",
+      "amount": "Amount requested",
+      "with_interview": "Include a new interview",
+      "example": "These values are an example. Replace them with yours.",
+      "income": "Monthly income",
+      "expenses": "Monthly expenses",
+      "employment": "Type of work",
+      "dependents": "Dependents",
+      "three_or_more": "3+",
+      "debts": "Outstanding debt",
+      "calculating": "Calculating",
+      "outcome": {
+        "approved": "Would be approved right away",
+        "already_covered": "Already within your limit",
+        "pending_review": "Would go to a person for review",
+        "denied": "Would not be approved"
+      },
+      "score": "Score",
+      "ceiling": "Ceiling",
+      "change": "from {from} to {to}",
+      "best_title": "How far an interview can go",
+      "best_helps": "The best possible interview would bring your score to {score} and your ceiling to {ceiling}.",
+      "best_does_not_help": "Even the best possible interview would not raise today's ceiling of {ceiling}.",
+      "failure": {
+        "rate_limited": "Too many simulations in a row. Wait a few seconds.",
+        "not_understood": "This amount is outside what can be simulated.",
+        "unexpected": "The simulator is not available right now."
+      }
+    },
+    "counterfactual": {
+      "reachable": "Possible today",
+      "unreachable": "Out of reach today"
+    },
+    "bar": {
+      "limit": "Limit",
+      "ceiling": "Ceiling for score {score}",
+      "review": "Human review up to",
+      "requested": "Amount requested"
+    }
   }
 }

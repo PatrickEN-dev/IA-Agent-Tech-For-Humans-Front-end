@@ -36,6 +36,7 @@ const store = new ConversationStore(chatApi, sessionIdStorage);
 export function useChat() {
   const locale = useLocale();
   const t = useTranslations("chips");
+  const tConfirm = useTranslations("credit.confirm");
   const state = useSyncExternalStore(store.subscribe, store.getState, () => INITIAL_STATE);
   const { phase, session } = state;
 
@@ -66,9 +67,9 @@ export function useChat() {
     /** Botões enviam a frase do catálogo no idioma da tela, que é a que aparece no balão. */
     sendChip: (chip: ChipKey) => send(t(`${chip}.message`)),
     resolveAction: (decision: ActionDecision) => {
-      const label = t(decision === "confirm" ? "confirm_action.message" : "reject_action.message");
-      void store.resolveAction(decision, label, locale);
+      void store.resolveAction(decision, tConfirm(decision), locale);
     },
+    updateDecision: store.updateDecision,
     retryMessage: (messageId: string) => void store.retry(messageId, locale),
     retryOpening: () => void store.start(locale),
     restart: () => void restart(),

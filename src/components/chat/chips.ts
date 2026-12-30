@@ -85,9 +85,9 @@ function repliesFor({ state, expects }: SessionView): Chip[] {
  * dois idiomas.
  */
 export function chipsFor(session: SessionView, signupEnabled: boolean): Chip[] {
-  if (session.proposed_action) {
-    return [{ key: "confirm_action" }, { key: "reject_action", subtle: true }];
-  }
+  // A pergunta e as respostas dela estão no ConfirmCard. Um "Sim" aqui embaixo seria um segundo
+  // caminho para a mesma confirmação.
+  if (session.proposed_action) return [];
 
   if (session.state === "welcome" || session.state === "collecting_cpf") {
     return signupEnabled ? chips("create_account") : [];
