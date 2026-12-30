@@ -10,6 +10,7 @@ import type {
 } from "@/types/api";
 import type { AssistantMessage, ChatMessage, UserMessage } from "@/types/chat";
 import { describeFailure, isUnreachable, type Failure } from "./failure";
+import { mergeSnapshot } from "./merge";
 
 const ATTEMPTS = 3;
 const RETRY_DELAY_MS = 1500;
@@ -53,6 +54,7 @@ const NO_SESSION: SessionView = {
   pending_offer: null,
   proposed_action: null,
   revision: 0,
+  account: null,
 };
 
 export const INITIAL_STATE: ConversationState = {
@@ -156,6 +158,7 @@ function sessionFrom(status: ConversationStatus): SessionView {
     pending_offer: status.pending_offer,
     proposed_action: status.proposed_action,
     revision: status.revision,
+    account: status.account,
   };
 }
 
@@ -274,21 +277,39 @@ export class ConversationStore {
   }
 
   async loginAsPersona(personaId: string, locale: Locale): Promise<void> {
-    if (this.state.pending) return;
     const { session_id: sessionId } = this.state.session;
+    await this.enter((signal) => this.api.demoLogin({ sessionId, personaId }, { locale, signal }));
+  }
 
-    const result = await this.request((signal) =>
-      this.api.demoLogin({ sessionId, personaId }, { locale, signal })
-    );
-    if (!result) return;
-    if (!result.ok) {
-      this.update({ failure: result.failure });
-      return;
+  /** Volta a cópia da persona ao começo: limite, score e decisões. */
+  async resetDemo(locale: Locale): Promise<void> {
+    const { session_id: sessionId } = this.state.session;
+    if (sessionId) await this.enter((signal) => this.api.demoReset(sessionId, { locale, signal }));
+  }
+
+  /**
+   * Busca o que outra pessoa fez nesta sessão: a decisão do analista, a proposta de um agente.
+   *
+   * Em silêncio: não é um turno do cliente, então nada mostra espera nem erro. Devolve `false` se
+   * a sessão não existe mais, para quem chama parar de perguntar.
+   */
+  async refresh(locale: Locale): Promise<boolean> {
+    const { session_id: sessionId } = this.state.session;
+    if (!sessionId || this.state.pending || this.state.phase !== "ready") return true;
+
+    let snapshot: SessionSnapshot | null;
+    try {
+      snapshot = await this.api.resume(sessionId, { locale, signal: this.abort.signal });
+    } catch {
+      return true;
     }
-    // Entrar começa uma conversa limpa: o que outro cliente leu aqui não é deste.
-    this.update({ messages: [] });
-    this.applyTurn(result.value);
-    this.update({ phase: "ready" });
+    // O cliente enviou algo, saiu ou trocou de conta enquanto a resposta vinha: ela já é passado.
+    if (this.state.pending || this.state.session.session_id !== sessionId) return true;
+    if (!snapshot) return false;
+
+    const messages = mergeSnapshot(this.state, snapshot, messagesFrom(snapshot));
+    if (messages) this.update({ session: sessionFrom(snapshot), messages });
+    return true;
   }
 
   // ------------------------------------------------------------ arredores
@@ -329,6 +350,20 @@ export class ConversationStore {
     this.listeners.forEach((listener) => listener());
   }
 
+  /** Entrar começa uma conversa limpa: o que outro cliente leu aqui não é deste. */
+  private async enter(run: (signal: AbortSignal) => Promise<ChatResponse>): Promise<void> {
+    if (this.state.pending) return;
+    const result = await this.request(run);
+    if (!result) return;
+    if (!result.ok) {
+      this.update({ failure: result.failure });
+      return;
+    }
+    this.update({ messages: [] });
+    this.applyTurn(result.value);
+    this.update({ phase: "ready" });
+  }
+
   private patchMessage(id: string, changes: Partial<UserMessage>): void {
     this.update({
       messages: this.state.messages.map((message) =>
@@ -338,8 +373,10 @@ export class ConversationStore {
   }
 
   private applyTurn(response: ChatResponse): void {
-    const { session, messages } = this.state;
+    const { session } = this.state;
     const answer = answerFrom(response);
+    // A resposta pode já ter chegado pela consulta em segundo plano (ver refresh).
+    const messages = this.state.messages.filter((message) => message.id !== answer.id);
 
     // Reenviar uma mensagem antiga devolve a resposta guardada dela. O texto interessa, mas os
     // botões e a proposta são de um momento que já passou.
