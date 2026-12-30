@@ -599,7 +599,7 @@
       },
       "insights": {
         "what": "Invented spending insights",
-        "why": "This fictional bank has no purchase history, and a tip with no transactions behind it would be made up."
+        "why": "This fictional bank has no purchase history, so a tip like that would have nothing behind it."
       }
     },
     "code": {
@@ -877,7 +877,7 @@
         "review_confirm": "Nothing has been requested yet. Check the amount and confirm.",
         "review_visit": "Now it is the analyst's turn. Open the credit desk and decide in their place.",
         "review_end": "You decided this request as the analyst.",
-        "cost_rule": "Start with an ordinary question that a rule recognizes.",
+        "cost_rule": "Start with an ordinary question that a rule recognises.",
         "cost_tool": "This one has to fetch the rate from an outside service.",
         "cost_model": "On a thank-you, the model may suggest the opening line. The rest comes from code.",
         "cost_end": "The line under each answer says what decided it, how long it took and what it cost. Open the last one to see each step.",

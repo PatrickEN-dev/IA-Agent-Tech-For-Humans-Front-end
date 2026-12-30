@@ -34,7 +34,8 @@ export function EntryPanel({
       aria-label={embedded ? tProject("title") : tPersona("region")}
       className={cn(
         "divide-y divide-line bg-surface",
-        !embedded && "rounded border border-line"
+        // No menu, cada seção de fora já traz a própria linha.
+        embedded ? "[&>*]:border-b-0" : "rounded border border-line"
       )}
     >
       {!embedded && (
