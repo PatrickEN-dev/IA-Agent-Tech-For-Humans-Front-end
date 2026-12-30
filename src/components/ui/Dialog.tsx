@@ -5,6 +5,21 @@ import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
+/**
+ * O botão que está sendo usado agora, só enquanto dura o clique.
+ *
+ * No Safari um clique não dá foco ao botão. A janela, ao fechar, devolvia o foco ao começo da página, e
+ * o leitor de tela se perdia; ou ao campo da conversa, e o teclado do iPhone subia sozinho.
+ */
+let pressed: HTMLElement | null = null;
+if (typeof document !== "undefined") {
+  const remember = (event: MouseEvent) => {
+    pressed = (event.target as Element).closest<HTMLElement>("button, a[href]");
+    setTimeout(() => (pressed = null));
+  };
+  document.addEventListener("click", remember, true);
+}
+
 export interface DialogProps {
   id?: string;
   title: string;
@@ -40,6 +55,8 @@ export function Dialog({
   // Antes de o React tirar o elemento da página, senão o foco não volta para o botão de origem.
   useLayoutEffect(() => {
     const dialog = ref.current!;
+    // O navegador devolve o foco a quem o tinha nesta hora: precisa ser quem abriu a janela.
+    pressed?.focus({ preventScroll: true });
     dialog.showModal();
     return () => dialog.close();
   }, []);
