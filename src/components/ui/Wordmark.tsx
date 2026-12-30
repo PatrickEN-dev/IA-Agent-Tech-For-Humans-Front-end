@@ -35,7 +35,7 @@ export function Wordmark({ tone = "light", className }: WordmarkProps) {
       <Monogram size={28} tone={tone} />
       <span
         className={cn(
-          "text-[15px] font-semibold tracking-tight",
+          "text-[0.9375rem] font-semibold tracking-tight",
           tone === "light" ? "text-white" : "text-navy-ink"
         )}
       >

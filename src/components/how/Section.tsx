@@ -46,7 +46,7 @@ export function Section({ id, children }: SectionProps) {
           </ExternalLink>
         )}
       </div>
-      <div className="mt-3 space-y-4 text-[15px] leading-relaxed text-ink">{children}</div>
+      <div className="mt-3 space-y-4 text-[0.9375rem] leading-relaxed text-ink">{children}</div>
     </section>
   );
 }
