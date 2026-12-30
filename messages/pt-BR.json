@@ -37,6 +37,7 @@
     "try_again": "Tentar novamente"
   },
   "composer": {
+    "region": "Sua resposta",
     "label": "Mensagem",
     "send": "Enviar",
     "enter_to_send": "Enter para enviar",
@@ -844,6 +845,7 @@
       "at_ceiling": "Já tem o maior limite que o score permite"
     },
     "wake": {
+      "ready": "O servidor acordou. A lista de clientes está pronta.",
       "text": "O servidor é gratuito e dorme quando ninguém usa. Está acordando agora, o que costuma levar cerca de 35 segundos.",
       "elapsed": "Esperando há {seconds} s",
       "queued": "Seu roteiro começa sozinho em seguida.",

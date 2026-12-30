@@ -31,7 +31,8 @@ function ChipButton({ children, subtle, disabled, onClick }: ChipButtonProps) {
         if (!disabled) onClick();
       }}
       className={cn(
-        "min-h-9 rounded border px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink aria-disabled:cursor-default aria-disabled:opacity-60",
+        // A área invisível em volta completa os 44 px do toque, no espaço que já separa os botões.
+        "relative min-h-9 rounded border px-3 after:absolute after:-inset-x-px after:-inset-y-1 short:shrink-0 short:whitespace-nowrap py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink aria-disabled:cursor-default aria-disabled:opacity-60",
         subtle
           ? "border-line bg-surface text-ink-muted hover:bg-surface-muted hover:text-ink"
           : "border-line-strong bg-surface text-navy-ink hover:border-navy-ink hover:bg-navy-tint"
@@ -61,7 +62,11 @@ export function QuickReplies({
     <div
       className={cn(
         "gap-2 px-4 pt-3 md:px-6",
-        personas.length > 0 ? "grid grid-cols-2" : "flex flex-wrap",
+        personas.length > 0
+          ? "grid grid-cols-2"
+          : // Com pouca altura, uma linha só, que rola para o lado: três linhas de botões deixavam à
+            // vista uma frase da conversa. O respiro embaixo é o do contorno do foco, que seria cortado.
+            "flex flex-wrap short:flex-nowrap short:overflow-x-auto short:pb-1 short:pt-2 short:[scrollbar-width:none]",
         atTheDoor && "md:hidden"
       )}
       role="group"

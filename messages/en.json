@@ -37,6 +37,7 @@
     "try_again": "Try again"
   },
   "composer": {
+    "region": "Your reply",
     "label": "Message",
     "send": "Send",
     "enter_to_send": "Press Enter to send",
@@ -844,6 +845,7 @@
       "at_ceiling": "Already at the ceiling for this score"
     },
     "wake": {
+      "ready": "The server is awake. The customer list is ready.",
       "text": "This is a free server that sleeps when nobody is using it. It is waking up now, which usually takes about 35 seconds.",
       "elapsed": "Waiting for {seconds} s",
       "queued": "Your scenario will then start by itself.",

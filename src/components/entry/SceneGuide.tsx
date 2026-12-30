@@ -81,7 +81,7 @@ export function SceneGuide({
     <section
       aria-label={t("guide.region")}
       className={cn(
-        "grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 border-b border-line bg-navy-tint px-4 py-3 md:px-6",
+        "grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 border-b border-line bg-navy-tint px-4 py-3 short:py-2 md:px-6",
         inline && "lg:grid-cols-[1fr_auto_auto]"
       )}
     >
@@ -95,7 +95,8 @@ export function SceneGuide({
       >
         {t("guide.leave")}
       </button>
-      <p className="text-pretty text-sm leading-relaxed text-ink max-lg:col-span-2 lg:col-start-1">
+      {/* Com pouca altura o botão, que já traz a frase inteira, basta. Quem ouve a tela não perde nada. */}
+      <p className="text-pretty text-sm leading-relaxed text-ink max-lg:col-span-2 lg:col-start-1 max-lg:short:sr-only">
         {t(`guide.note.${note}`)}
       </p>
 

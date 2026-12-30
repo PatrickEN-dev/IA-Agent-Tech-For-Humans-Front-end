@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ChevronRight, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ProjectByline } from "@/components/site/ProjectLinks";
@@ -132,11 +132,19 @@ export function ScenarioPicker({
     titleRef.current?.focus({ preventScroll: true });
   }, [ended]);
 
-  const signingIn = phase === "ready" && demoStatus === "ready" && chat.pending;
+  const isAwake = phase === "ready" && demoStatus === "ready";
+  const signingIn = isAwake && chat.pending;
+
+  // Quem ouviu que o servidor estava acordando precisa ouvir também que ele acordou: a lista de
+  // clientes aparece mais abaixo, sem fazer barulho nenhum.
+  const [waited, setWaited] = useState(false);
+  if (chat.slow && !isAwake && !waited) setWaited(true);
 
   const statusOf = (id: SceneId) => {
     if (id !== queued) return undefined;
-    return signingIn
+    // Com o servidor acordado a entrada já começou, ou acabou de terminar. Olhar só para a espera em
+    // curso fazia o leitor de tela dizer "Começa assim que o servidor responder" depois da entrada.
+    return isAwake
       ? t("signing_in", { name: SCENARIOS[id].persona.first_name })
       : t("queued");
   };
@@ -147,12 +155,12 @@ export function ScenarioPicker({
   );
 
   return (
-    <div className="flex flex-col md:h-full">
+    <div className="flex flex-col md:h-full md:short:h-auto">
       {/* Existe desde o início, vazia: uma região criada já com texto costuma não ser anunciada. */}
       <p role="status" className="sr-only">
-        {queued && statusOf(queued)}
+        {queued ? statusOf(queued) : waited && isAwake && t("wake.ready")}
       </p>
-      <div className="min-h-0 flex-1 md:overflow-y-auto">
+      <div className="min-h-0 flex-1 md:overflow-y-auto md:short:overflow-visible">
         <div className="mx-auto max-w-2xl px-4 py-6 md:px-6">
           <h2
             ref={titleRef}
@@ -161,7 +169,7 @@ export function ScenarioPicker({
           >
             {t("title")}
           </h2>
-          <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-muted md:text-[15px]">
+          <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-muted md:text-[0.9375rem]">
             {t("intro")}
           </p>
           <ProjectByline withPages className="mt-3 text-sm leading-relaxed md:hidden" />

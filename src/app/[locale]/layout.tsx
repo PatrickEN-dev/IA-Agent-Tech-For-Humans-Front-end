@@ -17,6 +17,9 @@ export const viewport: Viewport = {
   ],
   width: "device-width",
   initialScale: 1,
+  // No Android o teclado passa a encolher a página, e não a cobri-la: a conversa inteira continua à
+  // vista acima dele. O Safari ignora isto, e lá quem cuida é o useVisibleHeight.
+  interactiveWidget: "resizes-content",
 };
 
 /** Os dois idiomas saem prontos do build: a página abre mesmo com o back-end dormindo. */

@@ -87,7 +87,7 @@ export function ChatInput({
   };
 
   return (
-    <div className="px-4 pb-3 pt-3 md:px-6">
+    <div className="px-4 pb-3 pt-3 short:pb-2 short:pt-2 md:px-6">
       <form onSubmit={handleSubmit} className="flex gap-2">
         {/* 16 px no celular: abaixo disso o Safari do iPhone dá zoom na página ao focar. */}
         <input
@@ -124,7 +124,8 @@ export function ChatInput({
         ) : hint ? (
           t(`hint.${hint}`)
         ) : (
-          <span className="hidden sm:inline">{t("enter_to_send")}</span>
+          // Um teclado na tela já tem a tecla de enviar.
+          <span className="hidden sm:inline sm:touch:hidden">{t("enter_to_send")}</span>
         )}
       </p>
       {notice && (

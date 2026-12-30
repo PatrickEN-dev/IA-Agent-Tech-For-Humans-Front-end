@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 // Cores vêm dos tokens em globals.css.
 const token = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
@@ -6,6 +7,9 @@ const token = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
 const config: Config = {
   content: ["./src/components/**/*.{ts,tsx}", "./src/app/**/*.{ts,tsx}"],
   darkMode: ["selector", '[data-theme="dark"]'],
+  // No toque, o `:hover` gruda no que foi tocado: a resposta chegava, e o botão que aparecia sob o
+  // dedo já nascia destacado, como se tivesse sido escolhido.
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       fontFamily: {
@@ -62,6 +66,13 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    plugin(({ addVariant }) => {
+      // Celular deitado, ou em pé com o teclado aberto: sobra largura e falta altura. Em `em`, que em
+      // uma media query é a letra escolhida no navegador: quem usa letra grande também fica sem altura.
+      addVariant("short", "@media (max-height: 31.25em)");
+      addVariant("touch", "@media (pointer: coarse)");
+    }),
+  ],
 };
 export default config;

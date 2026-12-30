@@ -10,6 +10,7 @@ import { useAgentAccess } from "@/hooks/useAgentAccess";
 import { useChat } from "@/hooks/useChat";
 import { useLiveConversation } from "@/hooks/useLiveConversation";
 import { useScenes } from "@/hooks/useScenes";
+import { useVisibleHeight } from "@/hooks/useVisibleHeight";
 import { openCaseOf } from "@/lib/conversation/merge";
 import {
   connectionOf,
@@ -35,25 +36,27 @@ const OPENING = { state: "collecting_cpf", expects: "cpf" } as const;
 export function ChatContainer() {
   const t = useTranslations("conversation");
   const chat = useChat();
+  useVisibleHeight();
   const { state } = chat;
   const { session, demo, messages, pending, phase } = state;
   const atTheDoor = isAtTheDoor(state);
   const lastDecision = lastDecisionOf(messages);
   // Na tela inicial a conversa ainda não aparece, e os bastidores dela também não.
   const hasTrace = !atTheDoor && anyTrace(messages);
+  const openCase = openCaseOf(messages);
   // Depois da despedida a sessão ainda tem id, mas já não tem cliente.
   const customer =
     session.authenticated && session.session_id
       ? {
           sessionId: session.session_id,
           limitToday: lastDecision?.limit_after ?? 0,
+          hasOpenCase: openCase !== null,
           onChange: chat.updateDecision,
         }
       : null;
 
   const [sheet, setSheet] = useState<"menu" | "agent" | null>(null);
   const agent = useAgentAccess(session);
-  const openCase = openCaseOf(messages);
   // Só na demonstração o visitante pode ser o analista: fora dela a mesa responde que não existe.
   const hasDesk = session.account !== null || demo.personas.length > 0;
   // Enquanto o analista ou um agente de fora pode agir, a conversa muda sem o cliente falar.
@@ -95,7 +98,7 @@ export function ChatContainer() {
   const retry = () => (phase === "failed" ? chat.retryOpening() : chat.retryDemo());
 
   return (
-    <div className="flex h-[100dvh] flex-col" onClickCapture={ignoreSecondClick}>
+    <div className="flex h-[var(--visible-height,100dvh)] flex-col" onClickCapture={ignoreSecondClick}>
       <ChatHeader
         connection={connectionOf(state)}
         customerName={session.authenticated ? session.user_name : null}
@@ -107,15 +110,17 @@ export function ChatContainer() {
       <div
         // Escondida até o React chegar, se há uma conversa a retomar (ver public/theme.js).
         data-first-screen={atTheDoor || undefined}
-        className="mx-auto flex w-full max-w-6xl flex-1 gap-4 overflow-hidden md:p-4"
+        // min-h-0: com letra grande a barra do topo ocupa duas linhas, e o que sobra ainda é o limite daqui.
+        // Celular deitado: as margens em volta da conversa custavam uma linha de texto cada.
+        className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 gap-4 overflow-hidden md:p-4 md:short:gap-0 md:short:p-0"
       >
         <main
           className={cn(
             // relative: sem ele, os textos só para leitor de tela (absolutos) esticavam a página.
-            "relative flex min-w-0 flex-1 flex-col overflow-hidden bg-surface md:rounded md:border md:border-line",
+            "relative flex min-w-0 flex-1 flex-col overflow-hidden bg-surface md:rounded md:border md:border-line md:short:rounded-none md:short:border-y-0",
             // No celular a tela inicial é uma página, e o campo vem no fim dela: preso embaixo, ele
-            // deixava à vista um roteiro só.
-            atTheDoor && "max-md:overflow-y-auto"
+            // deixava à vista um roteiro só. Com o celular deitado, nenhum.
+            atTheDoor && "max-md:overflow-y-auto short:overflow-y-auto"
           )}
           aria-label={t("region")}
         >
