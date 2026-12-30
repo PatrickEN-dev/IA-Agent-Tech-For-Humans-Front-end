@@ -250,6 +250,18 @@ test.describe("deitado", () => {
 test.describe("com a letra em 200%", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
+  test("com o aparelho deitado, a barra de cada página também cabe", async ({ page, api, home }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    for (const path of [home, `${home}/how-it-works`, `${home}/review`]) {
+      await page.goto(path);
+      await page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
+      await expectNoSidewaysScroll(page);
+    }
+    await resume(page, api, home, history(4));
+    await page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
+    await expectNoSidewaysScroll(page);
+  });
+
   test("a barra, a conversa e o simulador quebram linha, e nada sai da tela", async ({
     page,
     api,

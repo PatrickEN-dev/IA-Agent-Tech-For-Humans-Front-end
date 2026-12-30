@@ -23,7 +23,7 @@ export function SiteHeader({ current, children }: SiteHeaderProps) {
         >
           <Wordmark tone="light" />
         </Link>
-        <div className="ml-auto flex items-center gap-3 sm:gap-4">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 sm:gap-x-4">
           <ProjectNav current={current} />
           <LanguageSwitcher />
           <ThemeToggle />
