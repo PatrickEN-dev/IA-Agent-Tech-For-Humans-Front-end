@@ -1,4 +1,5 @@
 import type { ConversationState, ConversationStore } from "@/lib/conversation/store";
+import { openCaseOf } from "@/lib/conversation/merge";
 import { personaFor, SCENARIOS, type SceneId, type SceneStep } from "@/lib/scenarios";
 import type { Locale } from "@/types/api";
 
@@ -48,17 +49,13 @@ export function progressOf(scene: SceneState, chat: ConversationState): ScenePro
   }
   const answers = chat.messages.slice(since).filter((message) => message.role === "assistant");
 
+  const reviewed = answers.some((answer) => answer.decision?.decided_by === "analyst");
   if (steps[index]?.kind === "confirm" && !chat.session.proposed_action) {
-    // Houve uma proposta e nenhuma decisão: o visitante desistiu, e pode pedir de novo. Sem
-    // proposta nenhuma, o servidor mandou o pedido adiante sem perguntar, e o roteiro segue.
-    const givenUp =
-      answers.some((answer) => answer.proposedAction) && !answers.some((answer) => answer.decision);
-    index += givenUp ? -1 : 1;
+    // Só uma decisão "em análise" prova que há um pedido na mesa. Sem ela o visitante desistiu, ou
+    // o servidor não registrou nada, e mandá-lo à mesa mostraria uma fila vazia: ele pede de novo.
+    index += reviewed || openCaseOf(answers) !== null ? 1 : -1;
   }
-  if (steps[index]?.kind === "visit") {
-    const reviewed = answers.some((answer) => answer.decision?.decided_by === "analyst");
-    if (reviewed) index += 1;
-  }
+  if (steps[index]?.kind === "visit" && reviewed) index += 1;
 
   return { id: scene.active, index, total: steps.length, step: steps[index] ?? null, blocked };
 }

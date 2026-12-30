@@ -221,11 +221,23 @@ describe("os passos", () => {
     expect(progress()).toMatchObject({ index: 0, blocked: false });
   });
 
-  it("um servidor que não pede confirmação não prende o roteiro no primeiro passo", async () => {
-    const { runner, progress, settle } = await started("review");
+  it("um servidor que manda o pedido direto para análise também leva à mesa", async () => {
+    const { api, runner, progress, settle } = await started("review");
+    api.sendMessage.mockResolvedValueOnce(signedIn({ decision: PENDING }));
     runner.sendStep("en");
     await settle();
     expect(progress()?.step?.kind).toBe("visit");
+  });
+
+  it.each([
+    ["nenhuma decisão", null],
+    ["outra decisão", { ...PENDING, outcome: "denied" } as Decision],
+  ])("com %s, não há prova de que o pedido espera, e o roteiro não vai à mesa", async (_, decision) => {
+    const { api, runner, progress, settle } = await started("review");
+    api.sendMessage.mockResolvedValueOnce(signedIn({ decision }));
+    runner.sendStep("en");
+    await settle();
+    expect(progress()).toMatchObject({ index: 0, blocked: false });
   });
 
   it("encerrar o atendimento encerra o roteiro", async () => {
