@@ -51,3 +51,25 @@ describe.each(LOCALES)("aviso abaixo da resposta (%s)", (locale) => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe.each(LOCALES)("quando outra pessoa entra na conversa (%s)", (locale) => {
+  const { handoff, urgent } = MESSAGES[locale].review;
+  const plain = { ...message, insight: null };
+
+  it("o pedido em aberto leva à mesa do analista, e os outros não", () => {
+    renderIn(locale, card({ message: plain, openCase: "m1" }));
+    expect(screen.getByRole("link", { name: handoff.action })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/\/review$/)
+    );
+    cleanup();
+    renderIn(locale, card({ message: plain, openCase: "m2" }));
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("um caso de segurança diz que este banco não existe", () => {
+    const insight = { code: "urgent_security", message: "Anotado.", action: null };
+    renderIn(locale, card({ message: { ...message, insight } }));
+    expect(screen.getByText(urgent.title)).toBeInTheDocument();
+  });
+});

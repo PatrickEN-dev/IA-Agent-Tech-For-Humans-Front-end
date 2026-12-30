@@ -2,6 +2,8 @@
 
 import { ChatCard } from "@/components/credit/ChatCard";
 import { DecisionCard } from "@/components/credit/DecisionCard";
+import { UrgentNotice } from "@/components/account/UrgentNotice";
+import { AnalystHandoff } from "@/components/review/AnalystHandoff";
 import type { AssistantMessage } from "@/types/chat";
 import { SERVICES, type ChipKey } from "./chips";
 import { InsightNote } from "./InsightNote";
@@ -12,6 +14,8 @@ export interface AnswerCardsProps {
   isLatest: boolean;
   disabled: boolean;
   onChip: (chip: ChipKey) => void;
+  /** Id da resposta com o pedido que ainda espera uma pessoa. */
+  openCase?: string | null;
 }
 
 /**
@@ -20,12 +24,13 @@ export interface AnswerCardsProps {
  * É o único lugar que liga um dado da mensagem (proposta, decisão, bastidores) ao card que o
  * desenha. Um card novo entra aqui, sem mexer na lista de mensagens.
  */
-export function AnswerCards({ message, isLatest, disabled, onChip }: AnswerCardsProps) {
+export function AnswerCards({ message, isLatest, disabled, onChip, openCase }: AnswerCardsProps) {
   const { insight } = message;
   const service = SERVICES.find((known) => known === insight?.action);
 
   return (
     <>
+      {insight?.code === "urgent_security" && <UrgentNotice />}
       {insight && (
         <InsightNote
           insight={insight}
@@ -38,6 +43,11 @@ export function AnswerCards({ message, isLatest, disabled, onChip }: AnswerCards
       {message.decision && (
         <ChatCard>
           <DecisionCard decision={message.decision} lang={message.locale} />
+        </ChatCard>
+      )}
+      {message.id === openCase && (
+        <ChatCard>
+          <AnalystHandoff />
         </ChatCard>
       )}
     </>
