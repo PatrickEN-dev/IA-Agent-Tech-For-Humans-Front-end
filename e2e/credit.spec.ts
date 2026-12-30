@@ -135,6 +135,23 @@ test("sem resposta do servidor, a proposta continua e repetir usa o mesmo id", a
   expect(sent).toEqual(["confirm", "confirm"]);
 });
 
+test("um erro depois do clique não vira promessa de que nada mudou", async ({ page, api, copy, home }) => {
+  await resume(page, api, home, { proposed_action: proposal() });
+  const card = page.getByRole("group", { name: copy.credit.kind.limit_increase });
+  const confirm = card.getByRole("button", { name: copy.credit.confirm.confirm });
+  const answers = [
+    { status: 500, body: '{"detail":{"code":"internal_error","message":"Falhou."}}' },
+    { status: 200, body: "<html>" },
+  ];
+  for (const answer of answers) {
+    await api.on("unified/actions/acao-1", (route) => route.fulfill(answer));
+    await confirm.click();
+    await expect(page.getByRole("alert").filter({ hasText: copy.conversation.no_answer })).toBeVisible();
+    await expect(card).toContainText(copy.credit.confirm.unanswered);
+    await expect(card).not.toContainText(copy.credit.confirm.nothing_yet);
+  }
+});
+
 test("trocar o idioma da tela traz a decisão inteira para ele", async ({ page, api, home }) => {
   const other = home === "/pt" ? "EN" : "PT";
   const reasons = [{ code: "ABOVE_CEILING", text: `Motivo em ${other}` }];

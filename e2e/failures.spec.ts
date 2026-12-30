@@ -75,10 +75,12 @@ test.describe("uma mensagem que falha", () => {
     { status: 504, body: "<html>Timeout</html>", reason: "starting", title: "no_answer" },
     { status: 500, body: '{"detail":"x"}', reason: "unavailable", title: "no_answer" },
     { status: 200, body: "<html>Waking up</html>", reason: "unexpected", title: "no_answer" },
+    // Ler este corpo falhava dentro do tratamento da falha, e o chat ficava em "Digitando" para sempre.
+    { status: 500, body: '{"detail":null}', reason: "unavailable", title: "no_answer" },
   ] as const;
 
   for (const { status, body, reason, title } of cases) {
-    test(`com ${status} pode ser reenviada com o mesmo id`, async ({ page, api, copy }) => {
+    test(`com ${status} ${body.slice(0, 15)} pode ser reenviada com o mesmo id`, async ({ page, api, copy }) => {
       let failing = true;
       await api.on("unified/chat", (route) =>
         failing
