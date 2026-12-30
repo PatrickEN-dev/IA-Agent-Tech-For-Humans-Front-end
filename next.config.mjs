@@ -72,6 +72,10 @@ const nextConfig = {
   // Não anunciar a stack em todo response.
   poweredByHeader: false,
 
+  // Sem isto, `next dev` cria um AGENTS.md na raiz do projeto a cada execução.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
+
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
