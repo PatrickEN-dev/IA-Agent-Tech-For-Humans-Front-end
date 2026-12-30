@@ -85,7 +85,7 @@ function Report({ report }: { report: EvalReport }) {
   const { slots, conversations } = report;
 
   return (
-    <div className="space-y-6 text-sm">
+    <div className="space-y-6 text-sm leading-relaxed">
       <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
         {(["development", "holdout"] as const).map((role) => (
           <div key={role}>

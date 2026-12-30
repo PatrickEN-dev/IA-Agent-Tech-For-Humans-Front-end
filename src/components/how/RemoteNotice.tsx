@@ -20,7 +20,7 @@ export function RemoteNotice({
   const { loading, failure, reload } = remote;
 
   return (
-    <div className="rounded border border-line bg-surface-muted px-4 py-4 text-sm text-ink-muted">
+    <div className="rounded border border-line bg-surface-muted px-4 py-4 text-sm leading-relaxed text-ink-muted">
       <p role="status">
         {loading ? t("loading") : failure ? failureText(failure) : missing}
       </p>

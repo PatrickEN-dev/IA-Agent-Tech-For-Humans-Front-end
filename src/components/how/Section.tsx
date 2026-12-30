@@ -34,12 +34,13 @@ export function Section({ id, children }: SectionProps) {
       aria-labelledby={titleId}
       className="scroll-mt-4 border-t border-line px-4 py-8 md:px-8 md:py-10"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+      {/* No celular o link fica sempre embaixo: ao lado, só caberia dos títulos curtos. */}
+      <div className="flex items-baseline justify-between gap-x-6 gap-y-1 max-sm:flex-col">
         <h2 id={titleId} className="text-lg font-semibold tracking-tight text-ink">
           {t(`${id}.title`)}
         </h2>
         {source && (
-          <ExternalLink href={source} className={`${TEXT_LINK} -my-3 py-3 text-sm`}>
+          <ExternalLink href={source} className={`${TEXT_LINK} -my-3 shrink-0 py-3 text-sm`}>
             {t("see_code")}
             <span className="sr-only">{`: ${t(`${id}.title`)}`}</span>
           </ExternalLink>
