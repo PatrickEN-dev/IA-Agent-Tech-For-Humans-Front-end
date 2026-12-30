@@ -1,0 +1,254 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { useFailureText } from "@/components/chat/useFailureText";
+import { Button } from "@/components/ui/Button";
+import { Sheet } from "@/components/ui/Sheet";
+import type { AgentAccessControl } from "@/hooks/useAgentAccess";
+import { formatDateTime, formatMoney, formatTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { AgentAccess, AgentCall, AgentScope, ProposedAction } from "@/types/api";
+import { CopyField } from "./CopyField";
+
+const DEFAULT_MAX_AMOUNT = "5000";
+const SCOPES: AgentScope[] = ["read", "propose"];
+const OUTCOMES: AgentCall["outcome"][] = ["ok", "refused", "error"];
+
+/** O bloco que os clientes de MCP leem, com o endereço e o token já no lugar. */
+function clientConfig(url: string, token: string): string {
+  const server = { type: "http", url, headers: { Authorization: `Bearer ${token}` } };
+  return JSON.stringify({ mcpServers: { "banco-agil": server } }, null, 2);
+}
+
+function Powers({ scopes }: { scopes: AgentScope[] }) {
+  const t = useTranslations("agent_access");
+  return (
+    <div className="divide-y divide-line rounded border border-line text-sm">
+      <div className="px-3 py-2.5">
+        <h3 className="font-medium text-ink">{t("can")}</h3>
+        <ul className="mt-1 list-disc space-y-1 pl-5 text-ink marker:text-ink-muted">
+          {scopes.map((scope) => (
+            <li key={scope}>{t(`scope.${scope}`)}</li>
+          ))}
+        </ul>
+      </div>
+      <div className="px-3 py-2.5">
+        <h3 className="font-medium text-ink">{t("cannot")}</h3>
+        <p className="mt-1 text-ink">{t("never_approve")}</p>
+      </div>
+    </div>
+  );
+}
+
+function CreateAccess({ busy, onCreate }: { busy: boolean; onCreate: (max: number) => void }) {
+  const t = useTranslations("agent_access");
+  const locale = useLocale();
+  const id = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Só reais inteiros: assim ponto e vírgula não mudam o valor de um idioma para o outro.
+  const [digits, setDigits] = useState(DEFAULT_MAX_AMOUNT);
+  const [invalid, setInvalid] = useState(false);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const amount = Number(digits);
+    setInvalid(amount <= 0);
+    if (amount > 0) onCreate(amount);
+    else inputRef.current?.focus();
+  };
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <label htmlFor={id} className="text-sm font-medium text-ink">
+        {t("max_amount")}
+      </label>
+      <p id={`${id}-hint`} className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+        {t("max_amount_hint")}
+      </p>
+      <div className="mt-1.5 flex gap-2">
+        <input
+          ref={inputRef}
+          id={id}
+          inputMode="numeric"
+          autoComplete="off"
+          value={digits && Number(digits).toLocaleString(locale)}
+          onChange={(event) => setDigits(event.target.value.replace(/\D/g, "").slice(0, 7))}
+          aria-invalid={invalid}
+          aria-describedby={`${id}-hint${invalid ? ` ${id}-error` : ""}`}
+          className="h-11 min-w-0 flex-1 rounded border border-line-control bg-surface px-3 text-base tabular-nums text-ink focus:border-navy-ink focus:outline-none focus:ring-1 focus:ring-navy-ink md:text-sm"
+        />
+        <Button type="submit" disabled={busy} className="h-11">
+          {t("create")}
+        </Button>
+      </div>
+      {invalid && (
+        <p id={`${id}-error`} role="alert" className="mt-1.5 text-xs text-danger">
+          {t("max_amount_invalid")}
+        </p>
+      )}
+    </form>
+  );
+}
+
+function Calls({ calls }: { calls: AgentCall[] }) {
+  const t = useTranslations("agent_access");
+  const locale = useLocale();
+  const latest = [...calls].sort((a, b) => b.at.localeCompare(a.at));
+
+  return (
+    <div>
+      <h3 className="text-sm font-medium text-ink">{t("calls")}</h3>
+      {latest.length === 0 ? (
+        <p className="mt-1 text-sm text-ink-muted">{t("no_calls")}</p>
+      ) : (
+        <ol className="mt-1.5 divide-y divide-line border-y border-line text-sm">
+          {latest.map((call, index) => (
+            <li key={`${call.at}-${index}`} className="flex items-baseline gap-3 py-2">
+              <time dateTime={call.at} className="shrink-0 text-xs tabular-nums text-ink-muted">
+                {formatTime(new Date(call.at), locale)}
+              </time>
+              <code className="min-w-0 flex-1 break-words font-mono text-xs text-ink">
+                {call.tool}
+              </code>
+              {OUTCOMES.includes(call.outcome) && (
+                <span
+                  className={cn(
+                    "shrink-0 text-xs",
+                    call.outcome === "ok" ? "text-ink-muted" : "font-medium text-danger"
+                  )}
+                >
+                  {t(`outcome.${call.outcome}`)}
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+function ActiveAccess({
+  access,
+  token,
+  busy,
+  onRevoke,
+}: {
+  access: AgentAccess;
+  token: string | null;
+  busy: boolean;
+  onRevoke: () => void;
+}) {
+  const t = useTranslations("agent_access");
+  const locale = useLocale();
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between gap-3 rounded border border-line px-3 py-2.5">
+        <div className="min-w-0 text-sm">
+          <h3 className="font-medium text-ink">{t("active")}</h3>
+          <p className="text-ink-muted">
+            {access.max_amount !== null && (
+              <span className="block">
+                {t("limit", { amount: formatMoney(access.max_amount, locale) })}
+              </span>
+            )}
+            {access.expires_at && (
+              <span className="block">
+                {t("expires", { date: formatDateTime(access.expires_at, locale) ?? "" })}
+              </span>
+            )}
+          </p>
+        </div>
+        <Button
+          variant="secondary"
+          disabled={busy}
+          onClick={onRevoke}
+          className="h-11 shrink-0 border-danger text-danger"
+        >
+          {t("revoke")}
+        </Button>
+      </div>
+
+      {token ? (
+        <CopyField label={t("token")} value={token} hint={t("token_once")} />
+      ) : (
+        <p className="text-sm text-ink-muted">{t("token_gone")}</p>
+      )}
+      <CopyField label={t("url")} value={access.url} />
+      <CopyField
+        label={t("config")}
+        value={clientConfig(access.url, token ?? t("token_placeholder"))}
+        hint={t("config_hint")}
+      />
+      <Calls calls={access.calls} />
+    </div>
+  );
+}
+
+interface AgentAccessSheetProps {
+  agent: AgentAccessControl;
+  proposal: ProposedAction | null;
+  onClose: () => void;
+}
+
+/** Conecte sua IA: o acesso que um assistente de fora recebe, e o que ele andou fazendo com ele. */
+export function AgentAccessSheet({ agent, proposal, onClose }: AgentAccessSheetProps) {
+  const t = useTranslations("agent_access");
+  const failureText = useFailureText();
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const { access, active } = agent;
+
+  // Criar e revogar trocam o conteúdo, e o botão usado some: o foco segue para o que apareceu.
+  const shown = useRef(active);
+  useEffect(() => {
+    if (shown.current === active) return;
+    shown.current = active;
+    bodyRef.current?.focus();
+  }, [active]);
+
+  return (
+    <Sheet title={t("title")} onClose={onClose}>
+      <div ref={bodyRef} tabIndex={-1} className="space-y-5 px-4 py-4 focus:outline-none">
+        {proposal?.origin === "external_agent" && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-3 rounded border border-accent/60 bg-accent/5 px-3 py-2.5 text-sm text-ink"
+          >
+            <p className="min-w-0 flex-1 basis-48">{t("waiting")}</p>
+            <Button onClick={onClose} className="h-11">
+              {t("see_request")}
+            </Button>
+          </div>
+        )}
+        {!active && <p className="text-sm leading-relaxed text-ink">{t("intro")}</p>}
+        {agent.failure && (
+          <p
+            role="alert"
+            className="rounded border border-danger/40 bg-danger-tint px-3 py-2 text-sm text-danger"
+          >
+            {failureText(agent.failure)}
+          </p>
+        )}
+        {access && active ? (
+          <>
+            <ActiveAccess
+              access={access}
+              token={agent.token}
+              busy={agent.busy}
+              onRevoke={() => void agent.revoke()}
+            />
+            <Powers scopes={access.scopes} />
+          </>
+        ) : (
+          <>
+            <Powers scopes={SCOPES} />
+            <CreateAccess busy={agent.busy} onCreate={(max) => void agent.create(max)} />
+          </>
+        )}
+        <p className="text-xs leading-relaxed text-ink-muted">{t("demo_note")}</p>
+      </div>
+    </Sheet>
+  );
+}

@@ -1,7 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { AgentAccessSheet } from "@/components/account/AgentAccessSheet";
+import { AgentAccessTeaser } from "@/components/account/AgentAccessTeaser";
+import { YourData } from "@/components/account/YourData";
+import { Sheet } from "@/components/ui/Sheet";
+import { useAgentAccess } from "@/hooks/useAgentAccess";
 import { useChat } from "@/hooks/useChat";
+import { useLiveConversation } from "@/hooks/useLiveConversation";
+import { openCaseOf } from "@/lib/conversation/merge";
 import { connectionOf, lastProtocolOf } from "@/lib/conversation/selectors";
 import { AnswerCards } from "./AnswerCards";
 import { ChatFooter } from "./ChatFooter";
@@ -11,10 +19,53 @@ import { SessionPanel } from "./SessionPanel";
 
 export function ChatContainer() {
   const t = useTranslations("conversation");
+  const tPanel = useTranslations("panel");
   const chat = useChat();
   const { state } = chat;
   const { session, demo, messages, pending, phase } = state;
   const connection = connectionOf(state);
+
+  const [sheet, setSheet] = useState<"panel" | "agent" | null>(null);
+  const agent = useAgentAccess(session);
+  const openCase = openCaseOf(messages);
+  // Enquanto o analista ou um agente de fora pode agir, a conversa muda sem o cliente falar.
+  useLiveConversation(openCase !== null || agent.active, async () => {
+    if (sheet === "agent") await agent.reload();
+    return chat.refresh();
+  });
+
+  const panel = (embedded: boolean) => {
+    /** No celular o painel cobre a conversa: usar algo dele fecha a janela, para ver o resultado. */
+    const then =
+      <Args extends unknown[]>(action: (...args: Args) => void) =>
+      (...args: Args) => {
+        if (embedded) setSheet(null);
+        action(...args);
+      };
+    return (
+      <SessionPanel
+        connection={connection}
+        session={session}
+        demo={demo}
+        lastProtocol={lastProtocolOf(messages)}
+        pending={pending}
+        embedded={embedded}
+        onChip={then(chat.sendChip)}
+        onSelectPersona={then(chat.loginAsPersona)}
+        onCreateAccount={then(chat.startSignup)}
+      >
+        <YourData
+          session={session}
+          pending={pending}
+          onReset={then(() => void chat.resetDemo().then(agent.reload))}
+          onDeleted={chat.startAfresh}
+        />
+        {agent.access && (
+          <AgentAccessTeaser active={agent.active} onOpen={() => setSheet("agent")} />
+        )}
+      </SessionPanel>
+    );
+  };
 
   return (
     <div className="flex h-[100dvh] flex-col">
@@ -22,6 +73,7 @@ export function ChatContainer() {
         connection={connection}
         customerName={session.authenticated ? session.user_name : null}
         onEndService={session.authenticated ? chat.restart : null}
+        onOpenPanel={() => setSheet("panel")}
       />
 
       <div className="mx-auto flex w-full max-w-6xl flex-1 gap-4 overflow-hidden md:p-4">
@@ -46,6 +98,7 @@ export function ChatContainer() {
                 isLatest={message === messages.at(-1)}
                 disabled={pending}
                 onChip={chat.sendChip}
+                openCase={openCase}
               />
             )}
           />
@@ -68,18 +121,25 @@ export function ChatContainer() {
 
         {/* Com rolagem própria: em um notebook de 650 px de altura o painel não cabe inteiro. */}
         <div className="hidden w-[280px] shrink-0 overflow-y-auto md:block lg:w-[300px]">
-          <SessionPanel
-            connection={connection}
-            session={session}
-            demo={demo}
-            lastProtocol={lastProtocolOf(messages)}
-            pending={pending}
-            onChip={chat.sendChip}
-            onSelectPersona={chat.loginAsPersona}
-            onCreateAccount={chat.startSignup}
-          />
+          {panel(false)}
         </div>
       </div>
+
+      {sheet === "panel" && (
+        <Sheet title={tPanel("title")} narrowOnly onClose={() => setSheet(null)}>
+          {panel(true)}
+        </Sheet>
+      )}
+      {sheet === "agent" && (
+        <AgentAccessSheet
+          agent={agent}
+          proposal={session.proposed_action}
+          onClose={() => {
+            agent.forgetToken();
+            setSheet(null);
+          }}
+        />
+      )}
     </div>
   );
 }

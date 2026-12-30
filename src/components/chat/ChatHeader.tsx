@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { LogOut, Menu } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Wordmark } from "@/components/ui/Wordmark";
@@ -15,20 +15,22 @@ interface ChatHeaderProps {
   customerName: string | null;
   /** Ausente enquanto não há atendimento identificado para encerrar. */
   onEndService: (() => void) | null;
+  /** Abre no celular o painel que em tela larga fica ao lado da conversa. */
+  onOpenPanel: () => void;
 }
 
 /** Barra de aplicação institucional: marca, status do canal, idioma e sessão do cliente. */
-export function ChatHeader({ connection, customerName, onEndService }: ChatHeaderProps) {
+export function ChatHeader({ connection, customerName, onEndService, onOpenPanel }: ChatHeaderProps) {
   const t = useTranslations("header");
 
   return (
     <header className="border-b-2 border-accent bg-navy text-white">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-4">
-        <Wordmark tone="light" />
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 px-4 sm:gap-4">
+        <Wordmark tone="light" className="max-[359px]:[&>span:last-child]:sr-only" />
         <span className="hidden h-5 w-px bg-white/25 lg:block" aria-hidden="true" />
         <span className="hidden text-sm text-white/80 lg:block">{t("assistant")}</span>
 
-        <div className="ml-auto flex items-center gap-3 text-sm sm:gap-4">
+        <div className="ml-auto flex items-center gap-2 text-sm sm:gap-4">
           <ConnectionBadge connection={connection} className="text-white/85" compact />
 
           {customerName && (
@@ -53,6 +55,18 @@ export function ChatHeader({ connection, customerName, onEndService }: ChatHeade
               <span className="hidden lg:inline">{t("end_service")}</span>
             </Button>
           )}
+
+          {/* O alvo invisível em volta dá os 44 px sem engordar a barra. */}
+          <Button
+            variant="inverse"
+            size="sm"
+            onClick={onOpenPanel}
+            aria-label={t("open_panel")}
+            aria-haspopup="dialog"
+            className="relative px-2 after:absolute after:-inset-1.5 md:hidden"
+          >
+            <Menu size={16} aria-hidden="true" />
+          </Button>
         </div>
       </div>
     </header>
