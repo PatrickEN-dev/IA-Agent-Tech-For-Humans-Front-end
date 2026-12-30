@@ -11,6 +11,8 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}"],
     // e2e/ e do Playwright; o Vitest nao deve tentar coletar aqueles arquivos.
     exclude: ["e2e/**", "node_modules/**"],
+    // Sem isto o Node procura "next/navigation" sem extensão, e não acha.
+    server: { deps: { inline: ["next-intl"] } },
   },
   resolve: {
     alias: {
