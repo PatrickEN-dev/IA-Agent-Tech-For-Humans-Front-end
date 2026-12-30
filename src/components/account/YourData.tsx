@@ -50,7 +50,7 @@ function ConfirmDelete({
         <Button
           variant="secondary"
           size="sm"
-          disabled={busy}
+          aria-disabled={busy}
           onClick={onConfirm}
           className="border-danger text-danger max-md:h-11"
         >
@@ -59,7 +59,7 @@ function ConfirmDelete({
         <Button
           variant="secondary"
           size="sm"
-          disabled={busy}
+          aria-disabled={busy}
           onClick={onKeep}
           className="max-md:h-11"
         >
@@ -67,6 +67,22 @@ function ConfirmDelete({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** O lugar do botão que apagou: sem isto o foco se perderia junto com a seção. */
+function Deleted() {
+  const t = useTranslations("my_data");
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  return (
+    <p
+      ref={ref}
+      tabIndex={-1}
+      className="border-b border-line px-4 py-3 text-sm text-ink focus:outline-none"
+    >
+      {t("deleted")}
+    </p>
   );
 }
 
@@ -83,15 +99,12 @@ export function YourData({ session, pending, onReset, onDeleted }: YourDataProps
   const { account, session_id: sessionId, user_name: name } = session;
 
   if (deleted && account) setDeleted(false);
-  if (!account || !sessionId) {
-    return deleted ? (
-      <p role="status" className="border-b border-line px-4 py-3 text-sm text-ink">
-        {t("deleted")}
-      </p>
-    ) : null;
-  }
+  if (!account || !sessionId) return deleted ? <Deleted /> : null;
+
+  const waiting = busy || pending;
 
   const run = async (action: () => Promise<void>) => {
+    if (waiting) return;
     setBusy(true);
     setNotice(null);
     try {
@@ -106,7 +119,7 @@ export function YourData({ session, pending, onReset, onDeleted }: YourDataProps
   const download = () =>
     run(async () => {
       const data = await accountApi.exportData(sessionId, { locale });
-      if (data === null) setNotice(t("unavailable"));
+      if (data === null) setNotice(t("not_found"));
       else saveJson(data, t("file_name"));
     });
 
@@ -118,8 +131,6 @@ export function YourData({ session, pending, onReset, onDeleted }: YourDataProps
       await onDeleted();
     });
 
-  const disabled = busy || pending;
-
   return (
     <section className="border-b border-line px-4 py-3">
       <h2 className="text-sm font-semibold text-ink">{t("title")}</h2>
@@ -129,22 +140,22 @@ export function YourData({ session, pending, onReset, onDeleted }: YourDataProps
       <ul className="-mx-2 mt-1">
         {account === "sandbox" && (
           <li>
-            <PanelAction disabled={disabled} onClick={onReset}>
+            <PanelAction aria-disabled={waiting} onClick={() => !waiting && onReset()}>
               {t("reset")}
             </PanelAction>
           </li>
         )}
         <li>
-          <PanelAction disabled={disabled} onClick={download}>
+          <PanelAction aria-disabled={waiting} onClick={download}>
             {t("download")}
           </PanelAction>
         </li>
         <li>
           <PanelAction
             ref={deleteRef}
-            disabled={disabled}
+            aria-disabled={waiting}
             aria-expanded={confirming}
-            onClick={() => setConfirming(true)}
+            onClick={() => !waiting && setConfirming(true)}
           >
             {t("delete")}
           </PanelAction>
@@ -152,9 +163,10 @@ export function YourData({ session, pending, onReset, onDeleted }: YourDataProps
       </ul>
       {confirming && (
         <ConfirmDelete
-          busy={disabled}
+          busy={waiting}
           onConfirm={erase}
           onKeep={() => {
+            if (waiting) return;
             setConfirming(false);
             deleteRef.current?.focus();
           }}

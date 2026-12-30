@@ -6,12 +6,13 @@ import { useFailureText } from "@/components/chat/useFailureText";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import type { AgentAccessControl } from "@/hooks/useAgentAccess";
+import { parseReais } from "@/lib/credit/amount";
 import { formatDateTime, formatMoney, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AgentAccess, AgentCall, AgentScope, ProposedAction } from "@/types/api";
 import { CopyField } from "./CopyField";
 
-const DEFAULT_MAX_AMOUNT = "5000";
+const DEFAULT_MAX_AMOUNT = 5000;
 const SCOPES: AgentScope[] = ["read", "propose"];
 const OUTCOMES: AgentCall["outcome"][] = ["ok", "refused", "error"];
 
@@ -46,15 +47,16 @@ function CreateAccess({ busy, onCreate }: { busy: boolean; onCreate: (max: numbe
   const locale = useLocale();
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  // Só reais inteiros: assim ponto e vírgula não mudam o valor de um idioma para o outro.
-  const [digits, setDigits] = useState(DEFAULT_MAX_AMOUNT);
+  // O texto fica como foi escrito. Uma máscara que só olha os dígitos transformava "5.000,00" em
+  // quinhentos mil, e este é o teto do que um agente pode pedir.
+  const [text, setText] = useState(() => DEFAULT_MAX_AMOUNT.toLocaleString(locale));
   const [invalid, setInvalid] = useState(false);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const amount = Number(digits);
-    setInvalid(amount <= 0);
-    if (amount > 0) onCreate(amount);
+    const amount = parseReais(text);
+    setInvalid(!amount);
+    if (amount) onCreate(amount);
     else inputRef.current?.focus();
   };
 
@@ -70,15 +72,24 @@ function CreateAccess({ busy, onCreate }: { busy: boolean; onCreate: (max: numbe
         <input
           ref={inputRef}
           id={id}
-          inputMode="numeric"
+          inputMode="decimal"
           autoComplete="off"
-          value={digits && Number(digits).toLocaleString(locale)}
-          onChange={(event) => setDigits(event.target.value.replace(/\D/g, "").slice(0, 7))}
+          maxLength={16}
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            setInvalid(false);
+          }}
           aria-invalid={invalid}
           aria-describedby={`${id}-hint${invalid ? ` ${id}-error` : ""}`}
-          className="h-11 min-w-0 flex-1 rounded border border-line-control bg-surface px-3 text-base tabular-nums text-ink focus:border-navy-ink focus:outline-none focus:ring-1 focus:ring-navy-ink md:text-sm"
+          className={cn(
+            "h-11 min-w-0 flex-1 rounded border bg-surface px-3 text-base tabular-nums text-ink focus:outline-none focus:ring-1 md:text-sm",
+            invalid
+              ? "border-danger focus:ring-danger"
+              : "border-line-control focus:border-navy-ink focus:ring-navy-ink"
+          )}
         />
-        <Button type="submit" disabled={busy} className="h-11">
+        <Button type="submit" aria-disabled={busy} className="h-11">
           {t("create")}
         </Button>
       </div>
@@ -163,7 +174,7 @@ function ActiveAccess({
         </div>
         <Button
           variant="secondary"
-          disabled={busy}
+          aria-disabled={busy}
           onClick={onRevoke}
           className="h-11 shrink-0 border-danger text-danger"
         >

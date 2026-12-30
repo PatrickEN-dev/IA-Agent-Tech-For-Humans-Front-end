@@ -171,8 +171,8 @@
     "unavailable": "O servidor teve um problema. Tente novamente em alguns segundos.",
     "too_long": "Essa mensagem é longa demais. Tente escrever de forma mais curta.",
     "not_understood": "Não consegui entender essa mensagem. Tente escrever de outra forma.",
-    "rate_limited": "Muitas mensagens em pouco tempo. Espere alguns segundos e tente novamente.",
-    "rate_limited_for": "Muitas mensagens em pouco tempo. Tente novamente em {seconds, plural, one {# segundo} other {# segundos}}.",
+    "rate_limited": "Muitas tentativas em pouco tempo. Espere alguns segundos e tente novamente.",
+    "rate_limited_for": "Muitas tentativas em pouco tempo. Tente novamente em {seconds, plural, one {# segundo} other {# segundos}}.",
     "session_ended": "Sua sessão terminou. Inicie um novo atendimento para continuar.",
     "unexpected": "Algo não saiu como esperado. Tente novamente."
   },
@@ -241,6 +241,7 @@
     "heading": "Pedidos para analisar",
     "queue": "Fila de pedidos",
     "loading": "Carregando a fila",
+    "unnamed": "Cliente sem nome",
     "status": {
       "open": "Esperando decisão",
       "approved": "Aprovado",
@@ -250,7 +251,7 @@
       "asks": "Pede {requested}. Hoje tem {limit}.",
       "asks_unknown": "Pedido sem valor. Limite de hoje: {limit}.",
       "dossier": "Dossiê",
-      "dossier_note": "Montado por código, só com o que o banco guarda. Nenhum modelo escreveu aqui."
+      "dossier_note": "Montado por código, só com o que o banco tem registrado. Nenhuma IA escreveu isto."
     },
     "decision": {
       "title": "Sua decisão",
@@ -263,7 +264,7 @@
       "above_authority": "Este valor passa da alçada de um analista.",
       "above_authority_max": "Um analista aprova até {maximum} para este cliente.",
       "can_still_reject": "Você ainda pode recusar.",
-      "already_decided": "Este pedido já foi decidido em outra tela. A decisão de lá é a que vale."
+      "already_decided": "Este pedido já tinha sido encerrado, então nada mudou agora. O resultado está na conversa do cliente."
     },
     "done": {
       "approved": "Pedido aprovado",
@@ -299,18 +300,18 @@
   "my_data": {
     "title": "Seus dados",
     "sandbox": "Sua cópia particular de {name}. É apagada quando você encerra, ou depois de um tempo sem uso.",
-    "signup": "Sua conta de teste, vista só por você.",
-    "contents": "Guarda o perfil, as respostas da entrevista, as decisões e o histórico do score.",
+    "signup": "Sua conta de teste, que só você acessa.",
+    "contents": "Ela guarda seu perfil, as respostas da entrevista, as decisões e o histórico do score.",
     "reset": "Reiniciar minha demo",
     "download": "Baixar meus dados (JSON)",
     "file_name": "banco-agil-meus-dados.json",
     "delete": "Apagar meus dados",
     "confirm_title": "Apagar tudo agora?",
-    "confirm_text": "O perfil, as decisões e esta conversa somem do servidor. Não dá para desfazer.",
+    "confirm_text": "Seu perfil, as decisões e esta conversa serão apagados do servidor. Não dá para desfazer.",
     "confirm": "Apagar",
     "keep": "Manter",
     "deleted": "Seus dados foram apagados.",
-    "unavailable": "Este servidor ainda não oferece essa opção."
+    "not_found": "O servidor não encontrou estes dados. A sessão pode ter terminado."
   },
   "agent_access": {
     "title": "Conecte sua IA",
@@ -328,13 +329,13 @@
     "never_approve": "Aprovar, confirmar ou mudar qualquer coisa sozinho",
     "max_amount": "Valor máximo por pedido",
     "max_amount_hint": "Em reais. Um pedido acima disso é recusado na hora.",
-    "max_amount_invalid": "Escreva um valor maior que zero.",
+    "max_amount_invalid": "Escreva um valor maior que zero, como 5.000.",
     "create": "Criar acesso",
     "active": "Acesso ativo",
     "expires": "Vale até {date}",
     "limit": "Até {amount} por pedido",
     "token": "Token",
-    "token_once": "Copie agora: ele não aparece de novo. Quem tem este token pode ler esta conta.",
+    "token_once": "Copie agora: ele não aparece de novo. Quem tem este token pode ler esta conta e preparar pedidos.",
     "token_gone": "O token só aparece na criação. Se você o perdeu, revogue este acesso e crie outro.",
     "token_placeholder": "SEU_TOKEN",
     "url": "Endereço",
@@ -343,13 +344,14 @@
     "copy": "Copiar",
     "copied": "Copiado",
     "copy_of": "Copiar: {what}",
+    "copy_failed": "Não deu para copiar. O texto ficou selecionado para você copiar.",
     "revoke": "Revogar",
     "calls": "Últimas chamadas",
     "no_calls": "Nenhuma chamada ainda.",
     "outcome": {
       "ok": "Atendida",
       "refused": "Recusada",
-      "error": "Com erro"
+      "error": "Falhou"
     },
     "waiting": "Um pedido deste assistente espera a sua confirmação na conversa.",
     "see_request": "Ver o pedido",

@@ -59,19 +59,25 @@ describe.each(LOCALES)("conecte sua IA (%s)", (locale) => {
     }
   });
 
-  it("cria com o valor em reais inteiros, escrito como no idioma da tela", () => {
+  it.each([
+    ["12000", 12000],
+    ["5.000,00", 5000],
+    ["5,000.00", 5000],
+    ["R$ 7.500", 7500],
+  ])("o valor máximo vale o que parece valer: %s", (typed, amount) => {
     const { agent, copy } = setup(locale);
     const field = screen.getByRole<HTMLInputElement>("textbox", { name: copy.max_amount });
-    fireEvent.change(field, { target: { value: "12000" } });
-    expect(field.value).toBe(locale === "en" ? "12,000" : "12.000");
+    expect(field.value).toBe(locale === "en" ? "5,000" : "5.000");
+    fireEvent.change(field, { target: { value: typed } });
+    expect(field.value).toBe(typed);
     fireEvent.submit(field.form!);
-    expect(agent.create).toHaveBeenCalledWith(12000);
+    expect(agent.create).toHaveBeenCalledWith(amount);
   });
 
-  it("um valor vazio ou zero não cria nada", () => {
+  it.each(["", "0", "cinco mil"])("sem um valor que se leia, não cria nada: '%s'", (typed) => {
     const { agent, copy } = setup(locale);
     const field = screen.getByRole<HTMLInputElement>("textbox", { name: copy.max_amount });
-    fireEvent.change(field, { target: { value: "" } });
+    fireEvent.change(field, { target: { value: typed } });
     fireEvent.submit(field.form!);
     expect(agent.create).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent(copy.max_amount_invalid);
@@ -96,6 +102,27 @@ describe.each(LOCALES)("conecte sua IA (%s)", (locale) => {
     expect(first).toHaveTextContent("propose_limit_increase");
     expect(first.closest("li")).toHaveTextContent(copy.outcome.refused);
     expect(second.closest("li")).toHaveTextContent(copy.outcome.ok);
+  });
+
+  it("só um clique que começa fora fecha: arrastar a seleção do token para fora não", () => {
+    const { onClose } = setup(locale, { access: ACCESS, active: true, token: "t0k" });
+    const dialog = screen.getByRole<HTMLDialogElement>("dialog");
+    fireEvent.pointerDown(screen.getByText("t0k"));
+    fireEvent.click(dialog);
+    expect(dialog.open).toBe(true);
+    fireEvent.pointerDown(dialog);
+    fireEvent.click(dialog);
+    expect(dialog.open).toBe(false);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("se copiar falhar, diz isso e deixa o texto selecionado", async () => {
+    const { copy } = setup(locale, { access: ACCESS, active: true, token: "t0k" });
+    fireEvent.click(
+      screen.getByRole("button", { name: copy.copy_of.replace("{what}", copy.token) })
+    );
+    expect(await screen.findByText(copy.copy_failed)).toBeInTheDocument();
+    expect(window.getSelection()?.toString()).toBe("t0k");
   });
 
   it("revoga, e avisa quando um pedido do agente espera na conversa", () => {

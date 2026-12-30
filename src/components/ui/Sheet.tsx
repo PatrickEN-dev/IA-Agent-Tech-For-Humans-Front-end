@@ -22,6 +22,7 @@ export function Sheet({ title, onClose, children, narrowOnly }: SheetProps) {
   const t = useTranslations("sheet");
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const pressedOutside = useRef(false);
 
   // Antes de o React tirar o elemento da página, senão o foco não volta para o botão de origem.
   useLayoutEffect(() => {
@@ -50,8 +51,15 @@ export function Sheet({ title, onClose, children, narrowOnly }: SheetProps) {
         // a janela já reaberta.
         if (!event.currentTarget.open) onClose();
       }}
+      // Selecionar um texto arrastando até fora da janela também termina em um clique no fundo, e
+      // fecharia a janela com o token que só aparece uma vez.
+      onPointerDown={(event) => {
+        pressedOutside.current = event.target === event.currentTarget;
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) event.currentTarget.close();
+        if (pressedOutside.current && event.target === event.currentTarget) {
+          event.currentTarget.close();
+        }
       }}
       className="m-0 mt-auto max-h-[88dvh] w-full max-w-none animate-fade-in overflow-hidden rounded-t-lg border-t border-line bg-surface p-0 text-ink backdrop:bg-black/50 md:ml-auto md:mt-0 md:h-dvh md:max-h-none md:w-[460px] md:rounded-none md:border-l md:border-t-0"
     >

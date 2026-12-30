@@ -57,11 +57,11 @@ describe.each(LOCALES)("seus dados (%s)", (locale) => {
     );
   });
 
-  it("um servidor sem o recurso é dito em palavras, sem arquivo vazio", async () => {
+  it("dados que o servidor não encontrou são ditos em palavras, sem arquivo vazio", async () => {
     vi.mocked(accountApi.exportData).mockResolvedValueOnce(null);
     const { copy, click } = setup(locale);
     click(copy.download);
-    expect(await screen.findByRole("alert")).toHaveTextContent(copy.unavailable);
+    expect(await screen.findByRole("alert")).toHaveTextContent(copy.not_found);
     expect(saveJson).not.toHaveBeenCalled();
   });
 
@@ -73,6 +73,19 @@ describe.each(LOCALES)("seus dados (%s)", (locale) => {
     click(copy.keep);
     expect(screen.queryByRole("group")).toBeNull();
     expect(screen.getByRole("button", { name: copy.delete })).toHaveFocus();
+  });
+
+  it("dois cliques em apagar apagam uma vez só", async () => {
+    let finish!: () => void;
+    vi.mocked(accountApi.deleteData).mockReturnValueOnce(new Promise((done) => (finish = done)));
+    const { copy, click, onDeleted } = setup(locale);
+    click(copy.delete);
+    click(copy.confirm);
+    click(copy.confirm);
+    click(copy.keep);
+    finish();
+    await vi.waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
+    expect(accountApi.deleteData).toHaveBeenCalledTimes(1);
   });
 
   it("depois de confirmar, apaga e avisa quem cuida da conversa", async () => {

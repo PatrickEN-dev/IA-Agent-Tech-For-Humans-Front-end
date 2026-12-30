@@ -171,8 +171,8 @@
     "unavailable": "The server ran into a problem. Try again in a few seconds.",
     "too_long": "That message is too long. Try a shorter one.",
     "not_understood": "I couldn't understand that message. Try writing it another way.",
-    "rate_limited": "Too many messages in a short time. Wait a few seconds and try again.",
-    "rate_limited_for": "Too many messages in a short time. Try again in {seconds, plural, one {# second} other {# seconds}}.",
+    "rate_limited": "Too many attempts in a short time. Wait a few seconds and try again.",
+    "rate_limited_for": "Too many attempts in a short time. Try again in {seconds, plural, one {# second} other {# seconds}}.",
     "session_ended": "Your session has ended. Start a new conversation to continue.",
     "unexpected": "Something didn't go as expected. Try again."
   },
@@ -241,6 +241,7 @@
     "heading": "Requests to review",
     "queue": "Request queue",
     "loading": "Loading the queue",
+    "unnamed": "Customer with no name",
     "status": {
       "open": "Waiting for a decision",
       "approved": "Approved",
@@ -250,7 +251,7 @@
       "asks": "Asks for {requested}. Has {limit} today.",
       "asks_unknown": "Request with no amount. Limit today: {limit}.",
       "dossier": "Case file",
-      "dossier_note": "Built by code, only from what the bank has on record. No model wrote any of this."
+      "dossier_note": "Put together by code, only from what the bank has on record. No AI wrote it."
     },
     "decision": {
       "title": "Your decision",
@@ -263,7 +264,7 @@
       "above_authority": "This amount is above what an analyst may approve.",
       "above_authority_max": "An analyst may approve up to {maximum} for this customer.",
       "can_still_reject": "You can still reject it.",
-      "already_decided": "This request was already decided on another screen. That decision is the one that counts."
+      "already_decided": "This request was already closed, so nothing changed now. The outcome is in the customer's conversation."
     },
     "done": {
       "approved": "Request approved",
@@ -299,18 +300,18 @@
   "my_data": {
     "title": "Your data",
     "sandbox": "Your own private copy of {name}. Deleted when you leave, or after a while without use.",
-    "signup": "Your test account, seen only by you.",
-    "contents": "It keeps the profile, the interview answers, the decisions and the score history.",
+    "signup": "Your test account. Only you can open it.",
+    "contents": "It holds your profile, interview answers, decisions and score history.",
     "reset": "Reset my demo",
     "download": "Download my data (JSON)",
     "file_name": "banco-agil-my-data.json",
     "delete": "Delete my data",
     "confirm_title": "Delete everything now?",
-    "confirm_text": "The profile, the decisions and this conversation are removed from the server. This can't be undone.",
+    "confirm_text": "Your profile, your decisions and this conversation will be removed from the server. This can't be undone.",
     "confirm": "Delete",
     "keep": "Keep",
     "deleted": "Your data was deleted.",
-    "unavailable": "This server doesn't offer that yet."
+    "not_found": "The server couldn't find this data. The session may have ended."
   },
   "agent_access": {
     "title": "Connect your AI",
@@ -323,18 +324,18 @@
     "cannot": "What it can never do",
     "scope": {
       "read": "Read your limit, your score and your decisions",
-      "propose": "Propose an increase, which waits for you to confirm"
+      "propose": "Propose an increase, which waits for your confirmation"
     },
     "never_approve": "Approve, confirm or change anything on its own",
     "max_amount": "Maximum amount per request",
     "max_amount_hint": "In Brazilian reais. A request above this is refused on the spot.",
-    "max_amount_invalid": "Enter an amount above zero.",
+    "max_amount_invalid": "Enter an amount above zero, such as 5,000.",
     "create": "Create access",
     "active": "Active access",
     "expires": "Valid until {date}",
     "limit": "Up to {amount} per request",
     "token": "Token",
-    "token_once": "Copy it now: it won't be shown again. Anyone with this token can read this account.",
+    "token_once": "Copy it now: it won't be shown again. Anyone with this token can read this account and prepare requests.",
     "token_gone": "The token is only shown when it is created. If you lost it, revoke this access and create another.",
     "token_placeholder": "YOUR_TOKEN",
     "url": "Address",
@@ -343,6 +344,7 @@
     "copy": "Copy",
     "copied": "Copied",
     "copy_of": "Copy: {what}",
+    "copy_failed": "Couldn't copy it. The text is selected, so you can copy it yourself.",
     "revoke": "Revoke",
     "calls": "Last calls",
     "no_calls": "No calls yet.",

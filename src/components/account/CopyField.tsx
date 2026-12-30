@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
+import { cn } from "@/lib/utils";
 
 interface CopyFieldProps {
   label: string;
@@ -14,16 +15,17 @@ interface CopyFieldProps {
 export function CopyField({ label, value, hint }: CopyFieldProps) {
   const t = useTranslations("agent_access");
   const textRef = useRef<HTMLElement>(null);
-  const [copied, setCopied] = useState<string | null>(null);
-  const isCopied = copied === value;
+  const [attempt, setAttempt] = useState<{ value: string; ok: boolean } | null>(null);
+  const result = attempt?.value === value ? attempt : null;
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value);
-      setCopied(value);
+      setAttempt({ value, ok: true });
     } catch {
-      // Sem permissão para a área de transferência, o texto fica selecionado para o Ctrl+C.
+      // Sem permissão para a área de transferência, o texto fica selecionado para copiar à mão.
       if (textRef.current) window.getSelection()?.selectAllChildren(textRef.current);
+      setAttempt({ value, ok: false });
     }
   };
 
@@ -38,12 +40,12 @@ export function CopyField({ label, value, hint }: CopyFieldProps) {
           aria-label={t("copy_of", { what: label })}
           className="max-md:h-11"
         >
-          {t(isCopied ? "copied" : "copy")}
+          {t(result?.ok ? "copied" : "copy")}
         </Button>
-        <span role="status" className="sr-only">
-          {isCopied && t("copied")}
-        </span>
       </div>
+      <p role="status" className={cn("text-xs text-danger", !result || result.ok ? "sr-only" : "mt-0.5")}>
+        {result && t(result.ok ? "copied" : "copy_failed")}
+      </p>
       {hint && <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">{hint}</p>}
       <pre className="mt-1.5 rounded border border-line bg-surface-muted px-3 py-2 font-mono text-xs leading-relaxed text-ink">
         <code ref={textRef} className="whitespace-pre-wrap [overflow-wrap:anywhere]">

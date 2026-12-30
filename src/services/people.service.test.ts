@@ -38,11 +38,22 @@ describe("mesa do analista", () => {
     });
   });
 
-  it("um 404 diz que a mesa não existe aqui; um 503 é falha", async () => {
+  it("só um 404 diz que não há mesa; 401 e 503 são falhas", async () => {
     answer({}, 404);
     expect(await reviewApi.listCases("S1", context)).toBeNull();
-    answer({}, 503);
-    await expect(reviewApi.listCases("S1", context)).rejects.toBeInstanceOf(HttpError);
+    for (const status of [401, 503]) {
+      answer({}, status);
+      await expect(reviewApi.listCases("S1", context)).rejects.toMatchObject({ status });
+    }
+  });
+
+  it("uma linha de dossiê sem valor sai, e um caso sem dossiê ainda se decide", async () => {
+    const dossier = [{ label: "Renda", value: null }, null, { label: "Dívidas", value: "Não" }];
+    answer({ items: [{ ...REVIEW, dossier }, { ...REVIEW, dossier: null, customer_name: null }] });
+    expect(await reviewApi.listCases("S1", context)).toMatchObject([
+      { dossier: [{ label: "Dívidas", value: "Não" }] },
+      { dossier: [], customer_name: "" },
+    ]);
   });
 
   it("decide no endereço do protocolo", async () => {
@@ -102,5 +113,25 @@ describe("acesso de um agente", () => {
     expect(await accountApi.getAgentAccess("S1", context)).toMatchObject({ expires_at: null });
     answer({}, 404);
     expect(await accountApi.getAgentAccess("S1", context)).toBeNull();
+  });
+
+  it("uma chamada sem data não derruba a lista, e uma página no lugar do JSON é erro", async () => {
+    const call = { tool: "get_credit_summary", at: "2026-12-30T17:20:00Z", outcome: "ok" };
+    answer({ url: "https://x/mcp", calls: [call, { tool: "x" }, { ...call, at: null }, null] });
+    expect(await accountApi.getAgentAccess("S1", context)).toMatchObject({ calls: [call] });
+    answer("<html>");
+    await expect(accountApi.getAgentAccess("S1", context)).rejects.toBeInstanceOf(HttpError);
+  });
+
+  it("criado sem token é uma falha, porque não há o que copiar", async () => {
+    answer({ url: "https://x/mcp", expires_at: "2026-12-30T18:00:00Z" });
+    await expect(
+      accountApi.createAgentAccess("S1", { max_amount: 5000 }, context)
+    ).rejects.toMatchObject({ kind: "invalid_response" });
+  });
+
+  it("revogar o que já não existe vale como feito", async () => {
+    answer({}, 404);
+    await expect(accountApi.revokeAgentAccess("S1", context)).resolves.toBeUndefined();
   });
 });

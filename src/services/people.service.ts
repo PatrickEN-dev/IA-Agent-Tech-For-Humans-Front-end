@@ -1,5 +1,5 @@
-import { isFields, objectOrNull, textOrNull } from "@/lib/conversation/wire";
-import { parseDecision } from "@/lib/credit/parse";
+import { textOrNull } from "@/lib/conversation/wire";
+import { isFields, parseDecision } from "@/lib/credit/parse";
 import { HttpError } from "@/lib/http";
 import type {
   AgentAccess,
@@ -10,9 +10,20 @@ import type {
   ReviewCaseRequest,
   ReviewErrorCode,
 } from "@/types/api";
-import { call, isGone, type CallContext } from "./api.service";
+import { call, type CallContext } from "./api.service";
 
 /** Chamadas das telas em que outra parte age: o analista, o dono dos dados, o agente de fora. */
+
+type DossierRow = ReviewCase["dossier"][number];
+
+/** Só as linhas que têm o que mostrar: um valor nulo derrubava a página inteira. */
+function parseDossier(value: unknown): DossierRow[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (row): row is DossierRow =>
+      isFields(row) && textOrNull(row.label) !== null && textOrNull(row.value) !== null
+  );
+}
 
 function parseCase(value: unknown): ReviewCase | null {
   const decision = parseDecision(value);
@@ -20,14 +31,21 @@ function parseCase(value: unknown): ReviewCase | null {
   return {
     ...decision,
     customer_name: textOrNull(value.customer_name) ?? "",
-    // Um caso sem dossiê ainda se decide.
-    dossier: Array.isArray(value.dossier) ? value.dossier : [],
+    dossier: parseDossier(value.dossier),
     authority: typeof value.authority === "number" ? value.authority : undefined,
   };
 }
 
-function parseAgentAccess(body: unknown): AgentAccess {
-  const fields = isFields(body) ? body : {};
+function isCall(value: unknown): value is AgentCall {
+  return isFields(value) && textOrNull(value.tool) !== null && isDate(value.at);
+}
+
+function isDate(value: unknown): value is string {
+  return typeof value === "string" && !Number.isNaN(Date.parse(value));
+}
+
+function parseAgentAccess(fields: unknown): AgentAccess {
+  if (!isFields(fields)) throw new HttpError("invalid_response");
   return {
     token: textOrNull(fields.token) ?? undefined,
     url: textOrNull(fields.url) ?? "",
@@ -35,29 +53,25 @@ function parseAgentAccess(body: unknown): AgentAccess {
       ? fields.scopes.filter((scope): scope is AgentScope => scope === "read" || scope === "propose")
       : [],
     max_amount: typeof fields.max_amount === "number" ? fields.max_amount : null,
-    expires_at: textOrNull(fields.expires_at),
-    calls: Array.isArray(fields.calls)
-      ? fields.calls
-          .map((item) => objectOrNull<AgentCall>(item, "tool"))
-          .filter((item) => item !== null)
-      : [],
+    expires_at: isDate(fields.expires_at) ? fields.expires_at : null,
+    calls: Array.isArray(fields.calls) ? fields.calls.filter(isCall) : [],
   };
 }
 
-/** Devolve `null` quando o servidor não oferece o recurso. O resto das falhas é erro. */
-async function ifOffered<T>(request: Promise<T>): Promise<T | null> {
+/** Devolve `null` em um 404: o servidor não oferece o recurso, ou a sessão já não existe. */
+async function ifFound<T>(request: Promise<T>): Promise<T | null> {
   try {
     return await request;
   } catch (error) {
-    if (isGone(error)) return null;
+    if (error instanceof HttpError && error.status === 404) return null;
     throw error;
   }
 }
 
 export const reviewApi = {
-  /** Os casos em aberto na cópia deste visitante. `null` fora do modo demo. */
+  /** Os casos em aberto na cópia deste visitante. */
   async listCases(sessionId: string, context: CallContext): Promise<ReviewCase[] | null> {
-    const body = await ifOffered(call("/review/cases", context, { sessionId }));
+    const body = await ifFound(call("/review/cases", context, { sessionId }));
     if (body === null) return null;
     if (!isFields(body) || !Array.isArray(body.items)) throw new HttpError("invalid_response");
     return body.items.map(parseCase).filter((item) => item !== null);
@@ -87,17 +101,16 @@ export function reviewErrorCode(error: unknown): ReviewErrorCode | null {
 
 export const accountApi = {
   /** Tudo o que o banco guarda desta conta, como o servidor mandou. */
-  exportData(sessionId: string, context: CallContext): Promise<unknown | null> {
-    return ifOffered(call("/me/data", context, { sessionId }));
+  exportData(sessionId: string, context: CallContext): Promise<unknown> {
+    return ifFound(call("/me/data", context, { sessionId }));
   },
 
   async deleteData(sessionId: string, context: CallContext): Promise<void> {
     await call("/me", context, { method: "DELETE", sessionId });
   },
 
-  /** `null` quando o servidor não oferece acesso a agentes. */
   async getAgentAccess(sessionId: string, context: CallContext): Promise<AgentAccess | null> {
-    const body = await ifOffered(call("/agent-access", context, { sessionId }));
+    const body = await ifFound(call("/agent-access", context, { sessionId }));
     return body === null ? null : parseAgentAccess(body);
   },
 
@@ -107,12 +120,16 @@ export const accountApi = {
     context: CallContext
   ): Promise<AgentAccess> {
     const body = { session_id: sessionId, ...request, locale: context.locale };
-    return parseAgentAccess(
+    const access = parseAgentAccess(
       await call("/agent-access", context, { method: "POST", body, sessionId })
     );
+    // Sem token não há o que copiar, e a tela diria "acesso criado" para um acesso que não serve.
+    if (!access.token || !access.expires_at) throw new HttpError("invalid_response");
+    return access;
   },
 
+  /** Um 404 vale como feito: o acesso que se queria encerrar já não existe. */
   async revokeAgentAccess(sessionId: string, context: CallContext): Promise<void> {
-    await call("/agent-access", context, { method: "DELETE", sessionId });
+    await ifFound(call("/agent-access", context, { method: "DELETE", sessionId }));
   },
 };
