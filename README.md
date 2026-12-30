@@ -27,7 +27,8 @@ Playwright
 - **Ending a conversation is final.** Each one has an epoch and an abort signal. A reply that arrives
   after the end cannot bring the previous customer's data back.
 - **A failed message can be sent again safely.** The retry reuses the same `client_message_id`, so the
-  server returns the stored answer instead of acting twice.
+  server returns the stored answer instead of acting twice. When no answer came, the screen says "No
+  answer" and not "Not sent", because the request may have been carried out.
 - **Masks respect what you typed.** `5/3/1990`, `1990-05-15` and `15051990` are all read as dates, and
   no digit changes place. The tests type every case key by key.
 - **Pages are prerendered in both languages**, so the screen opens while the API is still waking up.
@@ -39,16 +40,16 @@ Playwright
 ## Tests
 
 ```bash
-npm test                          # 203 unit tests (Vitest)
+npm test                          # 270 unit tests (Vitest)
 npx playwright install chromium   # first time only
-npm run test:e2e                  # 53 browser tests, each in both languages (Playwright)
+npm run test:e2e                  # 63 browser tests, each in both languages (Playwright)
 ```
 
 CI runs a dependency audit, lint, type check, unit tests, build and the browser tests on every pull
 request. The browser tests mock the API inside the page with the contract's own types, so they need
 neither the back end nor the network. They cover login in one click, language switching, reloading,
-session expiry, late replies, retries, focus, the content policy, and the layout at 375, 768 and
-1280 px in light and dark, checked with axe.
+session expiry, late replies, retries, focus, the content policy, and the layout at 320, 375,
+768 and 1280 px in light and dark, checked with axe.
 
 Not covered: real iOS and Android devices, and real screen readers.
 
@@ -87,7 +88,7 @@ e2e/                      browser tests and the mocked API
 ```
 
 **To add a text**, add the key to both files in `messages/`. The keys are typed, a test compares the two
-catalogues, and ESLint rejects fixed text in JSX.
+catalogues, and ESLint rejects fixed text in JSX, `aria-label` and `placeholder` included.
 
 ## License
 

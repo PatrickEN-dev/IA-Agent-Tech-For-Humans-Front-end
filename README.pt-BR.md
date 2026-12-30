@@ -27,7 +27,8 @@ Vitest · Playwright
 - **Encerrar é definitivo.** Cada atendimento tem um número e um sinal de cancelamento. Uma resposta que
   chega depois do fim não traz de volta os dados do cliente anterior.
 - **Uma mensagem que falhou pode ser reenviada sem risco.** O reenvio usa o mesmo `client_message_id`, e
-  o servidor devolve a resposta guardada em vez de agir duas vezes.
+  o servidor devolve a resposta guardada em vez de agir duas vezes. Quando a resposta não chega, a tela
+  diz "Sem resposta", e não "Não enviada", porque o pedido pode ter sido atendido.
 - **As máscaras respeitam o que você digitou.** `5/3/1990`, `1990-05-15` e `15051990` são entendidos como
   datas, sem que nenhum dígito mude de lugar. Os testes digitam cada caso tecla a tecla.
 - **As páginas saem prontas do build nos dois idiomas**, então a tela abre enquanto a API ainda acorda.
@@ -54,15 +55,15 @@ ou animações decorativas.
 ## Testes
 
 ```bash
-npm test                          # 203 testes unitários (Vitest)
+npm test                          # 270 testes unitários (Vitest)
 npx playwright install chromium   # só na primeira vez
-npm run test:e2e                  # 53 testes de tela, cada um nos dois idiomas (Playwright)
+npm run test:e2e                  # 63 testes de tela, cada um nos dois idiomas (Playwright)
 ```
 
 O CI roda auditoria de dependências, lint, tipos, testes unitários, build e os testes de tela em cada pull
 request. Os testes de tela simulam a API dentro da página, com os tipos do próprio contrato: não precisam
 do back-end nem de rede. Eles cobrem a entrada em um clique, a troca de idioma, a recarga, a sessão
-expirada, respostas atrasadas, reenvio, foco, a política de conteúdo e o layout em 375, 768 e 1280 px, nos
+expirada, respostas atrasadas, reenvio, foco, a política de conteúdo e o layout em 320, 375, 768 e 1280 px, nos
 temas claro e escuro, conferido com o axe.
 
 Fora da cobertura: aparelhos iOS e Android de verdade, e leitores de tela de verdade.
@@ -102,7 +103,7 @@ e2e/                      testes de tela e a API simulada
 ```
 
 **Para acrescentar um texto**, crie a chave nos dois arquivos de `messages/`. As chaves são tipadas, um
-teste compara os dois catálogos, e o ESLint recusa texto fixo no JSX.
+teste compara os dois catálogos, e o ESLint recusa texto fixo no JSX, inclusive em `aria-label` e `placeholder`.
 
 ## Licença
 
