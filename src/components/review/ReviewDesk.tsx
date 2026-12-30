@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useFailureText } from "@/components/chat/useFailureText";
@@ -8,6 +8,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { Button } from "@/components/ui/Button";
 import { useChat } from "@/hooks/useChat";
+import { useFocusHandover } from "@/hooks/useFocusHandover";
 import { useReviewCases } from "@/hooks/useReviewCases";
 import { useRouter } from "@/i18n/navigation";
 import type { Failure } from "@/lib/conversation/failure";
@@ -32,8 +33,14 @@ function Loading({ slow }: { slow?: boolean }) {
 }
 
 function Problem({ text, action, onAct }: { text: string; action: string; onAct: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useFocusHandover(ref);
   return (
-    <div className="max-w-2xl rounded border border-danger/40 bg-danger-tint p-4" role="alert">
+    <div
+      ref={ref}
+      className="max-w-2xl rounded border border-danger/40 bg-danger-tint p-4"
+      role="alert"
+    >
       <p className="text-sm text-danger">{text}</p>
       <Button variant="secondary" onClick={onAct} className="mt-3 h-11">
         {action}

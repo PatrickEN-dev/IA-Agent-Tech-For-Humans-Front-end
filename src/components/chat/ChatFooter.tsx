@@ -68,8 +68,8 @@ export function ChatFooter({
   onSelectPersona,
   onCreateAccount,
 }: ChatFooterProps) {
-  // Uma proposta respondida leva embora os botões dela sem que o estado mude.
-  const stage = `${session.state} ${session.proposed_action?.id}`;
+  // Uma proposta respondida, ou um roteiro fechado, leva embora os botões dela sem que o estado mude.
+  const stage = `${session.state} ${session.proposed_action?.id} ${Boolean(guide)}`;
   const { inputRef, regionRef } = useFocusFallback(!pending && !atTheDoor, stage);
 
   return (

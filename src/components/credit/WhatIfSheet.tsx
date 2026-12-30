@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AlertCircle, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useFailureText } from "@/components/chat/useFailureText";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
+import { useFocusHandover } from "@/hooks/useFocusHandover";
 import { scaleFor } from "@/lib/credit/amount";
 import type { Failure } from "@/lib/conversation/failure";
 import type { Decision, SimulationRequest } from "@/types/api";
@@ -26,6 +27,8 @@ function SimulationFailure({ failure, onRetry }: { failure: Failure; onRetry: ()
   const t = useTranslations("credit.simulator");
   const tConversation = useTranslations("conversation");
   const failureText = useFailureText();
+  const ref = useRef<HTMLDivElement>(null);
+  useFocusHandover(ref);
   const { reason } = failure;
   // As frases gerais falam de mensagens, e aqui o cliente não mandou nenhuma.
   const text =
@@ -34,7 +37,7 @@ function SimulationFailure({ failure, onRetry }: { failure: Failure; onRetry: ()
       : failureText(failure);
 
   return (
-    <div role="alert" className="space-y-2">
+    <div ref={ref} role="alert" className="space-y-2">
       <p className="flex items-start gap-2 text-danger">
         <AlertCircle size={16} className="mt-[3px] shrink-0" aria-hidden="true" />
         {text}
