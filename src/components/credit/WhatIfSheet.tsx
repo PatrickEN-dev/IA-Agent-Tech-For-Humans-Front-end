@@ -29,7 +29,7 @@ function SimulationFailure({ failure, onRetry }: { failure: Failure; onRetry: ()
   const { reason } = failure;
   // As frases gerais falam de mensagens, e aqui o cliente não mandou nenhuma.
   const text =
-    reason === "rate_limited" || reason === "not_understood" || reason === "unexpected"
+    reason === "not_understood" || reason === "unexpected"
       ? t(`failure.${reason}`)
       : failureText(failure);
 

@@ -35,6 +35,12 @@ export interface Scenario {
 export const SCENE_IDS = ["denial", "review", "cost"] as const;
 export type SceneId = (typeof SCENE_IDS)[number];
 
+/** O pedido que vai para uma pessoa. A fila vazia da mesa de crédito também o oferece. */
+export const REVIEW_REQUEST: Record<Locale, string> = {
+  "pt-BR": "quero aumentar meu limite para 20 mil",
+  en: "I want to raise my limit to 20 thousand",
+};
+
 export const SCENARIOS: Record<SceneId, Scenario> = {
   denial: {
     persona: { goal_code: "denied", first_name: "Maria" },
@@ -59,10 +65,7 @@ export const SCENARIOS: Record<SceneId, Scenario> = {
     steps: [
       {
         kind: "message",
-        text: {
-          "pt-BR": "quero aumentar meu limite para 20 mil",
-          en: "I want to raise my limit to 20 thousand",
-        },
+        text: REVIEW_REQUEST,
         expect: { proposed_action: "limit_increase" },
       },
       { kind: "confirm", expect: { decision_outcome: "pending_review" } },

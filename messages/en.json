@@ -344,8 +344,7 @@
       "send": "Send for review",
       "sending": "Sending",
       "sent": "Request sent. A person will now decide.",
-      "unavailable": "Couldn't open a review for this decision.",
-      "rate_limited": "Too many requests in a row. Wait a few seconds and try again."
+      "unavailable": "Couldn't open a review for this decision."
     },
     "simulator": {
       "open": "Simulate",
@@ -376,7 +375,6 @@
       "best_helps": "The best possible interview would bring your score to {score} and your ceiling to {ceiling}.",
       "best_does_not_help": "Even the best possible interview would not raise today's ceiling of {ceiling}.",
       "failure": {
-        "rate_limited": "Too many simulations in a row. Wait a few seconds.",
         "not_understood": "This amount is outside what can be simulated.",
         "unexpected": "The simulator is not available right now."
       }
@@ -653,8 +651,6 @@
       }
     },
     "length": "{count, number} of {max, number} characters",
-    "too_many": "Too many attempts in a short time. Wait a few seconds and try again.",
-    "too_many_for": "Too many attempts in a short time. Try again in {seconds, plural, one {# second} other {# seconds}}.",
     "check": "Run it past the guard",
     "checking": "Checking",
     "verdict": {
@@ -743,8 +739,7 @@
       "step_confirm": "Confirm the request in the conversation.",
       "step_decide": "Come back here and decide.",
       "start": "Sign in as {name} and make the request",
-      "start_note": "This ends the current conversation.",
-      "request": "I want to raise my limit to 20k"
+      "start_note": "This ends the current conversation."
     },
     "unavailable": {
       "title": "The credit desk is closed",

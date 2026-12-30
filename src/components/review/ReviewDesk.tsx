@@ -11,6 +11,7 @@ import { useChat } from "@/hooks/useChat";
 import { useReviewCases } from "@/hooks/useReviewCases";
 import { useRouter } from "@/i18n/navigation";
 import type { Failure } from "@/lib/conversation/failure";
+import { personaFor } from "@/lib/scenarios";
 import { CaseQueue } from "./CaseQueue";
 import { CaseView } from "./CaseView";
 import { EmptyQueue } from "./EmptyQueue";
@@ -113,7 +114,7 @@ export function ReviewDesk() {
 
   const empty = (
     <EmptyQueue
-      persona={demo.personas.find((persona) => persona.goal_code === "review") ?? null}
+      persona={personaFor("review", demo.personas) ?? null}
       signedIn={session.authenticated}
       pending={pending}
       onStart={(personaId, request) => {

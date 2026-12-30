@@ -85,7 +85,8 @@ describe.each(LOCALES)("pedir revisão humana (%s)", (locale) => {
     expect(requestReview).toHaveBeenCalledWith("S1", "BA-2026-7F3K9Q", "Mudei de emprego.", {
       locale,
     });
-    expect(screen.getByText(copy.sent)).toHaveFocus();
+    // O foco só anda depois que a tela redesenha, um instante após o aviso a quem cuida da conversa.
+    await waitFor(() => expect(screen.getByText(copy.sent)).toHaveFocus());
   });
 
   it("uma falha explica o que houve e guarda o que foi escrito", async () => {
@@ -120,7 +121,8 @@ describe("quando pedir revisão não dá certo", () => {
 
   it("429: não fala em mensagens, porque o cliente não mandou nenhuma", async () => {
     const alert = await ask(new HttpError("http", 429, undefined, 20));
-    expect(alert).toHaveTextContent(review.rate_limited);
+    expect(alert).toHaveTextContent(/Muitas tentativas.*20 segundos/);
+    expect(alert).not.toHaveTextContent(/mensage/);
   });
 });
 

@@ -3,10 +3,11 @@
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { formatMoney } from "@/lib/format";
+import { REVIEW_REQUEST } from "@/lib/scenarios";
 import type { DemoPersona } from "@/types/api";
 
-/** O valor do roteiro: acima do teto desta persona, e dentro do que vai para uma pessoa. */
-const SCENARIO_AMOUNT = 20_000;
+/** O valor de REVIEW_REQUEST: acima do teto desta persona, e dentro do que vai para uma pessoa. */
+const REQUEST_AMOUNT = 20_000;
 
 interface EmptyQueueProps {
   /** A persona cujo pedido cai em análise. Sem ela não há roteiro para oferecer. */
@@ -32,7 +33,7 @@ export function EmptyQueue({ persona, signedIn, pending, onStart }: EmptyQueuePr
             <li>
               {t("step_ask", {
                 name: persona.primeiro_nome,
-                amount: formatMoney(SCENARIO_AMOUNT, locale),
+                amount: formatMoney(REQUEST_AMOUNT, locale),
               })}
             </li>
             <li>{t("step_confirm")}</li>
@@ -40,7 +41,7 @@ export function EmptyQueue({ persona, signedIn, pending, onStart }: EmptyQueuePr
           </ol>
           <Button
             disabled={pending}
-            onClick={() => onStart(persona.id, t("request"))}
+            onClick={() => onStart(persona.id, REVIEW_REQUEST[locale])}
             className="mt-5 h-auto min-h-11 py-2 max-sm:w-full"
           >
             {t("start", { name: persona.primeiro_nome })}

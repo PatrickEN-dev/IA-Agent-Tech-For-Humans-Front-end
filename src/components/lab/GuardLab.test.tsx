@@ -93,7 +93,7 @@ describe.each(LOCALES)("laboratório do guarda (%s)", (locale) => {
     const { submit } = await start();
     attack("link");
     fireEvent.click(submit);
-    expect(await screen.findByText(copy.too_many)).toBeInTheDocument();
+    expect(await screen.findByText(MESSAGES[locale].errors.rate_limited)).toBeInTheDocument();
   });
 
   it("sem texto não há o que conferir", async () => {

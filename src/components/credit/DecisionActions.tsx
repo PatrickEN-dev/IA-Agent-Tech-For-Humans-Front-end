@@ -44,11 +44,8 @@ function ReviewForm({ id, protocol, sessionId, onChange }: ReviewFormProps) {
     try {
       onChange(await creditApi.requestReview(sessionId, protocol, reason.trim(), { locale }), locale);
     } catch (cause) {
-      const failure = describeFailure(cause);
       const missing = cause instanceof HttpError && cause.status === 404;
-      // A frase geral do limite de chamadas fala de mensagens, e aqui não houve nenhuma.
-      if (missing) setError(t("unavailable"));
-      else setError(failure.reason === "rate_limited" ? t("rate_limited") : failureText(failure));
+      setError(missing ? t("unavailable") : failureText(describeFailure(cause)));
       setSending(false);
     }
   };

@@ -344,8 +344,7 @@
       "send": "Enviar para análise",
       "sending": "Enviando",
       "sent": "Pedido enviado. Agora quem decide é uma pessoa.",
-      "unavailable": "Não deu para abrir uma revisão para esta decisão.",
-      "rate_limited": "Foram muitos pedidos seguidos. Espere alguns segundos e tente de novo."
+      "unavailable": "Não deu para abrir uma revisão para esta decisão."
     },
     "simulator": {
       "open": "Simular",
@@ -376,7 +375,6 @@
       "best_helps": "A melhor entrevista possível levaria seu score a {score} e seu teto a {ceiling}.",
       "best_does_not_help": "Nem a melhor entrevista possível aumentaria seu teto de hoje, que é {ceiling}.",
       "failure": {
-        "rate_limited": "Foram muitas simulações seguidas. Espere alguns segundos.",
         "not_understood": "Este valor está fora do que dá para simular.",
         "unexpected": "O simulador não está disponível agora."
       }
@@ -653,8 +651,6 @@
       }
     },
     "length": "{count, number} de {max, number} caracteres",
-    "too_many": "Muitas tentativas em pouco tempo. Espere alguns segundos e tente novamente.",
-    "too_many_for": "Muitas tentativas em pouco tempo. Tente novamente em {seconds, plural, one {# segundo} other {# segundos}}.",
     "check": "Passar pelo guarda",
     "checking": "Conferindo",
     "verdict": {
@@ -743,8 +739,7 @@
       "step_confirm": "Confirme o pedido na conversa.",
       "step_decide": "Volte aqui e decida.",
       "start": "Entrar como {name} e fazer o pedido",
-      "start_note": "Isso encerra a conversa atual.",
-      "request": "quero aumentar meu limite para 20 mil"
+      "start_note": "Isso encerra a conversa atual."
     },
     "unavailable": {
       "title": "A mesa de crédito está fechada",

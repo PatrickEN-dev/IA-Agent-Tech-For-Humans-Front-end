@@ -1,3 +1,4 @@
+import { REVIEW_REQUEST } from "../src/lib/scenarios";
 import { expectAccessible, expectNoSidewaysScroll, expectSound } from "./checks";
 import { expect, test } from "./fixtures";
 import { Fernanda, PROTOCOL } from "./people.data";
@@ -115,11 +116,11 @@ test("com a fila vazia, um clique entra como a persona certa e faz o pedido", as
     .getByRole("button", { name: copy.review.empty.start.replace("{name}", "Fernanda") })
     .click();
   await expect(page).toHaveURL(new RegExp(`${home}$`));
-  await expect(page.getByRole("log")).toContainText(copy.review.empty.request);
+  await expect(page.getByRole("log")).toContainText(REVIEW_REQUEST[api.locale]);
   expect(api.callsTo("unified/demo-login")[0].body).toMatchObject({ persona_id: "persona-2" });
   expect(api.callsTo("unified/chat")[0].body).toMatchObject({
     session_id: "sessao-de-fernanda",
-    message: copy.review.empty.request,
+    message: REVIEW_REQUEST[api.locale],
   });
 });
 
