@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { HttpError } from "@/lib/http";
 import { chatResponse, snapshot } from "@/test/builders";
 import { fakeChatApi, memoryStorage } from "@/test/chat";
@@ -48,6 +48,24 @@ describe("consulta em segundo plano", () => {
 
     api.resume.mockResolvedValueOnce(null);
     expect(await store.refresh("pt-BR")).toBe(false);
+  });
+
+  it("espera o tempo que o servidor pediu antes de perguntar de novo", async () => {
+    vi.useFakeTimers();
+    try {
+      const { api, store } = await setup();
+      api.resume.mockRejectedValueOnce(new HttpError("http", 429, undefined, 60));
+      await store.refresh("pt-BR");
+      vi.advanceTimersByTime(59_000);
+      expect(await store.refresh("pt-BR")).toBe(true);
+      expect(api.resume).toHaveBeenCalledTimes(1);
+
+      vi.advanceTimersByTime(1_000);
+      await store.refresh("pt-BR");
+      expect(api.resume).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("não pergunta enquanto um turno do cliente está no ar", async () => {
