@@ -30,6 +30,8 @@ test("pedir, trocar de lado, aprovar e voltar, sem recarregar nada", async ({
 
   await page.goto(home);
   await page.getByRole("button", { name: /Fernanda/ }).locator("visible=true").first().click();
+  // Enquanto a entrada não responde, o Enter guarda o texto e não envia nada.
+  await expect(page.getByRole("log")).toContainText("Score 720");
   const field = page.getByRole("textbox", { name: copy.composer.label });
   await field.fill("20 mil");
   await field.press("Enter");
