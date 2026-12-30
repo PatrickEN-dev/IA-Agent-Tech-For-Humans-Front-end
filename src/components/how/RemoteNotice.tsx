@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useFailureText } from "@/components/chat/useFailureText";
 import { Button } from "@/components/ui/Button";
+import { useFocusHandover } from "@/hooks/useFocusHandover";
 import type { Remote } from "@/hooks/useRemote";
 
 /** O que aparece no lugar de um dado que ainda não chegou, não existe ou falhou. */
@@ -18,9 +19,14 @@ export function RemoteNotice({
   const t = useTranslations("how.remote");
   const failureText = useFailureText();
   const { loading, failure, reload } = remote;
+  const ref = useRef<HTMLDivElement>(null);
+  useFocusHandover(ref);
 
   return (
-    <div className="rounded border border-line bg-surface-muted px-4 py-4 text-sm leading-relaxed text-ink-muted">
+    <div
+      ref={ref}
+      className="rounded border border-line bg-surface-muted px-4 py-4 text-sm leading-relaxed text-ink-muted"
+    >
       <p role="status">
         {loading ? t("loading") : failure ? failureText(failure) : missing}
       </p>

@@ -42,8 +42,8 @@ export function publishedMisses({ suites, slots }: EvalReport): Miss[] {
       .flatMap((suite) => suite.misses ?? [])
       .map(({ text, expected, found }) => ({
         text,
-        expected,
-        found: found === "\u2014" || !found ? null : found,
+        expected: asText(expected),
+        found: found === "\u2014" || !found ? null : asText(found),
       })),
     ...(slots?.misses ?? []).map(({ text, expected, found }) => ({
       text,

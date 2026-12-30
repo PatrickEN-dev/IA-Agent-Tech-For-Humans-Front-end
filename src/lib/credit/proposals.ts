@@ -1,4 +1,4 @@
-import { isUnreachable } from "@/lib/conversation/failure";
+import { wasRefused } from "@/lib/conversation/failure";
 import type { ConversationState } from "@/lib/conversation/state";
 import type { Decision, ProposedAction } from "@/types/api";
 import type { AssistantMessage, ChatMessage } from "@/types/chat";
@@ -6,7 +6,7 @@ import type { AssistantMessage, ChatMessage } from "@/types/chat";
 /**
  * - `open`: espera uma resposta do cliente.
  * - `sending`: a resposta está a caminho.
- * - `unanswered`: o clique saiu e o servidor não respondeu. Ele pode ter executado ou não.
+ * - `unanswered`: o clique saiu e o servidor não disse o que fez. Pode ter executado ou não.
  * - `confirmed`: a decisão existe. Só o servidor pode dizer isso, nunca o clique.
  * - `rejected`: o cliente recusou pelo botão.
  * - `closed`: não vale mais, por outro motivo (venceu no servidor, foi trocada por outra).
@@ -62,7 +62,7 @@ export function proposalFor(
   const answered = click?.role === "user" ? click : null;
   if (answered?.status === "sending") return { action, status: "sending" };
   if (open?.id === action.id) {
-    const lost = answered?.failure && isUnreachable(answered.failure);
+    const lost = answered?.failure && !wasRefused(answered.failure);
     return { action, status: lost ? "unanswered" : "open" };
   }
 

@@ -1,4 +1,4 @@
-import { isFields, isNumber, numberOrNull } from "@/lib/fields";
+import { isFields, isNumber, numberOrNull, textOrNull } from "@/lib/fields";
 import type {
   Counterfactual,
   CreditOutcome,
@@ -89,6 +89,8 @@ export function parseDecision(value: unknown): Decision | null {
     review_limit: numberOrNull(value.review_limit),
     policy_version: textOrEmpty(value.policy_version),
     rule_id: textOrEmpty(value.rule_id),
+    analyst_reason: textOrNull(value.analyst_reason),
+    created_at: textOrEmpty(value.created_at),
     reasons: itemsWith<Decision["reasons"][number]>(value.reasons, "text"),
     factors: parseFactors(value.factors),
     counterfactuals: parseCounterfactuals(value.counterfactuals),

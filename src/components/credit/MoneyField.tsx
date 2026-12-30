@@ -55,7 +55,7 @@ export function MoneyField({ label, value, scale, onChange }: MoneyFieldProps) {
         </label>
         <div
           className={cn(
-            "flex h-11 w-40 shrink-0 items-center gap-1.5 rounded border bg-surface px-3 focus-within:ring-2 focus-within:ring-navy-ink",
+            "flex h-11 w-44 shrink-0 items-center gap-1.5 rounded border bg-surface px-3 focus-within:ring-2 focus-within:ring-navy-ink",
             invalid ? "border-danger" : "border-line-control"
           )}
         >

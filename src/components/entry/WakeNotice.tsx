@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useFailureText } from "@/components/chat/useFailureText";
 import { GITHUB } from "@/components/site/links";
 import { ExternalLink, PageLink } from "@/components/site/ProjectLinks";
 import { Button } from "@/components/ui/Button";
+import { useFocusHandover } from "@/hooks/useFocusHandover";
 import type { ConversationState } from "@/lib/conversation/state";
 
 /** Segundos desde o começo da espera. Só conta o que passou: quanto falta ninguém sabe. */
@@ -30,6 +31,47 @@ interface WakeNoticeProps {
   onRetry: () => void;
 }
 
+/** O servidor não abriu a conversa, não mandou os clientes ou recusou a entrada. */
+function FailureNotice({ chat, onRetry }: Pick<WakeNoticeProps, "chat" | "onRetry">) {
+  const t = useTranslations("entry");
+  const tErrors = useTranslations("errors");
+  const tConversation = useTranslations("conversation");
+  const failureText = useFailureText();
+  const ref = useRef<HTMLDivElement>(null);
+  useFocusHandover(ref);
+  const { phase, demoStatus, failure } = chat;
+  const cannotOpen = phase === "failed";
+
+  return (
+    <div
+      ref={ref}
+      role="alert"
+      className="flex shrink-0 flex-col gap-3 border-t border-danger/40 bg-danger-tint px-4 py-3 text-sm max-md:sticky max-md:bottom-0 sm:flex-row sm:items-center sm:justify-between md:px-6"
+    >
+      <div className="leading-relaxed">
+        <p className="font-medium text-danger">
+          {cannotOpen && `${tErrors("init")} `}
+          {failure ? failureText(failure) : t("explore.missing")}
+        </p>
+        {cannotOpen && (
+          <p className="mt-0.5 text-ink">
+            {t.rich("wake.meanwhile", {
+              how: (text) => <PageLink href="/how-it-works">{text}</PageLink>,
+              code: (text) => <ExternalLink href={GITHUB.front}>{text}</ExternalLink>,
+            })}
+          </p>
+        )}
+      </div>
+      {(cannotOpen || demoStatus === "failed") && (
+        <Button variant="secondary" onClick={onRetry} className="shrink-0 max-md:h-11">
+          <RefreshCw size={14} aria-hidden="true" />
+          {tConversation("try_again")}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 /**
  * O que está acontecendo com o servidor, no pé da tela inicial.
  *
@@ -39,42 +81,11 @@ interface WakeNoticeProps {
  */
 export function WakeNotice({ chat, queued, onRetry }: WakeNoticeProps) {
   const t = useTranslations("entry");
-  const tErrors = useTranslations("errors");
   const tConversation = useTranslations("conversation");
-  const failureText = useFailureText();
   const { phase, demoStatus, failure, slow, waitingSince } = chat;
 
-  const cannotOpen = phase === "failed";
-  const cannotList = phase === "ready" && demoStatus === "failed";
-
-  if (failure || cannotList) {
-    return (
-      <div
-        role="alert"
-        className="flex shrink-0 flex-col gap-3 border-t border-danger/40 bg-danger-tint px-4 py-3 text-sm max-md:sticky max-md:bottom-0 sm:flex-row sm:items-center sm:justify-between md:px-6"
-      >
-        <div className="leading-relaxed">
-          <p className="font-medium text-danger">
-            {cannotOpen && `${tErrors("init")} `}
-            {failure ? failureText(failure) : t("explore.missing")}
-          </p>
-          {cannotOpen && (
-            <p className="mt-0.5 text-ink">
-              {t.rich("wake.meanwhile", {
-                how: (text) => <PageLink href="/how-it-works">{text}</PageLink>,
-                code: (text) => <ExternalLink href={GITHUB.front}>{text}</ExternalLink>,
-              })}
-            </p>
-          )}
-        </div>
-        {(cannotOpen || cannotList) && (
-          <Button variant="secondary" onClick={onRetry} className="shrink-0 max-md:h-11">
-            <RefreshCw size={14} aria-hidden="true" />
-            {tConversation("try_again")}
-          </Button>
-        )}
-      </div>
-    );
+  if (failure || (phase === "ready" && demoStatus === "failed")) {
+    return <FailureNotice chat={chat} onRetry={onRetry} />;
   }
 
   if (!slow || waitingSince === null) return null;

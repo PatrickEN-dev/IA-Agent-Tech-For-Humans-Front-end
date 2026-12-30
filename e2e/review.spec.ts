@@ -134,10 +134,12 @@ test("fora do modo demo a mesa está fechada, e uma falha deixa tentar de novo",
   await api.reply("review/cases", {}, 503);
   await page.goto(`${home}/review`);
   const retry = page.getByRole("button", { name: copy.conversation.try_again });
-  await expect(retry).toBeVisible();
+  await retry.focus();
   await api.reply("review/cases", { detail: "Not Found" }, 404);
-  await retry.click();
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: copy.review.unavailable.title })).toBeVisible();
+  // O botão some, e o próximo Tab segue daqui, e não do topo da página.
+  await expect(page.getByRole("main")).toBeFocused();
 });
 
 test("se a sessão acabou, diz isso e oferece uma nova, em vez de dizer que a mesa fechou", async ({

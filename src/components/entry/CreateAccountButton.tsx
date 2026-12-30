@@ -13,9 +13,11 @@ export function CreateAccountButton({ disabled, onClick }: CreateAccountButtonPr
   return (
     <button
       type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className="mt-2 min-h-11 w-full rounded border border-dashed border-line-strong px-3 py-2 text-sm font-medium text-navy-ink transition-colors hover:border-navy-ink hover:bg-navy-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink disabled:cursor-not-allowed disabled:opacity-60"
+      aria-disabled={disabled}
+      onClick={() => {
+        if (!disabled) onClick();
+      }}
+      className="mt-2 min-h-11 w-full rounded border border-dashed border-line-strong px-3 py-2 text-sm font-medium text-navy-ink transition-colors hover:border-navy-ink hover:bg-navy-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink aria-disabled:cursor-default aria-disabled:opacity-60"
     >
       {t("create_account")}
     </button>

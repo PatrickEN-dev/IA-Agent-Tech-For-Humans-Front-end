@@ -140,11 +140,13 @@ export function ChatMessages({
   });
 
   const connecting = phase === "connecting" && messages.length === 0;
-  const lastAnswer = messages.findLast((message) => message.role === "assistant") ?? null;
+  const newAnswers = messages
+    .slice(messages.findLastIndex((message) => message.role === "user") + 1)
+    .filter((message) => message.role === "assistant");
 
   return (
     <div className={cn("relative min-h-0 flex-1 bg-surface-muted", intro && "max-md:flex-[1_0_auto]")}>
-      <Announcer answer={intro ? null : lastAnswer} connecting={connecting} slow={slow} />
+      <Announcer answers={intro ? [] : newAnswers} connecting={connecting} slow={slow} />
       {intro}
 
       {/* tabIndex: sem ele, quem usa só o teclado não consegue rolar o histórico. */}

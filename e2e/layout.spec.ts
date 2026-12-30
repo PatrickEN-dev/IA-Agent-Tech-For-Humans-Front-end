@@ -170,6 +170,22 @@ test("com o painel cortado pela borda, quem rola é ele, e não a página", asyn
   await expectNoPageScroll(page);
 });
 
+test("com o painel cheio e um nome sem espaços, só o painel rola, e nada passa da borda dele", async ({
+  page,
+  api,
+  home,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  const user_name = "Wolfeschlegelsteinhausenbergerdorffwelchevoralternwarengewissenhaft";
+  await api.reply("unified/demo-login", api.signedIn({ account: "sandbox", user_name }));
+  await page.goto(home);
+  await page.getByRole("button", { name: /Maria Helena Santos/ }).click();
+  const panel = page.getByRole("complementary");
+  await expect(panel).toContainText(user_name);
+  expect(await panel.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0);
+});
+
 test.describe("tema", () => {
   test.use({ colorScheme: "dark" });
 

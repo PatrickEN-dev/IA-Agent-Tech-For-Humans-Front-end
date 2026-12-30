@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { expect, gate, test } from "./fixtures";
 
 /** Quem usa teclado ou leitor de tela não pode perder o lugar a cada resposta. */
@@ -19,6 +20,79 @@ test("com o teclado, escolher uma resposta sugerida leva ao campo, e não ao top
   await page.keyboard.press("Enter");
   await expect(page.getByRole("log")).toContainText(/R\$\s500/);
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
+});
+
+test("encerrar pelo teclado leva ao começo da tela inicial, e o campo esquece o que estava escrito", async ({
+  page,
+  copy,
+  home,
+}) => {
+  await page.goto(home);
+  // Na primeira visita ninguém perdeu o foco, e a tela não o puxa.
+  await expect(page.getByRole("button", { name: /Maria Helena Santos/ })).toBeVisible();
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
+  await page.getByRole("button", { name: /Maria Helena Santos/ }).click();
+  const field = page.getByRole("textbox", { name: copy.composer.label });
+  await expect(field).toBeFocused();
+  await field.fill("minha renda é 4 mil");
+
+  await page.getByRole("button", { name: copy.header.end_service }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: copy.entry.title })).toBeFocused();
+  await expect(field).toHaveValue("");
+});
+
+test("uma entrada recusada deixa o foco no cliente escolhido", async ({ page, api, home }) => {
+  await api.reply("unified/demo-login", { detail: { code: "rate_limited", message: "Calma." } }, 429);
+  await page.goto(home);
+  const maria = page.getByRole("button", { name: /Maria Helena Santos/ });
+  await maria.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert").filter({ hasText: "Calma." })).toBeVisible();
+  await expect(maria).toBeFocused();
+});
+
+test("o segundo clique de um clique duplo não vale para o que apareceu no lugar", async ({
+  page,
+  api,
+  copy,
+  home,
+}) => {
+  await api.reply(
+    "unified/chat",
+    api.signedIn({
+      message: "E agora?",
+      state: "interview_debts",
+      expects: "yes_no",
+      available_actions: ["cancelar"],
+    })
+  );
+  /** Os dois cliques no mesmo ponto, com tempo de a resposta chegar entre eles. */
+  const clickTwice = async (button: Locator, answered: () => Promise<unknown>) => {
+    const { x, y, width, height } = (await button.boundingBox())!;
+    await page.mouse.move(x + width / 2, y + height / 2);
+    for (const clickCount of [1, 2]) {
+      await page.mouse.down({ clickCount });
+      await page.mouse.up({ clickCount });
+      await answered();
+    }
+  };
+
+  await page.goto(home);
+  // No lugar deste cliente entram os serviços do painel lateral.
+  await clickTwice(page.getByRole("button", { name: /Camila Oliveira/ }), () =>
+    expect(page.getByRole("banner")).toContainText("Maria")
+  );
+  await page.waitForTimeout(200);
+  expect(api.callsTo("unified/chat")).toHaveLength(0);
+
+  const field = page.getByRole("textbox", { name: copy.composer.label });
+  await field.fill("quero atualizar meu perfil");
+  await field.press("Enter");
+  const no = page.getByRole("button", { name: copy.chips.no.label, exact: true });
+  await clickTwice(no, () => expect(page.getByRole("log").getByText("E agora?")).toHaveCount(2));
+  await page.waitForTimeout(200);
+  expect(api.callsTo("unified/chat")).toHaveLength(2);
 });
 
 test("uma resposta não rouba o foco nem a rolagem de quem está lendo", async ({

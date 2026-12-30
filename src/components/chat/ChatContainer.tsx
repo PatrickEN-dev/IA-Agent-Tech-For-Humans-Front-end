@@ -20,6 +20,7 @@ import {
 import type { SessionView } from "@/lib/conversation/state";
 import { proposalFor } from "@/lib/credit/proposals";
 import { readableTrace } from "@/lib/demo/trace";
+import { ignoreSecondClick } from "@/lib/doubleClick";
 import { cn } from "@/lib/utils";
 import { AnswerCards } from "./AnswerCards";
 import { ChatFooter } from "./ChatFooter";
@@ -94,7 +95,7 @@ export function ChatContainer() {
   const retry = () => (phase === "failed" ? chat.retryOpening() : chat.retryDemo());
 
   return (
-    <div className="flex h-[100dvh] flex-col">
+    <div className="flex h-[100dvh] flex-col" onClickCapture={ignoreSecondClick}>
       <ChatHeader
         connection={connectionOf(state)}
         customerName={session.authenticated ? session.user_name : null}
@@ -181,6 +182,7 @@ export function ChatContainer() {
                 )
               }
               savedDraft={chat.savedDraft}
+              ended={state.ended}
               onDraft={chat.saveDraft}
               onSend={chat.send}
               onChip={chat.sendChip}
@@ -191,7 +193,9 @@ export function ChatContainer() {
           )}
         </main>
 
-        {/* Com rolagem própria: em um notebook de 650 px de altura o painel não cabe inteiro. */}
+        {/* Com rolagem própria: em um notebook de 650 px de altura o painel não cabe inteiro. `relative`
+            prende a ela os textos só para leitor de tela, que são absolutos: soltos, eles esticavam a
+            página, que rolava até uma área vazia. */}
         <div className="relative hidden w-[280px] shrink-0 overflow-y-auto md:block lg:w-[300px]">
           <SidePanel {...panel} />
         </div>

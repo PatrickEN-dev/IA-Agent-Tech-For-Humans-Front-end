@@ -17,6 +17,8 @@ interface ChatFooterProps {
   /** O próximo passo de um roteiro em andamento. */
   guide: ReactNode;
   savedDraft: string;
+  /** Muda quando a conversa acaba, e o campo esquece o que o cliente anterior escreveu nele. */
+  ended: number;
   onDraft: (text: string) => void;
   onSend: (text: string) => void;
   onChip: (chip: ChipKey) => void;
@@ -38,7 +40,10 @@ function useFocusFallback(settled: boolean, stage: string) {
 
   useEffect(() => {
     const active = document.activeElement;
-    if (!settled || (active && active !== document.body)) return;
+    // Um botão que acabou de ser desabilitado ainda consta como ativo, mas o navegador já vai tirar o
+    // foco dele, depois deste efeito.
+    const isLost = !active || active === document.body || active.matches(":disabled");
+    if (!settled || !isLost) return;
 
     // Em um roteiro, o que vem a seguir é o passo dele. No celular, focar o campo abriria o teclado
     // por cima da resposta.
@@ -58,6 +63,7 @@ export function ChatFooter({
   atTheDoor,
   guide,
   savedDraft,
+  ended,
   onDraft,
   onSend,
   onChip,
@@ -65,8 +71,8 @@ export function ChatFooter({
   onSelectPersona,
   onCreateAccount,
 }: ChatFooterProps) {
-  // Uma proposta respondida leva embora os botões dela sem que o estado mude.
-  const stage = `${session.state} ${session.proposed_action?.id}`;
+  // Uma proposta respondida, ou um roteiro fechado, leva embora os botões dela sem que o estado mude.
+  const stage = `${session.state} ${session.proposed_action?.id} ${Boolean(guide)}`;
   const { inputRef, regionRef } = useFocusFallback(!pending && !atTheDoor, stage);
 
   return (
@@ -95,6 +101,7 @@ export function ChatFooter({
             onSelectPersona={onSelectPersona}
           />
           <ChatInput
+            key={ended}
             inputRef={inputRef}
             state={session.state}
             expects={session.expects}

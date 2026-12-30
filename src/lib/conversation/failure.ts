@@ -1,5 +1,5 @@
+import { isFields, textOrNull } from "@/lib/fields";
 import { HttpError } from "@/lib/http";
-import type { ApiErrorDetail } from "@/types/api";
 
 export type FailureReason =
   | "network"
@@ -33,9 +33,11 @@ export function isUnreachable(failure: Failure): boolean {
  * O servidor recusou o pedido, então ele com certeza não foi executado.
  *
  * Nas outras falhas não dá para saber: a resposta pode ter se perdido depois de o pedido ser
- * atendido. Dizer "não enviada" nesse caso faria o cliente pedir a mesma coisa duas vezes.
+ * atendido. Dizer "não enviada" nesse caso faria o cliente pedir a mesma coisa duas vezes. Um erro
+ * do servidor é uma delas mesmo quando traz uma explicação: ele pode ter quebrado depois de gravar.
  */
 export function wasRefused(failure: Failure): boolean {
+  if (failure.reason === "unavailable" || isUnreachable(failure)) return false;
   const refusals: FailureReason[] = ["too_long", "not_understood", "rate_limited", "session_ended"];
   return failure.detail !== null || refusals.includes(failure.reason);
 }
@@ -67,15 +69,13 @@ function reasonFor(error: HttpError): FailureReason {
 }
 
 /** Só texto de negócio. A lista dos 422 descreve campos do JSON, o que não ajuda o cliente. */
-function readableDetail(detail: ApiErrorDetail | undefined): string | null {
-  if (typeof detail === "string") return detail;
-  if (!detail || Array.isArray(detail)) return null;
-  return detail.message ?? null;
+function readableDetail(detail: unknown): string | null {
+  return textOrNull(isFields(detail) ? detail.message : detail);
 }
 
 /** Um erro com código é uma regra de negócio, e a frase dela diz mais do que a geral do status. */
-function isBusinessRule(detail: ApiErrorDetail | undefined): boolean {
-  return typeof detail === "object" && !Array.isArray(detail) && Boolean(detail.code);
+function isBusinessRule(detail: unknown): boolean {
+  return isFields(detail) && Boolean(detail.code);
 }
 
 export function describeFailure(error: unknown): Failure {

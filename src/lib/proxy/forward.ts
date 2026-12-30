@@ -44,7 +44,10 @@ function errorCode(error: unknown): string {
 }
 
 export async function forward(request: Request, upstream: Upstream): Promise<Response> {
+  // Aqui um ".." escrito como %2e%2e já foi resolvido, e pode ter saído de /api. O resto do servidor
+  // (/docs, /health) não é para ser alcançado com o segredo.
   const { pathname, search } = new URL(request.url);
+  if (!pathname.startsWith("/api/")) return new Response(null, { status: 404 });
   const deadline = AbortSignal.timeout(upstream.timeoutMs ?? UPSTREAM_TIMEOUT_MS);
 
   try {

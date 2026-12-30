@@ -33,6 +33,11 @@ export interface ConversationState {
   demoStatus: "loading" | "ready" | "off" | "failed";
   /** Há uma conversa guardada sendo retomada, e não uma visita nova. */
   resuming: boolean;
+  /**
+   * Quantas conversas esta aba já encerrou. Quando muda, o que era do cliente anterior (o texto no
+   * campo, o foco em um botão que sumiu) não pode continuar na tela.
+   */
+  ended: number;
 }
 
 export const NO_SESSION: SessionView = {
@@ -63,4 +68,5 @@ export const INITIAL_STATE: ConversationState = {
   demo: { personas: [], notice: null, signupEnabled: false },
   demoStatus: "loading",
   resuming: false,
+  ended: 0,
 };

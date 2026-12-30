@@ -104,6 +104,20 @@ it("um passo nulo, sem tempo ou com um estado novo não quebra o painel", () => 
   expect(step).toHaveTextContent(/^CâmbioUSD\/BRL$/);
 });
 
+it("textos e contagens que não vieram não derrubam a conversa nem viram NaN", () => {
+  const broken = {
+    ...turnTrace({ decided_by: "model" }),
+    policy_version: { a: 1 },
+    steps: [{ kind: "guard", label: "Guarda", detail: { a: 1 }, ms: "2", status: "ok" }],
+    llm: { calls: 2, model: { a: 1 }, output_tokens: 5, cost_usd: 0.0001 },
+  };
+  renderIn("en", <TracePanel trace={broken as unknown as TurnTrace} />);
+  fireEvent.click(screen.getByRole("button"));
+  const sheet = screen.getByRole("dialog");
+  expect(sheet).toHaveTextContent(MESSAGES.en.trace.the_model);
+  expect(sheet).not.toHaveTextContent(/NaN|undefined|object|US\$/);
+});
+
 it("o interruptor só aparece se alguma resposta tem o que mostrar", () => {
   const answer = (trace: unknown) => ({ role: "assistant", trace }) as ChatMessage;
   expect(hasTrace([answer(null), answer({ request_id: "req-1" })])).toBe(false);

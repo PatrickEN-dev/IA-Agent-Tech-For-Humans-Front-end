@@ -6,7 +6,7 @@ import { isIP } from "node:net";
  * qualquer X-Proxy-Secret ou X-Client-IP que o visitante tente escrever.
  */
 const FROM_BROWSER = ["Content-Type", "Accept-Language", "Authorization", "X-Session-Id"];
-const FROM_API = ["Content-Type", "Retry-After", "X-Request-ID"];
+const FROM_API = ["Retry-After", "X-Request-ID"];
 
 /** O id vai para os logs da API: um texto livre ali permitiria forjar uma linha. */
 const REQUEST_ID = /^[A-Za-z0-9-]{8,64}$/;
@@ -63,9 +63,14 @@ export function requestHeaders(received: Headers, secret: string | undefined): H
 /**
  * Os cabeçalhos da resposta ao navegador. O `fetch` já descompactou o corpo, então Content-Encoding
  * e Content-Length da API estariam errados aqui.
+ *
+ * O tipo só passa se for JSON. A página de erro da hospedagem é HTML com scripts, e quem abrisse o
+ * endereço direto a veria rodar como se fosse deste site, ao alcance do id da sessão.
  */
 export function responseHeaders(received: Headers): Headers {
   const headers = pick(received, FROM_API);
+  const type = received.get("Content-Type") ?? "";
+  headers.set("Content-Type", /^application\/json\b/i.test(type) ? type : "text/plain; charset=utf-8");
   // Toda resposta pode ter dado de um cliente: nem o navegador nem a CDN guardam.
   headers.set("Cache-Control", "no-store");
   return headers;
