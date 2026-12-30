@@ -1,4 +1,4 @@
-import { parseChatResponse, parseSnapshot } from "@/lib/conversation/wire";
+import { parseChatResponse, parsePersonas, parseSnapshot } from "@/lib/conversation/wire";
 import { HttpError, requestJson, type RequestOptions } from "@/lib/http";
 import type {
   ActionDecision,
@@ -35,7 +35,7 @@ function call(path: string, { locale, signal }: CallContext, options: Call = {})
   });
 }
 
-/** Um 4xx na retomada diz que aquela sessão não serve mais. O resto é falha passageira. */
+/** Um 4xx diz que aquilo não existe mais, ou não aqui. O resto é falha passageira. */
 function isGone(error: unknown): boolean {
   if (!(error instanceof HttpError) || error.status === null) return false;
   return error.status >= 400 && error.status < 500 && ![408, 429].includes(error.status);
@@ -106,13 +106,13 @@ export const chatApi = {
     return parseChatResponse(await call("/unified/demo-login", context, { method: "POST", body }));
   },
 
-  /** Clientes de demonstração. Fora do modo demo o back-end responde 404, e isso não é erro. */
+  /** Devolve `null` fora do modo demo, em que o back-end responde 404. O resto das falhas é erro. */
   async getPersonas(context: CallContext): Promise<DemoPersonasResponse | null> {
     try {
-      const data = (await call("/demo/personas", context)) as Partial<DemoPersonasResponse> | null;
-      return data?.demo_mode && Array.isArray(data.personas) ? (data as DemoPersonasResponse) : null;
-    } catch {
-      return null;
+      return parsePersonas(await call("/demo/personas", context));
+    } catch (error) {
+      if (isGone(error)) return null;
+      throw error;
     }
   },
 };

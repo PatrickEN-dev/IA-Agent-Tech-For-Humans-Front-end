@@ -43,6 +43,28 @@ describe("resposta do contrato atual", () => {
   });
 });
 
+describe("ids, versão e bastidores", () => {
+  it("chegam na resposta e na retomada", () => {
+    const trace = { request_id: "r1" };
+    expect(parseChatResponse({ ...chatResponse(), message_id: "m9", revision: 4 })).toMatchObject({
+      message_id: "m9",
+      revision: 4,
+    });
+    const messages = [{ id: "m9", role: "assistant", content: "Olá", trace }];
+    expect(parseSnapshot({ ...snapshot(), revision: 4, messages })).toMatchObject({
+      revision: 4,
+      messages: [{ id: "m9", trace }],
+    });
+  });
+
+  it("um back-end que não os manda continua funcionando", () => {
+    expect(parseChatResponse(oldResponse("authenticated"))).toMatchObject({
+      message_id: null,
+      revision: 0,
+    });
+  });
+});
+
 describe("back-end antigo, sem os campos novos", () => {
   it.each<[OrchestratorState, string | null]>([
     ["collecting_cpf", "cpf"],
@@ -95,6 +117,21 @@ describe("resposta que não é do contrato", () => {
   it("na retomada, uma mensagem malformada é descartada sem perder as outras", () => {
     const good = { role: "assistant" as const, content: "Olá" };
     const body = { ...snapshot(), messages: [good, null, { role: "system", content: "x" }, 7] };
-    expect(parseSnapshot(body).messages).toEqual([good]);
+    expect(parseSnapshot(body).messages).toEqual([{ ...good, decision: null, trace: null }]);
+  });
+
+  // Um 200 com o aviso sem frase derrubava a página inteira, e com ela a conversa.
+  it.each([
+    ["insight", {}],
+    ["insight", { code: "room", message: null }],
+    ["insight", { code: "room", message: { text: "oi" } }],
+    ["proposed_action", {}],
+    ["proposed_action", { id: 7 }],
+    ["decision", { outcome: "approved" }],
+    ["trace", []],
+    ["pending_offer", {}],
+  ])("%s incompleto (%j) é ignorado, e a resposta continua valendo", (field, value) => {
+    const parsed = parseChatResponse({ ...chatResponse({ message: "Olá" }), [field]: value });
+    expect(parsed).toMatchObject({ message: "Olá", [field]: null });
   });
 });

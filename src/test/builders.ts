@@ -5,6 +5,7 @@ import type { ChatResponse, DemoPersona, SessionSnapshot } from "@/types/api";
 export function chatResponse(overrides: Partial<ChatResponse> = {}): ChatResponse {
   return {
     session_id: "S1",
+    message_id: null,
     message: "Olá! Qual é o seu CPF?",
     state: "collecting_cpf",
     authenticated: false,
@@ -15,6 +16,7 @@ export function chatResponse(overrides: Partial<ChatResponse> = {}): ChatRespons
     expects: "cpf",
     pending_offer: null,
     proposed_action: null,
+    revision: 0,
     decision: null,
     insight: null,
     trace: null,
@@ -35,6 +37,7 @@ export function snapshot(overrides: Partial<SessionSnapshot> = {}): SessionSnaps
     expects: null,
     pending_offer: null,
     proposed_action: null,
+    revision: 0,
     messages: [],
     ...overrides,
   };

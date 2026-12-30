@@ -146,6 +146,37 @@ describe("abrir a conversa", () => {
     expect(store.getState()).toMatchObject({ phase: "ready", failure: null, reachable: true });
   });
 
+  it("uma sessão que nunca mais abre deixa começar outra, em vez de prender o cliente", async () => {
+    const { api, storage, store, texts } = setup("S-QUEBRADA");
+    api.resume.mockRejectedValue(new HttpError("http", 500));
+    const opening = store.start("pt-BR");
+    await vi.advanceTimersByTimeAsync(4500);
+    await opening;
+    // É o que faz a tela mostrar "Iniciar novo atendimento" ao lado de "Tentar novamente".
+    expect(store.getState().session.session_id).toBe("S-QUEBRADA");
+
+    await store.restart("pt-BR");
+    expect(store.getState().phase).toBe("ready");
+    expect(storage.value).toBe("S1");
+    expect(texts()).toHaveLength(1);
+  });
+
+  it("sem conversa guardada, falhar ao abrir não finge que existe uma", async () => {
+    const { api, store } = setup();
+    api.init.mockRejectedValue(new HttpError("network"));
+    const opening = store.start("en");
+    await vi.advanceTimersByTimeAsync(4500);
+    await opening;
+    expect(store.getState()).toMatchObject({ phase: "failed", session: { session_id: null } });
+  });
+
+  it("retoma também uma sessão que ainda não tem mensagens", async () => {
+    const { api, store } = setup("S-VAZIA");
+    api.resume.mockResolvedValue(snapshot({ session_id: "S-VAZIA" }));
+    await store.start("en");
+    expect(store.getState()).toMatchObject({ phase: "ready", messages: [] });
+  });
+
   it("avisa que está demorando só depois de quatro segundos", async () => {
     const { api, store } = setup();
     const answer = deferred<ReturnType<typeof chatResponse>>();
@@ -247,6 +278,14 @@ describe("encerrar com uma resposta a caminho", () => {
   });
 });
 
+it("o rascunho não passa de um cliente para o próximo", async () => {
+  const { store } = setup();
+  await store.start("pt-BR");
+  store.draft = "meu CPF é 529";
+  await store.restart("pt-BR");
+  expect(store.draft).toBe("");
+});
+
 describe("enviar mensagens", () => {
   it("manda o idioma atual da interface em cada turno", async () => {
     const { api, store } = setup();
@@ -303,6 +342,65 @@ describe("enviar mensagens", () => {
     expect(store.getState().messages.some((m) => m.role === "user" && m.status === "failed")).toBe(
       false
     );
+  });
+
+  it("a resposta guardada de uma mensagem antiga não traz de volta os botões daquele momento", async () => {
+    const { api, store, texts } = setup();
+    await store.start("pt-BR");
+    // O servidor recebeu o pedido e abriu a proposta, mas a resposta se perdeu no caminho.
+    api.sendMessage.mockRejectedValueOnce(new HttpError("timeout"));
+    await store.send("aumentar para 4.500", "pt-BR");
+    const failed = store.getState().messages.at(-1)!;
+
+    api.sendMessage.mockResolvedValueOnce(
+      chatResponse({ message: "Cancelado", state: "authenticated", expects: null, revision: 5 })
+    );
+    await store.send("cancelar", "pt-BR");
+    api.sendMessage.mockResolvedValueOnce(
+      chatResponse({ message: "Confirma?", expects: "yes_no", proposed_action: PROPOSAL, revision: 4 })
+    );
+    await store.retry(failed.id, "pt-BR");
+
+    expect(texts().at(-1)).toBe("Confirma?");
+    expect(store.getState().messages.at(-1)).toMatchObject({ proposedAction: null });
+    expect(store.getState().session).toMatchObject({
+      state: "authenticated",
+      proposed_action: null,
+      revision: 5,
+    });
+  });
+
+  it("uma sessão nova recomeça a contagem, e a resposta dela sempre vale", async () => {
+    const { api, storage, store } = setup();
+    api.init.mockResolvedValueOnce(chatResponse({ session_id: "S1", revision: 40 }));
+    await store.start("pt-BR");
+    api.sendMessage.mockResolvedValueOnce(chatResponse({ session_id: "S-NOVA", revision: 1 }));
+    await store.send("oi", "pt-BR");
+    expect(store.getState().session).toMatchObject({ session_id: "S-NOVA", revision: 1 });
+    expect(storage.value).toBe("S-NOVA");
+  });
+
+  it("a resposta usa o id que o servidor deu a ela", async () => {
+    const { api, store } = setup();
+    await store.start("pt-BR");
+    api.sendMessage.mockResolvedValueOnce(chatResponse({ message_id: "m9" }));
+    await store.send("oi", "pt-BR");
+    expect(store.getState().messages.at(-1)!.id).toBe("m9");
+  });
+
+  it("a rede que volta desfaz o aviso de sem resposta; um servidor fora do ar, não", async () => {
+    const { api, store } = setup();
+    await store.start("pt-BR");
+    store.setBrowserOnline(false);
+    api.sendMessage.mockRejectedValueOnce(new HttpError("network"));
+    await store.send("oi", "pt-BR");
+    store.setBrowserOnline(true);
+    expect(store.getState()).toMatchObject({ browserOnline: true, reachable: true });
+
+    api.sendMessage.mockRejectedValueOnce(new HttpError("http", 503));
+    await store.send("oi", "pt-BR");
+    store.setBrowserOnline(true);
+    expect(store.getState().reachable).toBe(false);
   });
 
   it("um 401 leva à tela de encerramento, sem deixar o nome do cliente para trás", async () => {
@@ -371,6 +469,35 @@ describe("clientes de demonstração", () => {
       retryAfterSeconds: 12,
     });
     expect(texts()).toHaveLength(1);
+  });
+
+  it("insiste quando a lista falha, porque ela é a entrada de quem não tem CPF", async () => {
+    const { api, store } = setup();
+    api.getPersonas.mockRejectedValueOnce(new HttpError("http", 503));
+    api.getPersonas.mockResolvedValueOnce({
+      demo_mode: true,
+      signup_enabled: true,
+      aviso: "Dados fictícios",
+      personas: [persona()],
+    });
+    const loading = store.loadDemo("pt-BR");
+    await vi.advanceTimersByTimeAsync(1500);
+    await loading;
+    expect(store.getState().demo.personas).toHaveLength(1);
+  });
+
+  it("desiste depois de três falhas sem atrapalhar o chat, e a troca de idioma tenta de novo", async () => {
+    const { api, store } = setup();
+    api.getPersonas.mockRejectedValue(new HttpError("network"));
+    const loading = store.loadDemo("pt-BR");
+    await vi.advanceTimersByTimeAsync(4500);
+    await loading;
+    expect(api.getPersonas).toHaveBeenCalledTimes(3);
+    expect(store.getState()).toMatchObject({ failure: null, pending: false });
+
+    api.getPersonas.mockReset().mockResolvedValue(null);
+    await store.loadDemo("en");
+    expect(api.getPersonas).toHaveBeenCalledTimes(1);
   });
 
   it("a lista acompanha o idioma, e a resposta do idioma anterior não vence a do atual", async () => {

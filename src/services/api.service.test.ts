@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "@/lib/http";
-import { chatResponse, snapshot } from "@/test/builders";
+import { chatResponse, persona, snapshot } from "@/test/builders";
 import { chatApi } from "./api.service";
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -89,10 +89,24 @@ describe("retomada", () => {
 describe("personas", () => {
   it.each([
     ["fora do modo demo", () => Response.json({ detail: "x" }, { status: 404 })],
-    ["com a rede fora", () => Promise.reject(new TypeError("Failed to fetch"))],
     ["com resposta estranha", () => Response.json({ demo_mode: true })],
   ])("%s, o chat segue sem elas", async (_name, respond) => {
     fetchMock.mockImplementation(async () => respond());
     await expect(chatApi.getPersonas({ locale: "en" })).resolves.toBeNull();
+  });
+
+  it("um item estragado na lista não derruba a tela nem esconde os outros", async () => {
+    const personas = [null, "x", { nome: "Sem id" }, persona()];
+    fetchMock.mockResolvedValue(Response.json({ demo_mode: true, signup_enabled: true, personas }));
+    const data = await chatApi.getPersonas({ locale: "en" });
+    expect(data).toMatchObject({ signup_enabled: true, personas: [persona()] });
+  });
+
+  it.each([
+    ["rede fora", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["servidor acordando", () => Response.json({}, { status: 503 })],
+  ])("%s é passageiro: quem chama decide se insiste", async (_name, respond) => {
+    fetchMock.mockImplementation(async () => respond());
+    await expect(chatApi.getPersonas({ locale: "en" })).rejects.toBeInstanceOf(HttpError);
   });
 });

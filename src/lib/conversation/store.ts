@@ -4,13 +4,14 @@ import type {
   ChatResponse,
   ConversationStatus,
   DemoPersona,
+  DemoPersonasResponse,
   Locale,
   SessionSnapshot,
 } from "@/types/api";
 import type { AssistantMessage, ChatMessage, UserMessage } from "@/types/chat";
 import { describeFailure, isUnreachable, type Failure } from "./failure";
 
-const OPEN_ATTEMPTS = 3;
+const ATTEMPTS = 3;
 const RETRY_DELAY_MS = 1500;
 /** Depois disso sem resposta, avisamos que o servidor pode estar acordando. */
 const SLOW_AFTER_MS = 4000;
@@ -51,6 +52,7 @@ const NO_SESSION: SessionView = {
   expects: null,
   pending_offer: null,
   proposed_action: null,
+  revision: 0,
 };
 
 export const INITIAL_STATE: ConversationState = {
@@ -83,9 +85,22 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** Repete uma chamada que falhou, com pausas crescentes: o servidor gratuito pode estar acordando. */
+async function insist<T>(call: () => Promise<T>, isOver: () => boolean): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await call();
+    } catch (error) {
+      if (isOver() || attempt === ATTEMPTS) throw error;
+      await sleep(RETRY_DELAY_MS * attempt);
+      if (isOver()) throw error;
+    }
+  }
+}
+
 function answerFrom(response: ChatResponse): AssistantMessage {
   return {
-    id: newId(),
+    id: response.message_id ?? newId(),
     role: "assistant",
     content: response.message,
     timestamp: new Date(),
@@ -123,7 +138,7 @@ function messagesFrom(snapshot: SessionSnapshot): ChatMessage[] {
       proposedAction: index === lastAnswer ? snapshot.proposed_action : null,
       decision: message.decision ?? null,
       insight: null,
-      trace: null,
+      trace: message.trace ?? null,
     };
   });
 }
@@ -140,6 +155,7 @@ function sessionFrom(status: ConversationStatus): SessionView {
     expects: status.expects,
     pending_offer: status.pending_offer,
     proposed_action: status.proposed_action,
+    revision: status.revision,
   };
 }
 
@@ -154,6 +170,12 @@ function sessionFrom(status: ConversationStatus): SessionView {
  * Uma resposta que chega depois do fim não toca nem na tela nem no que está guardado.
  */
 export class ConversationStore {
+  /**
+   * O que está escrito no campo e ainda não foi enviado. Fica aqui para sobreviver à troca de
+   * idioma, e fora do estado porque uma tecla não precisa redesenhar a conversa.
+   */
+  draft = "";
+
   private state = INITIAL_STATE;
   private readonly listeners = new Set<() => void>();
   private epoch = 0;
@@ -186,7 +208,10 @@ export class ConversationStore {
     this.opening = false;
 
     if (!opened.ok) {
-      this.update({ phase: "failed", failure: opened.failure });
+      // O id guardado continua valendo para uma nova tentativa. Mostrá-lo no estado é o que deixa a
+      // tela oferecer também um atendimento novo, se este nunca mais abrir.
+      const session = { ...NO_SESSION, session_id: this.storage.get() };
+      this.update({ phase: "failed", failure: opened.failure, session });
       return;
     }
     if ("messages" in opened.value) this.applySnapshot(opened.value);
@@ -207,6 +232,7 @@ export class ConversationStore {
     this.abort.abort();
     this.abort = new AbortController();
     this.opening = false;
+    this.draft = "";
     this.storage.set(null);
 
     if (farewell && sessionId && state !== "goodbye") {
@@ -267,24 +293,33 @@ export class ConversationStore {
 
   // ------------------------------------------------------------ arredores
 
-  /** Clientes de demonstração, com o aviso no idioma da interface. Falhar aqui não atrapalha o chat. */
+  /**
+   * Clientes de demonstração, com o aviso no idioma da interface.
+   *
+   * Falhar aqui não atrapalha o chat, mas esconde a entrada de quem não tem CPF: vale insistir.
+   */
   async loadDemo(locale: Locale): Promise<void> {
     if (this.demoLocale === locale) return;
     this.demoLocale = locale;
 
-    const data = await this.api.getPersonas({ locale });
-    if (this.demoLocale !== locale) return;
-    if (!data) {
-      this.demoLocale = null;
+    const changed = () => this.demoLocale !== locale;
+    let data: DemoPersonasResponse | null;
+    try {
+      data = await insist(() => this.api.getPersonas({ locale }), changed);
+    } catch {
+      if (!changed()) this.demoLocale = null;
       return;
     }
+    if (!data || changed()) return;
     this.update({
       demo: { personas: data.personas, notice: data.aviso, signupEnabled: data.signup_enabled },
     });
   }
 
   setBrowserOnline(browserOnline: boolean): void {
-    if (browserOnline !== this.state.browserOnline) this.update({ browserOnline });
+    if (browserOnline === this.state.browserOnline) return;
+    // A rede voltou: a falha de antes já tem explicação, e a próxima chamada diz se há outra.
+    this.update(browserOnline ? { browserOnline, reachable: true } : { browserOnline });
   }
 
   // ------------------------------------------------------------ interno
@@ -303,12 +338,21 @@ export class ConversationStore {
   }
 
   private applyTurn(response: ChatResponse): void {
+    const { session, messages } = this.state;
+    const answer = answerFrom(response);
+
+    // Reenviar uma mensagem antiga devolve a resposta guardada dela. O texto interessa, mas os
+    // botões e a proposta são de um momento que já passou.
+    const isPast =
+      response.session_id === session.session_id && response.revision < session.revision;
+    if (isPast) {
+      this.update({ messages: [...messages, { ...answer, proposedAction: null }] });
+      return;
+    }
+
     // Sempre o id da resposta: ele muda no login e quando a sessão anterior expirou.
     this.storage.set(response.session_id);
-    this.update({
-      session: sessionFrom(response),
-      messages: [...this.state.messages, answerFrom(response)],
-    });
+    this.update({ session: sessionFrom(response), messages: [...messages, answer] });
   }
 
   private applySnapshot(snapshot: SessionSnapshot): void {
@@ -367,22 +411,13 @@ export class ConversationStore {
     }
   }
 
-  /** Abre a conversa, insistindo algumas vezes: o servidor gratuito pode estar acordando. */
-  private async open(locale: Locale, signal: AbortSignal): Promise<ChatResponse | SessionSnapshot> {
-    for (let attempt = 1; ; attempt++) {
-      try {
-        const savedId = this.storage.get();
-        if (savedId) {
-          const snapshot = await this.api.resume(savedId, { locale, signal });
-          if (snapshot) return snapshot;
-        }
-        return await this.api.init({ locale, signal });
-      } catch (error) {
-        if (signal.aborted || attempt === OPEN_ATTEMPTS) throw error;
-        await sleep(RETRY_DELAY_MS * attempt);
-        if (signal.aborted) throw error;
-      }
-    }
+  private open(locale: Locale, signal: AbortSignal): Promise<ChatResponse | SessionSnapshot> {
+    const openOnce = async () => {
+      const savedId = this.storage.get();
+      const snapshot = savedId && (await this.api.resume(savedId, { locale, signal }));
+      return snapshot || this.api.init({ locale, signal });
+    };
+    return insist(openOnce, () => signal.aborted);
   }
 
   /** Executa uma chamada do atendimento atual. Devolve `null` se ele acabou no meio do caminho. */

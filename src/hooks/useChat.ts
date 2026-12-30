@@ -73,6 +73,10 @@ export function useChat() {
     retryOpening: () => void store.start(locale),
     restart: () => void restart(),
     loginAsPersona: (personaId: string) => void store.loginAsPersona(personaId, locale),
+    savedDraft: store.draft,
+    saveDraft: (text: string) => {
+      store.draft = text;
+    },
     startSignup: async () => {
       // Uma sessão encerrada não aceita mais nada: o cadastro começa em uma nova.
       if (session.state === "goodbye") await restart();

@@ -54,6 +54,7 @@ export class MockApi {
   response(overrides: Partial<ChatResponse> = {}): ChatResponse {
     return {
       session_id: "sessao-de-teste",
+      message_id: null,
       message: this.replies.welcome,
       state: "collecting_cpf",
       authenticated: false,
@@ -64,6 +65,7 @@ export class MockApi {
       expects: "cpf",
       pending_offer: null,
       proposed_action: null,
+      revision: 0,
       decision: null,
       insight: null,
       trace: null,
@@ -108,6 +110,7 @@ export class MockApi {
       expects: null,
       pending_offer: null,
       proposed_action: null,
+      revision: 0,
       messages,
       ...overrides,
     } satisfies SessionSnapshot;

@@ -1,5 +1,5 @@
 /**
- * Contrato HTTP com o back-end (CONTRACT.md, seção 4).
+ * Contrato HTTP com o back-end (CONTRACT.md, seções 4 e 6).
  *
  * Os nomes são os da API, sem tradução para camelCase: assim uma busca por `proposed_action`
  * encontra os dois lados. O que um back-end antigo ainda não manda é completado em
@@ -78,6 +78,8 @@ export interface ConversationStatus {
   expects: Expects | null;
   pending_offer: PendingOffer | null;
   proposed_action: ProposedAction | null;
+  /** Cresce a cada mudança da sessão. Diz qual de duas respostas é a mais recente. */
+  revision: number;
 }
 
 /**
@@ -87,6 +89,8 @@ export interface ConversationStatus {
  * não o usa, e o que não tem nome aqui não acaba guardado no navegador.
  */
 export interface ChatResponse extends ConversationStatus {
+  /** O mesmo id que a mensagem tem na retomada. `null` em um back-end que ainda não o manda. */
+  message_id: string | null;
   message: string;
   decision: Decision | null;
   insight: Insight | null;
@@ -101,6 +105,7 @@ export interface SnapshotMessage {
   created_at?: string;
   locale?: Locale;
   decision?: Decision | null;
+  trace?: TurnTrace | null;
 }
 
 /** GET /api/unified/session: o que permite continuar a conversa depois de recarregar a página. */
@@ -110,7 +115,11 @@ export interface SessionSnapshot extends ConversationStatus {
 
 // ---------------------------------------------------------------- ações e decisões
 
-export type DecisionOutcome = "approved" | "already_covered" | "pending_review" | "denied";
+/** O resultado que um pedido de crédito pode ter. */
+export type CreditOutcome = "approved" | "already_covered" | "pending_review" | "denied";
+
+/** `scored` e `recorded_only` são da entrevista: contou para o score, ou só ficou registrada. */
+export type DecisionOutcome = CreditOutcome | "scored" | "recorded_only";
 export type ActionDecision = "confirm" | "reject";
 
 export interface ProposedAction {
@@ -118,7 +127,7 @@ export interface ProposedAction {
   type: "limit_increase" | "limit_decrease" | "profile_update";
   current: number | null;
   proposed: number | null;
-  expected_outcome: "approved" | "pending_review" | "denied" | null;
+  expected_outcome: Exclude<CreditOutcome, "already_covered"> | null;
   expires_at: string;
   origin: "chat" | "external_agent";
 }
@@ -176,12 +185,15 @@ export interface ReviewCaseRequest {
   reason: string;
 }
 
+/** `detail.code` dos erros 409 da análise. */
+export type ReviewErrorCode = "already_decided" | "above_authority";
+
 /** Corpo de POST /api/credit/simulate. `profile` usa os nomes da entrevista no back-end. */
 export interface SimulationRequest {
   requested_limit?: number;
   profile?: {
     renda_mensal: number;
-    tipo_emprego: "CLT" | "FORMAL" | "PUBLICO" | "AUTONOMO" | "MEI" | "DESEMPREGADO";
+    tipo_emprego: "CLT" | "FORMAL" | "PUBLICO" | "APOSENTADO" | "AUTONOMO" | "MEI" | "DESEMPREGADO";
     despesas: number;
     num_dependentes: number;
     tem_dividas: boolean;
@@ -193,7 +205,7 @@ export interface Simulation {
   score_after: number;
   ceiling_now: number;
   ceiling_after: number;
-  outcome: DecisionOutcome | null;
+  outcome: CreditOutcome | null;
   factors: DecisionFactor[];
   next_band: { score: number; limit: number; points_missing: number } | null;
   best_case: { score: number; ceiling: number };
@@ -276,6 +288,8 @@ export interface DemoPersona {
   limite_atual: number;
   max_limit_for_score: number;
   perfil: string;
+  /** O que este cliente mostra, em um código que não depende da frase de `perfil`. */
+  goal_code?: "denied" | "review" | "approved" | "at_ceiling";
 }
 
 export interface DemoPersonasResponse {

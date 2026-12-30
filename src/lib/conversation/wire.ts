@@ -4,6 +4,8 @@ import type {
   ChatResponse,
   ConversationStatus,
   Decision,
+  DemoPersona,
+  DemoPersonasResponse,
   Expects,
   Insight,
   Locale,
@@ -45,14 +47,24 @@ function isFields(value: unknown): value is Fields {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Objeto do contrato, ou `null` se ausente. O conteúdo é tipado pelo contrato, não conferido. */
-function objectOrNull<T>(value: unknown): T | null {
-  return isFields(value) ? (value as T) : null;
+/**
+ * Objeto do contrato, ou `null` se ausente.
+ *
+ * `essential` é o campo de texto sem o qual ele não serve para nada: um aviso sem frase derrubava a
+ * página, e uma proposta sem id confirmaria a ação "undefined". O resto é tipado pelo contrato, e
+ * não conferido.
+ */
+function objectOrNull<T>(value: unknown, essential: keyof T & string): T | null {
+  return isFields(value) && textOrNull(value[essential]) !== null ? (value as T) : null;
+}
+
+function textOrNull(value: unknown): string | null {
+  return typeof value === "string" && value !== "" ? value : null;
 }
 
 function requireText(fields: Fields, name: string): string {
-  const value = fields[name];
-  if (typeof value !== "string" || value === "") throw new HttpError("invalid_response");
+  const value = textOrNull(fields[name]);
+  if (value === null) throw new HttpError("invalid_response");
   return value;
 }
 
@@ -67,8 +79,8 @@ function parseExpects(fields: Fields, state: OrchestratorState): Expects | null 
 }
 
 function parsePendingOffer(fields: Fields): PendingOffer | null {
-  if ("pending_offer" in fields) return objectOrNull<PendingOffer>(fields.pending_offer);
-  const redirect = objectOrNull<RedirectAction>(fields.redirect_suggestion);
+  if ("pending_offer" in fields) return objectOrNull<PendingOffer>(fields.pending_offer, "intent");
+  const redirect = fields.redirect_suggestion as RedirectAction | null | undefined;
   return redirect?.should_redirect ? { intent: redirect.target_agent ?? "unknown" } : null;
 }
 
@@ -81,12 +93,14 @@ function parseStatus(fields: Fields): ConversationStatus {
     state,
     authenticated: fields.authenticated === true,
     locale: parseLocale(fields.locale),
-    user_name: typeof fields.user_name === "string" ? fields.user_name : null,
+    user_name: textOrNull(fields.user_name),
     current_agent: (fields.current_agent as AgentType | undefined) ?? "triage",
     available_actions: actions.filter((action): action is string => typeof action === "string"),
     expects: parseExpects(fields, state),
     pending_offer: parsePendingOffer(fields),
-    proposed_action: objectOrNull<ProposedAction>(fields.proposed_action),
+    proposed_action: objectOrNull<ProposedAction>(fields.proposed_action, "id"),
+    // Sem o campo, toda resposta vale como a mais recente, que é como o back-end antigo funciona.
+    revision: typeof fields.revision === "number" ? fields.revision : 0,
   };
 }
 
@@ -94,23 +108,42 @@ export function parseChatResponse(body: unknown): ChatResponse {
   if (!isFields(body)) throw new HttpError("invalid_response");
   return {
     ...parseStatus(body),
+    message_id: textOrNull(body.message_id),
     message: requireText(body, "message"),
-    decision: objectOrNull<Decision>(body.decision),
-    insight: objectOrNull<Insight>(body.insight),
-    trace: objectOrNull<TurnTrace>(body.trace),
+    decision: objectOrNull<Decision>(body.decision, "protocol"),
+    insight: objectOrNull<Insight>(body.insight, "message"),
+    trace: objectOrNull<TurnTrace>(body.trace, "request_id"),
   };
 }
 
-function isSnapshotMessage(value: unknown): value is SnapshotMessage {
-  return (
-    isFields(value) &&
-    (value.role === "user" || value.role === "assistant") &&
-    typeof value.content === "string"
-  );
+function parseSnapshotMessage(value: unknown): SnapshotMessage | null {
+  if (!isFields(value) || typeof value.content !== "string") return null;
+  if (value.role !== "user" && value.role !== "assistant") return null;
+  return {
+    ...(value as unknown as SnapshotMessage),
+    decision: objectOrNull<Decision>(value.decision, "protocol"),
+    trace: objectOrNull<TurnTrace>(value.trace, "request_id"),
+  };
 }
 
 export function parseSnapshot(body: unknown): SessionSnapshot {
   if (!isFields(body)) throw new HttpError("invalid_response");
   const messages = Array.isArray(body.messages) ? body.messages : [];
-  return { ...parseStatus(body), messages: messages.filter(isSnapshotMessage) };
+  return {
+    ...parseStatus(body),
+    messages: messages.map(parseSnapshotMessage).filter((message) => message !== null),
+  };
+}
+
+/** Os clientes de demonstração, ou `null` se o back-end não está no modo demo. */
+export function parsePersonas(body: unknown): DemoPersonasResponse | null {
+  if (!isFields(body) || body.demo_mode !== true || !Array.isArray(body.personas)) return null;
+  return {
+    demo_mode: true,
+    signup_enabled: body.signup_enabled === true,
+    aviso: textOrNull(body.aviso) ?? "",
+    personas: body.personas
+      .map((persona) => objectOrNull<DemoPersona>(persona, "id"))
+      .filter((persona) => persona !== null),
+  };
 }
