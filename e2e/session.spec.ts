@@ -67,8 +67,10 @@ test("uma sessão que nunca mais abre não prende ninguém", async ({ page, api,
   expect(api.callsTo("unified/init")).toHaveLength(0);
 
   await startOver.click();
-  await expect(page.getByRole("log")).toContainText("CPF");
-  expect(await page.evaluate(() => sessionStorage.getItem("chat_session_id"))).toBe("sessao-de-teste");
+  await expect(page.getByRole("heading", { name: copy.entry.title })).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem("chat_session_id")))
+    .toBe("sessao-de-teste");
 });
 
 test("uma conversa retomada sem mensagens ainda tem onde escrever", async ({ page, api, copy, home }) => {

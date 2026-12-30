@@ -9,7 +9,6 @@ test("com o teclado, escolher uma resposta sugerida leva ao campo, e não ao top
 }) => {
   await page.goto(home);
   const field = page.getByRole("textbox", { name: copy.composer.label });
-  await expect(field).toBeFocused();
   await page.getByRole("button", { name: /Maria Helena Santos/ }).click();
   await expect(field).toBeFocused();
 
@@ -84,7 +83,8 @@ test("dá para escrever a próxima mensagem enquanto a resposta não chega", asy
 test("o leitor de tela ouve só a resposta nova", async ({ page, api, copy, home }) => {
   await page.goto(home);
   const announcer = page.getByTestId("announcer");
-  await expect(announcer).toContainText("CPF");
+  // A tela inicial não tem conversa: a pergunta do CPF não está à vista, e também não é lida.
+  await expect(announcer).toHaveText("");
   await page.getByRole("button", { name: /Maria Helena Santos/ }).click();
   await expect(announcer).toHaveText(api.replies.signedIn);
   await page.getByRole("button", { name: copy.chips.consultar_limite.label }).first().click();

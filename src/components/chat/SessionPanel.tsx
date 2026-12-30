@@ -2,6 +2,7 @@
 
 import { ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { ProjectSection } from "@/components/entry/ProjectLinks";
 import { isFlowOpen, type ConnectionStatus } from "@/lib/conversation/selectors";
 import type { DemoOptions, SessionView } from "@/lib/conversation/store";
 import { SERVICES, type ChipKey } from "./chips";
@@ -118,6 +119,10 @@ export function SessionPanel({
         </h2>
         <p className="mt-1">{t("safety_text")}</p>
       </section>
+
+      <div className="border-t border-line">
+        <ProjectSection />
+      </div>
     </aside>
   );
 }

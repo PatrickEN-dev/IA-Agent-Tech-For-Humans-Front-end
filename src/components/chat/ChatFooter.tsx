@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { DemoOptions, SessionView } from "@/lib/conversation/store";
 import type { ActionDecision } from "@/types/api";
 import { ChatInput } from "./ChatInput";
@@ -13,6 +13,10 @@ interface ChatFooterProps {
   session: SessionView;
   demo: DemoOptions;
   pending: boolean;
+  /** Na tela inicial o foco fica com quem está escolhendo, e não vai para o campo. */
+  atTheDoor: boolean;
+  /** O próximo passo de um roteiro em andamento. */
+  guide: ReactNode;
   savedDraft: string;
   onDraft: (text: string) => void;
   onSend: (text: string) => void;
@@ -51,6 +55,8 @@ export function ChatFooter({
   session,
   demo,
   pending,
+  atTheDoor,
+  guide,
   savedDraft,
   onDraft,
   onSend,
@@ -60,7 +66,7 @@ export function ChatFooter({
   onSelectPersona,
   onCreateAccount,
 }: ChatFooterProps) {
-  const { inputRef, regionRef } = useFocusFallback(!pending, session.state);
+  const { inputRef, regionRef } = useFocusFallback(!pending && !atTheDoor, session.state);
 
   return (
     <div
@@ -78,7 +84,8 @@ export function ChatFooter({
         />
       ) : (
         <>
-          <FlowProgress state={session.state} className="px-4 pt-3 md:px-6" />
+          {guide}
+          {!atTheDoor && <FlowProgress state={session.state} className="px-4 pt-3 md:px-6" />}
           <QuickReplies
             session={session}
             demo={demo}

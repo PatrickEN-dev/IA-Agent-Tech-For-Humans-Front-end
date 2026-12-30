@@ -1,7 +1,13 @@
 import { test as base, type Page, type Route } from "@playwright/test";
 import en from "../messages/en.json";
 import ptBR from "../messages/pt-BR.json";
-import type { ChatResponse, DemoPersonasResponse, Locale, SessionSnapshot } from "../src/types/api";
+import type {
+  ChatResponse,
+  DemoPersona,
+  DemoPersonasResponse,
+  Locale,
+  SessionSnapshot,
+} from "../src/types/api";
 
 /**
  * API simulada, com os tipos do contrato: se um campo mudar em src/types/api.ts e a resposta
@@ -31,11 +37,12 @@ const REPLIES = {
   },
 } satisfies Record<Locale, Record<string, string>>;
 
-const PEOPLE: [name: string, score: number, limit: number, ceiling: number][] = [
-  ["Maria Helena Santos", 315, 500, 1000],
-  ["Camila Ferreira Lima", 520, 3000, 5000],
-  ["Fernanda Costa Ribeiro", 680, 8000, 15000],
-  ["Patricia Souza Nascimento", 920, 50000, 50000],
+type Goal = DemoPersona["goal_code"];
+const PEOPLE: [name: string, score: number, limit: number, ceiling: number, goal: Goal][] = [
+  ["Maria Helena Santos", 315, 500, 1000, "denied"],
+  ["Camila Oliveira Ramos", 550, 3000, 5000, "approved"],
+  ["Fernanda Rodrigues Silva", 720, 8000, 15000, "review"],
+  ["Patricia Souza Nascimento", 920, 50000, 50000, "at_ceiling"],
 ];
 
 export class MockApi {
@@ -121,7 +128,7 @@ export class MockApi {
       demo_mode: true,
       signup_enabled: true,
       aviso: this.replies.notice,
-      personas: PEOPLE.map(([nome, score, limite_atual, max_limit_for_score], index) => ({
+      personas: PEOPLE.map(([nome, score, limite_atual, max_limit_for_score, goal_code], index) => ({
         id: `persona-${index}`,
         nome,
         primeiro_nome: nome.split(" ")[0],
@@ -132,6 +139,7 @@ export class MockApi {
         limite_atual,
         max_limit_for_score,
         perfil: `Score ${score}`,
+        goal_code,
       })),
     };
   }

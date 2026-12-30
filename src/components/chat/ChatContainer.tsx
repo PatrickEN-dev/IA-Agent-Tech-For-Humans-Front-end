@@ -1,13 +1,21 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { EntryPanel } from "@/components/entry/EntryPanel";
+import { ScenarioPicker } from "@/components/entry/ScenarioPicker";
+import { SceneGuide } from "@/components/entry/SceneGuide";
 import { useChat } from "@/hooks/useChat";
-import { connectionOf, lastProtocolOf } from "@/lib/conversation/selectors";
+import { useScenes } from "@/hooks/useScenes";
+import { connectionOf, isAtTheDoor, lastProtocolOf } from "@/lib/conversation/selectors";
+import type { SessionView } from "@/lib/conversation/store";
 import { AnswerCards } from "./AnswerCards";
 import { ChatFooter } from "./ChatFooter";
 import { ChatHeader } from "./ChatHeader";
 import { ChatMessages } from "./ChatMessages";
 import { SessionPanel } from "./SessionPanel";
+
+/** O que o campo mostra enquanto a primeira sessão não abre: a pergunta que ela sempre faz. */
+const OPENING = { state: "collecting_cpf", expects: "cpf" } as const;
 
 export function ChatContainer() {
   const t = useTranslations("conversation");
@@ -15,6 +23,20 @@ export function ChatContainer() {
   const { state } = chat;
   const { session, demo, messages, pending, phase } = state;
   const connection = connectionOf(state);
+  const atTheDoor = isAtTheDoor(state);
+
+  const scenes = useScenes(state);
+  const { progress } = scenes;
+  const lastAnswer = messages.findLast((message) => message.role === "assistant");
+  // Com um passo a dar, o menu de serviços só disputaria a atenção com ele.
+  const guiding = progress?.step && session.state === "authenticated";
+  const footerSession: SessionView = {
+    ...session,
+    ...(phase !== "ready" && OPENING),
+    ...(guiding && { available_actions: [] }),
+  };
+
+  const retry = () => (phase === "failed" ? chat.retryOpening() : chat.retryDemo());
 
   return (
     <div className="flex h-[100dvh] flex-col">
@@ -37,6 +59,21 @@ export function ChatContainer() {
             slow={state.slow}
             failure={state.failure}
             customerName={session.user_name}
+            intro={
+              atTheDoor && (
+                <ScenarioPicker
+                  chat={state}
+                  queued={scenes.queued}
+                  onChoose={(id) => {
+                    scenes.choose(id);
+                    // Escolher depois de uma falha é também pedir uma nova tentativa.
+                    if (phase === "failed" || state.demoStatus === "failed") retry();
+                  }}
+                  onSelectPersona={chat.loginAsPersona}
+                  onRetry={retry}
+                />
+              )
+            }
             onRetryOpening={chat.retryOpening}
             onStartOver={session.session_id ? chat.restart : null}
             onRetryMessage={chat.retryMessage}
@@ -49,11 +86,26 @@ export function ChatContainer() {
               />
             )}
           />
-          {phase === "ready" && (
+          {(phase === "ready" || (atTheDoor && phase === "connecting")) && (
             <ChatFooter
-              session={session}
-              demo={demo}
+              session={footerSession}
+              // Na tela inicial os clientes já estão na lista, acima ou ao lado.
+              demo={atTheDoor ? { ...demo, personas: [] } : demo}
               pending={pending}
+              atTheDoor={atTheDoor}
+              guide={
+                progress && (
+                  <SceneGuide
+                    progress={progress}
+                    hasEvidence={Boolean(
+                      progress.id === "cost" ? lastAnswer?.trace : lastProtocolOf(messages)
+                    )}
+                    onSend={scenes.sendStep}
+                    onLeave={scenes.leave}
+                    onAnother={chat.restart}
+                  />
+                )
+              }
               savedDraft={chat.savedDraft}
               onDraft={chat.saveDraft}
               onSend={chat.send}
@@ -68,16 +120,24 @@ export function ChatContainer() {
 
         {/* Com rolagem própria: em um notebook de 650 px de altura o painel não cabe inteiro. */}
         <div className="hidden w-[280px] shrink-0 overflow-y-auto md:block lg:w-[300px]">
-          <SessionPanel
-            connection={connection}
-            session={session}
-            demo={demo}
-            lastProtocol={lastProtocolOf(messages)}
-            pending={pending}
-            onChip={chat.sendChip}
-            onSelectPersona={chat.loginAsPersona}
-            onCreateAccount={chat.startSignup}
-          />
+          {atTheDoor ? (
+            <EntryPanel
+              chat={state}
+              onSelectPersona={chat.loginAsPersona}
+              onCreateAccount={chat.startSignup}
+            />
+          ) : (
+            <SessionPanel
+              connection={connection}
+              session={session}
+              demo={demo}
+              lastProtocol={lastProtocolOf(messages)}
+              pending={pending}
+              onChip={chat.sendChip}
+              onSelectPersona={chat.loginAsPersona}
+              onCreateAccount={chat.startSignup}
+            />
+          )}
         </div>
       </div>
     </div>

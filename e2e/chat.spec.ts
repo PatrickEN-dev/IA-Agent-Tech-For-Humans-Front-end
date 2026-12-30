@@ -1,10 +1,7 @@
 import { expect, test } from "./fixtures";
 
-test("o visitante entra em um clique, sem conhecer nenhum CPF", async ({ page, api, copy }) => {
+test("o visitante entra em um clique, sem conhecer nenhum CPF", async ({ page, copy }) => {
   await page.goto("/");
-  const question = api.replies.welcome.split("\n\n")[1];
-  await expect(page.getByRole("log").getByText(question)).toBeVisible();
-
   await page.getByRole("button", { name: /Maria Helena Santos/ }).click();
   await expect(page.getByRole("log").getByText(/Maria Helena Santos \(/)).toBeVisible();
 
@@ -41,13 +38,18 @@ test("o aviso de dados fictícios aparece antes da identificação", async ({ pa
   await expect(page.getByText(api.replies.notice)).toBeVisible();
 });
 
-test("no celular, todas as entradas estão visíveis sem rolar para o lado", async ({
+test("no celular, depois de um CPF errado, as outras entradas estão à vista", async ({
   page,
+  api,
   copy,
   home,
 }) => {
+  await api.reply("unified/chat", api.response());
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
+  const field = page.getByRole("textbox", { name: copy.composer.label });
+  await field.fill("123");
+  await field.press("Enter");
 
   const chips = page.getByRole("group", { name: copy.chips.group }).getByRole("button");
   await expect(chips).toHaveCount(5);
@@ -86,6 +88,7 @@ test.describe("máscaras no campo real", () => {
       );
       await page.goto("/");
       const field = page.getByRole("textbox", { name: copy.composer.label });
+      await expect(field).toHaveAttribute("placeholder", copy.composer.placeholder.date);
       await field.pressSequentially(typed);
       await field.press("Enter");
       await expect.poll(() => api.callsTo("unified/chat")[0]?.body.message).toBe(sent);
@@ -107,7 +110,7 @@ test("um texto colado longo demais não é cortado em silêncio", async ({ page,
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(home);
   const field = page.getByRole("textbox", { name: copy.composer.label });
-  await expect(field).toBeFocused();
+  await field.click();
   const text = "a".repeat(999) + " 10 mil";
   await page.evaluate((value) => navigator.clipboard.writeText(value), text);
   await page.keyboard.press("ControlOrMeta+V");

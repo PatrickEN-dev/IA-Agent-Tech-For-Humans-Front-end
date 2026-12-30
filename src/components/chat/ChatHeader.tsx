@@ -2,6 +2,7 @@
 
 import { LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { ProjectNav } from "@/components/entry/ProjectLinks";
 import { Button } from "@/components/ui/Button";
 import { Wordmark } from "@/components/ui/Wordmark";
 import type { ConnectionStatus } from "@/lib/conversation/selectors";
@@ -38,6 +39,7 @@ export function ChatHeader({ connection, customerName, onEndService }: ChatHeade
             </span>
           )}
 
+          {!customerName && <ProjectNav />}
           <LanguageSwitcher />
           <ThemeToggle />
 

@@ -70,7 +70,8 @@ export function QuickReplies({
     <div
       className={cn(
         "gap-2 px-4 pt-3 md:px-6",
-        atTheDoor ? "grid grid-cols-2 md:hidden" : "flex flex-wrap"
+        personas.length > 0 ? "grid grid-cols-2" : "flex flex-wrap",
+        atTheDoor && "md:hidden"
       )}
       role="group"
       aria-label={t("group")}

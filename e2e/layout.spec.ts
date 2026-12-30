@@ -104,12 +104,16 @@ test.describe("em um celular pequeno", () => {
     home,
   }) => {
     const personas = gate();
-    await api.reply("unified/init", api.response({ message: WELCOME[home] }));
+    await api.reply("unified/init", api.response({ message: "..." }));
+    await api.reply("unified/chat", api.response({ message: WELCOME[home] }));
     await api.on("demo/personas", async (route) => {
       await personas.opened;
       await route.fulfill({ json: api.personas() });
     });
     await page.goto(home);
+    const field = page.getByRole("textbox", { name: copy.composer.label });
+    await field.fill("oi");
+    await field.press("Enter");
     const question = WELCOME[home].split("\n").at(-1)!;
     await expect(page.getByRole("log").getByText(question)).toBeVisible();
 
