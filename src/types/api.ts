@@ -335,18 +335,3 @@ export interface AgentAccess {
 export interface AgentAccessRequest {
   max_amount: number;
 }
-
-// ---------------------------------------------------------------- erros
-
-/**
- * O FastAPI devolve `detail` como texto nos erros de negócio, como objeto em alguns erros e
- * como lista nos de validação (422).
- */
-export type ApiErrorDetail =
-  | string
-  | { message?: string; code?: string }
-  | Array<{ msg?: string; loc?: unknown[] }>;
-
-export interface ApiError {
-  detail?: ApiErrorDetail;
-}

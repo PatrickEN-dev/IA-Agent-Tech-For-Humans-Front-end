@@ -89,8 +89,7 @@ export const reviewApi = {
 /** O motivo de um 409 da análise, ou `null` se a falha foi outra. */
 export function reviewErrorCode(error: unknown): ReviewErrorCode | null {
   if (!(error instanceof HttpError) || error.status !== 409) return null;
-  const { detail } = error;
-  const code = detail && typeof detail === "object" && !Array.isArray(detail) ? detail.code : null;
+  const code = isFields(error.detail) ? error.detail.code : null;
   return code === "already_decided" || code === "above_authority" ? code : null;
 }
 

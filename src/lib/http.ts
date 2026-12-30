@@ -1,4 +1,4 @@
-import type { ApiError, ApiErrorDetail } from "@/types/api";
+import { isFields } from "@/lib/fields";
 
 /**
  * Cliente HTTP do app: um `fetch` com prazo, cancelamento e erro tipado.
@@ -14,7 +14,8 @@ export class HttpError extends Error {
   constructor(
     readonly kind: HttpErrorKind,
     readonly status: number | null = null,
-    readonly detail: ApiErrorDetail | undefined = undefined,
+    /** Como veio (ver readErrorDetail). */
+    readonly detail: unknown = undefined,
     /** Do cabeçalho Retry-After, quando o servidor diz quanto esperar. */
     readonly retryAfterSeconds: number | null = null
   ) {
@@ -40,9 +41,14 @@ function readRetryAfter(response: Response): number | null {
   return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : null;
 }
 
-async function readErrorDetail(response: Response): Promise<ApiErrorDetail | undefined> {
+/**
+ * O FastAPI devolve `detail` como texto em alguns erros, como `{code, message}` nos de negócio e
+ * como lista nos de validação (422). Quem lê confere a forma.
+ */
+async function readErrorDetail(response: Response): Promise<unknown> {
   try {
-    return ((await response.json()) as ApiError | null)?.detail;
+    const body: unknown = await response.json();
+    return isFields(body) ? body.detail : undefined;
   } catch {
     // Proxy fora do ar devolve HTML: o status já diz o suficiente.
     return undefined;

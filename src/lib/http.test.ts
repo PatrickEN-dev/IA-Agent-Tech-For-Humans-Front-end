@@ -58,6 +58,12 @@ describe("requestJson", () => {
     expect(error).toMatchObject({ kind: "http", status: 409, detail: "Já decidido" });
   });
 
+  it.each(["null", "[]", "5", "{}", "", "<html>"])("um erro com o corpo %j não tem detalhe", async (body) => {
+    fetchMock.mockResolvedValue(new Response(body, { status: 502 }));
+    const error = await captureError(requestJson("/api/x", { timeoutMs: 1000 }));
+    expect(error).toMatchObject({ kind: "http", status: 502, detail: undefined });
+  });
+
   it("um erro com corpo que não é JSON (página do proxy) mantém o status", async () => {
     fetchMock.mockResolvedValue(new Response("<html>Bad gateway</html>", { status: 502 }));
     const error = await captureError(requestJson("/api/x", { timeoutMs: 1000 }));

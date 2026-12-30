@@ -22,7 +22,7 @@ describe("describeFailure", () => {
     expect(isUnreachable(failure)).toBe(unreachable);
   });
 
-  it.each<[HttpErrorKind, number | null, string | undefined, boolean]>([
+  it.each<[HttpErrorKind, number | null, unknown, boolean]>([
     ["http", 413, undefined, true],
     ["http", 422, undefined, true],
     ["http", 429, undefined, true],
@@ -31,6 +31,8 @@ describe("describeFailure", () => {
     ["timeout", null, undefined, false],
     ["network", null, undefined, false],
     ["http", 500, "erro interno", false],
+    ["http", 500, { code: "internal_error", message: "Falhou por aqui." }, false],
+    ["http", 503, { code: "busy", message: "Volte em instantes." }, false],
     ["http", 504, undefined, false],
     ["invalid_response", 200, undefined, false],
   ])("%s %s: foi recusado com certeza? %s %s", (kind, status, detail, refused) => {
@@ -53,6 +55,24 @@ describe("describeFailure", () => {
   it("não mostra ao cliente a lista técnica de um erro de validação", () => {
     const error = new HttpError("http", 422, [{ msg: "String should have at most 10000 characters" }]);
     expect(describeFailure(error).detail).toBeNull();
+  });
+
+  // Com `null` a leitura do erro falhava, e a conversa ficava em "Digitando" para sempre.
+  it.each([
+    [null],
+    [""],
+    [5],
+    [true],
+    [[null]],
+    [{}],
+    [{ code: "x" }],
+    [{ code: "x", message: null }],
+    [{ code: "x", message: { pt: "Não deu" } }],
+    [{ message: ["Não deu"] }],
+  ])("um detalhe fora do contrato vale como nenhum: %j", (detail) => {
+    for (const status of [404, 409, 422, 500]) {
+      expect(describeFailure(new HttpError("http", status, detail)).detail).toBeNull();
+    }
   });
 
   it("guarda quanto esperar quando o servidor diz", () => {

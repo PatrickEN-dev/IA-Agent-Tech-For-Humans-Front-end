@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { chatResponse, decision, proposal } from "@/test/builders";
+import type { FailureReason } from "@/lib/conversation/failure";
 import type { ProposedAction } from "@/types/api";
 import type { AssistantMessage, ChatMessage, UserMessage } from "@/types/chat";
 import { proposalFor } from "./proposals";
@@ -51,9 +52,13 @@ describe("em que pé está a proposta", () => {
   });
 
   it("sem resposta do servidor não dá para dizer que o clique não valeu", () => {
-    const failed = (reason: "timeout" | "rate_limited") =>
+    const failed = (reason: FailureReason) =>
       click("confirm", "failed", { reason, detail: null, retryAfterSeconds: null });
-    expect(statusOf([asked, failed("timeout")], ACTION)).toBe("unanswered");
+    // `unavailable` é um erro do servidor, e `unexpected`, uma resposta que não deu para ler: nos
+    // dois a mudança pode já ter sido gravada.
+    for (const reason of ["timeout", "network", "starting", "unavailable", "unexpected"] as const) {
+      expect(statusOf([asked, failed(reason)], ACTION)).toBe("unanswered");
+    }
     expect(statusOf([asked, failed("rate_limited")], ACTION)).toBe("open");
   });
 
