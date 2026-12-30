@@ -40,7 +40,17 @@ export function CreditCards({ message, disabled, context }: CreditCardsProps) {
       )}
       {decision && (
         <ChatCard>
-          <DecisionCard decision={decision} lang={locale} />
+          {/* Sem sessão (atendimento encerrado) não há a quem pedir nada: fica o comprovante. */}
+          {context?.sessionId ? (
+            <DecisionCard
+              decision={decision}
+              lang={locale}
+              sessionId={context.sessionId}
+              onChange={context.onDecisionChange}
+            />
+          ) : (
+            <DecisionCard decision={decision} lang={locale} readOnly />
+          )}
         </ChatCard>
       )}
     </>

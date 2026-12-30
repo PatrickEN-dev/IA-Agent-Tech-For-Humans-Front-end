@@ -203,6 +203,8 @@ export interface SimulationRequest {
 }
 
 export interface Simulation {
+  /** Limite de hoje. Sem ele a tela usa o da decisão de onde a simulação partiu. */
+  current_limit?: number | null;
   score_now: number;
   score_after: number;
   ceiling_now: number;

@@ -236,6 +236,50 @@
         "closed": "This proposal is no longer open."
       }
     },
+    "review": {
+      "open": "Ask for human review",
+      "reason": "What should the person know? (optional)",
+      "send": "Send for review",
+      "sending": "Sending",
+      "sent": "Request sent. A person now makes the decision.",
+      "unavailable": "Couldn't open a review for this decision."
+    },
+    "simulator": {
+      "open": "Simulate",
+      "title": "What if it were different?",
+      "note": "Simulation: nothing is saved or requested.",
+      "close": "Close the simulation",
+      "currency": "R$",
+      "slider": "{label}, slider",
+      "not_a_number": "Enter an amount in reais, such as 4,500.",
+      "amount": "Amount requested",
+      "with_interview": "Include a new interview",
+      "example": "These values are an example. Replace them with yours.",
+      "income": "Monthly income",
+      "expenses": "Monthly expenses",
+      "employment": "Type of work",
+      "dependents": "Dependents",
+      "three_or_more": "3+",
+      "debts": "Outstanding debt",
+      "calculating": "Calculating",
+      "outcome": {
+        "approved": "Would be approved right away",
+        "already_covered": "Already within your limit",
+        "pending_review": "Would go to a person for review",
+        "denied": "Would not be approved"
+      },
+      "score": "Score",
+      "ceiling": "Ceiling",
+      "change": "from {from} to {to}",
+      "best_title": "How far an interview can go",
+      "best_helps": "The best possible one would bring your score to {score} and your ceiling to {ceiling}.",
+      "best_does_not_help": "Even the best possible one would not raise today's ceiling of {ceiling}.",
+      "failure": {
+        "rate_limited": "Too many simulations in a row. Wait a few seconds.",
+        "not_understood": "This amount is outside what can be simulated.",
+        "unexpected": "The simulator is not available right now."
+      }
+    },
     "counterfactual": {
       "reachable": "Possible today",
       "unreachable": "Out of reach today"

@@ -6,18 +6,28 @@ import { formatDateTime, formatMoney, keepMoneyTogether } from "@/lib/format";
 import type { Decision, Locale } from "@/types/api";
 import { CopyProtocol } from "./CopyProtocol";
 import { CounterfactualList } from "./CounterfactualList";
+import { DecisionActions } from "./DecisionActions";
 import { Disclosure } from "./Disclosure";
 import { FactorList } from "./FactorList";
 import { LimitBar } from "./LimitBar";
 import { OutcomeLabel } from "./OutcomeLabel";
 
-interface DecisionCardProps {
+type DecisionCardProps = {
   decision: Decision;
   /** Idioma das frases do back-end, quando não é o da tela. */
   lang?: Locale;
-  /** Para quem consulta a decisão de outra pessoa: o comprovante inteiro, sem os botões do cliente. */
-  readOnly?: boolean;
-}
+} & (
+  | {
+      /** Para quem consulta a decisão de outra pessoa: o comprovante inteiro, sem os botões. */
+      readOnly: true;
+    }
+  | {
+      readOnly?: false;
+      sessionId: string;
+      /** Recebe a decisão já em análise, depois que o cliente pede a revisão humana. */
+      onChange: (decision: Decision) => void;
+    }
+);
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -47,7 +57,8 @@ function useChange(decision: Decision): string | null {
 }
 
 /** O comprovante de uma decisão de crédito: o que foi decidido, por qual regra e o que mudaria. */
-export function DecisionCard({ decision, lang }: DecisionCardProps) {
+export function DecisionCard(props: DecisionCardProps) {
+  const { decision, lang } = props;
   const t = useTranslations("credit.decision");
   const tKind = useTranslations("credit.kind");
   const tOutcome = useTranslations("credit.outcome");
@@ -119,6 +130,14 @@ export function DecisionCard({ decision, lang }: DecisionCardProps) {
             )}
           </Section>
         </div>
+      )}
+
+      {!props.readOnly && (
+        <DecisionActions
+          decision={decision}
+          sessionId={props.sessionId}
+          onChange={props.onChange}
+        />
       )}
 
       <footer className="divide-y divide-line border-t border-line px-4">

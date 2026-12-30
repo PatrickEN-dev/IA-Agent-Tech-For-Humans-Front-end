@@ -236,6 +236,50 @@
         "closed": "Esta proposta não vale mais."
       }
     },
+    "review": {
+      "open": "Pedir revisão humana",
+      "reason": "O que a pessoa precisa saber? (opcional)",
+      "send": "Enviar para análise",
+      "sending": "Enviando",
+      "sent": "Pedido enviado. Agora quem decide é uma pessoa.",
+      "unavailable": "Não deu para abrir uma revisão para esta decisão."
+    },
+    "simulator": {
+      "open": "Simular",
+      "title": "E se fosse diferente?",
+      "note": "Simulação: nada é salvo nem pedido.",
+      "close": "Fechar a simulação",
+      "currency": "R$",
+      "slider": "{label}, controle deslizante",
+      "not_a_number": "Digite um valor em reais, como 4.500.",
+      "amount": "Valor pedido",
+      "with_interview": "Incluir uma nova entrevista",
+      "example": "Os valores são um exemplo. Troque pelos seus.",
+      "income": "Renda mensal",
+      "expenses": "Despesas mensais",
+      "employment": "Tipo de trabalho",
+      "dependents": "Dependentes",
+      "three_or_more": "3+",
+      "debts": "Dívidas em aberto",
+      "calculating": "Calculando",
+      "outcome": {
+        "approved": "Seria aprovado na hora",
+        "already_covered": "Já cabe no seu limite",
+        "pending_review": "Iria para uma pessoa analisar",
+        "denied": "Não seria aprovado"
+      },
+      "score": "Score",
+      "ceiling": "Teto",
+      "change": "de {from} para {to}",
+      "best_title": "Até onde uma entrevista chega",
+      "best_helps": "A melhor possível levaria seu score a {score} e seu teto a {ceiling}.",
+      "best_does_not_help": "Nem a melhor possível aumentaria seu teto de hoje, que é {ceiling}.",
+      "failure": {
+        "rate_limited": "Foram muitas simulações seguidas. Espere alguns segundos.",
+        "not_understood": "Este valor está fora do que dá para simular.",
+        "unexpected": "O simulador não está disponível agora."
+      }
+    },
     "counterfactual": {
       "reachable": "Possível hoje",
       "unreachable": "Fora do alcance hoje"

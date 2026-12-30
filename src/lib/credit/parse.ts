@@ -93,6 +93,7 @@ export function parseSimulation(value: unknown): Simulation | null {
   return {
     ...(value as unknown as Simulation),
     outcome,
+    current_limit: numberOrNull(value.current_limit),
     review_limit: numberOrNull(value.review_limit),
     factors: parseFactors(value.factors),
     counterfactuals: parseCounterfactuals(value.counterfactuals),

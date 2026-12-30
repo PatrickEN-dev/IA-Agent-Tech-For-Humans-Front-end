@@ -17,7 +17,7 @@ describe.each(LOCALES)("comprovante da decisão (%s)", (locale) => {
   const amount = locale === "en" ? "R$ 15,000.00" : "R$ 15.000,00";
 
   it("diz o resultado, o protocolo, os valores da régua e a regra usada", () => {
-    renderIn(locale, <DecisionCard decision={decision()} />);
+    renderIn(locale, <DecisionCard decision={decision()} readOnly />);
     const card = screen.getByRole("article", { name: copy.kind.limit_increase });
     expect(card).toHaveTextContent(copy.outcome.denied);
     expect(card).toHaveTextContent("BA-2026-7F3K9Q");
@@ -26,7 +26,7 @@ describe.each(LOCALES)("comprovante da decisão (%s)", (locale) => {
   });
 
   it("separa em palavras o que dá para fazer hoje do que não dá", () => {
-    renderIn(locale, <DecisionCard decision={decision()} />);
+    renderIn(locale, <DecisionCard decision={decision()} readOnly />);
     const listAfter = (label: string) =>
       within(screen.getByText(label).parentElement!).getByRole("list");
     expect(listAfter(copy.counterfactual.reachable)).toHaveTextContent("seria aprovado na hora");
@@ -34,7 +34,7 @@ describe.each(LOCALES)("comprovante da decisão (%s)", (locale) => {
   });
 
   it.each(Object.keys(copy.outcome) as DecisionOutcome[])("tem um nome para %s", (outcome) => {
-    renderIn(locale, <DecisionCard decision={decision({ outcome })} />);
+    renderIn(locale, <DecisionCard decision={decision({ outcome })} readOnly />);
     expect(screen.getByText(copy.outcome[outcome])).toBeInTheDocument();
   });
 });
@@ -43,7 +43,7 @@ describe("o que só aparece quando existe", () => {
   const copy = MESSAGES["pt-BR"].credit;
 
   it("sem fatores, não inventa a composição do score", () => {
-    renderIn("pt-BR", <DecisionCard decision={decision()} />);
+    renderIn("pt-BR", <DecisionCard decision={decision()} readOnly />);
     expect(screen.queryByText(copy.decision.factors)).toBeNull();
   });
 
@@ -52,16 +52,16 @@ describe("o que só aparece quando existe", () => {
       { code: "income", label: "Renda", points: 32.5, max_points: 160 },
       { code: "debts", label: "Dívidas", points: -40, max_points: 40 },
     ];
-    renderIn("pt-BR", <DecisionCard decision={decision({ factors })} />);
+    renderIn("pt-BR", <DecisionCard decision={decision({ factors })} readOnly />);
     expect(text()).toContain("Renda32,5 de 160");
     expect(text()).toContain("Dívidas-40 de 40");
   });
 
   it("a faixa de análise humana depende do dado do servidor", () => {
-    const { unmount } = renderIn("pt-BR", <DecisionCard decision={decision()} />);
+    const { unmount } = renderIn("pt-BR", <DecisionCard decision={decision()} readOnly />);
     expect(screen.queryByText(copy.bar.review)).toBeNull();
     unmount();
-    renderIn("pt-BR", <DecisionCard decision={decision({ review_limit: 1500 })} />);
+    renderIn("pt-BR", <DecisionCard decision={decision({ review_limit: 1500 })} readOnly />);
     expect(screen.getByText(copy.bar.review)).toBeInTheDocument();
   });
 
@@ -69,6 +69,7 @@ describe("o que só aparece quando existe", () => {
     renderIn(
       "pt-BR",
       <DecisionCard
+        readOnly
         decision={decision({ outcome: "approved", limit_before: 3000, limit_after: 4500 })}
       />
     );
@@ -78,7 +79,7 @@ describe("o que só aparece quando existe", () => {
   it("a entrevista mostra o score, e não tem valor pedido", () => {
     renderIn(
       "pt-BR",
-      <DecisionCard
+      <DecisionCard readOnly
         decision={decision({
           kind: "interview",
           outcome: "scored",
@@ -95,13 +96,13 @@ describe("o que só aparece quando existe", () => {
   it("a decisão de uma pessoa traz a justificativa dela", () => {
     renderIn(
       "pt-BR",
-      <DecisionCard decision={decision({ decided_by: "analyst", analyst_reason: "Renda conferida." })} />
+      <DecisionCard decision={decision({ decided_by: "analyst", analyst_reason: "Renda conferida." })} readOnly />
     );
     expect(text()).toContain("Decidido por uma pessoaRenda conferida.");
   });
 
   it("as frases do servidor guardam o idioma em que vieram", () => {
-    renderIn("en", <DecisionCard decision={decision()} lang="pt-BR" />);
+    renderIn("en", <DecisionCard decision={decision()} lang="pt-BR" readOnly />);
     expect(screen.getByText("Seria preciso um score de 700.").lang).toBe("pt-BR");
   });
 });
@@ -113,7 +114,7 @@ describe("copiar o protocolo", () => {
   it("copia e confirma", async () => {
     const writeText = vi.fn(async () => {});
     vi.stubGlobal("navigator", { clipboard: { writeText } });
-    renderIn("pt-BR", <DecisionCard decision={decision()} />);
+    renderIn("pt-BR", <DecisionCard decision={decision()} readOnly />);
     fireEvent.click(button());
     expect(await screen.findByRole("status")).toHaveTextContent(copy.copied);
     expect(writeText).toHaveBeenCalledWith("BA-2026-7F3K9Q");
@@ -121,7 +122,7 @@ describe("copiar o protocolo", () => {
 
   it("sem acesso à área de transferência, diz como copiar à mão", async () => {
     vi.stubGlobal("navigator", {});
-    renderIn("pt-BR", <DecisionCard decision={decision()} />);
+    renderIn("pt-BR", <DecisionCard decision={decision()} readOnly />);
     fireEvent.click(button());
     expect(await screen.findByText(copy.copy_failed)).toBeInTheDocument();
   });
