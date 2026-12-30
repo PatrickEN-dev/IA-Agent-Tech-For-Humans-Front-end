@@ -113,8 +113,18 @@ for (const viewport of SIZES) {
         await expectSound(page);
         await shot("bastidores");
         await sheet.getByRole("button", { name: copy.trace.json }).click();
-        await expect(sheet.getByText(/"request_id"/)).toBeVisible();
+        const record = sheet.getByText(/"request_id"/);
+        await expect(record).toBeVisible();
+        await expectSound(page);
         await shot("json");
+
+        // Selecionar o texto e soltar o mouse fora do painel não é pedir para fechar.
+        const box = (await record.boundingBox())!;
+        await page.mouse.move(box.x + 20, box.y + 20);
+        await page.mouse.down();
+        await page.mouse.move(4, 4);
+        await page.mouse.up();
+        await expect(sheet).toBeVisible();
 
         await page.keyboard.press("Escape");
         await expect(sheet).toHaveCount(0);
@@ -213,6 +223,53 @@ test("fora do modo demo o laboratório some e o resto da página fica", async ({
   await expect(page.getByText(copy.how.evals.missing)).toBeVisible();
   await expect(page.getByText(copy.lab.title)).toHaveCount(0);
   await expect(page.getByText(copy.how.guard.claim)).toBeVisible();
+});
+
+test("o endereço com #lab abre no laboratório, e o cabeçalho dele continua à vista", async ({
+  page,
+  api,
+  copy,
+  home,
+}) => {
+  await mockDemo(api);
+  await page.goto(`${home}/${PAGE}#lab`);
+  await expect(page.getByRole("textbox", { name: copy.lab.rewrite })).toBeVisible();
+  await expect(page.getByRole("heading", { name: copy.lab.title })).toBeInViewport();
+});
+
+test("um clique duplo abre os bastidores, e um nome sem espaços não estoura o painel", async ({
+  page,
+  api,
+  copy,
+  home,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const long = "modelo-de-nome-sem-fim".replaceAll("-", "").repeat(5);
+  const llm = { calls: 1, model: long, input_tokens: 9, output_tokens: 9, cost_usd: 0.01 };
+  const steps = [{ kind: "llm", label: long, detail: long, ms: 1240, status: "error" } as const];
+  await api.reply("unified/init", api.response({ trace: traceOf(api, { llm, steps }) }));
+  await page.goto(home);
+  await page.getByText(/ · 1 .*model/).dblclick();
+  const sheet = page.getByRole("dialog", { name: copy.trace.title });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: copy.trace.json }).click();
+  const overflow = await sheet.evaluate((element) =>
+    Math.max(...Array.from(element.querySelectorAll("*"), (node) => node.scrollWidth - node.clientWidth))
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("um registro com passos quebrados não derruba a conversa", async ({ page, api, copy, home }) => {
+  const steps = [null, { kind: "tool", label: "USD/BRL" }] as unknown as TurnTrace["steps"];
+  await api.reply("unified/init", api.response({ trace: traceOf(api, { steps }) }));
+  await page.goto(home);
+  await page.getByText(copy.trace.no_model).click();
+  const sheet = page.getByRole("dialog", { name: copy.trace.title });
+  await expect(sheet.getByRole("listitem")).toHaveText(["USD/BRL"]);
+
+  // Um clique que começa e termina fora fecha.
+  await page.mouse.click(4, 4);
+  await expect(sheet).toHaveCount(0);
 });
 
 test("o limite de uso do laboratório é explicado, e o texto do visitante fica", async ({
