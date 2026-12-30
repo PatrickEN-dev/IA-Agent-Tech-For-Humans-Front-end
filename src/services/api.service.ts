@@ -1,5 +1,6 @@
 import { parseChatResponse, parsePersonas, parseSnapshot } from "@/lib/conversation/wire";
 import { HttpError, requestJson, type RequestOptions } from "@/lib/http";
+import { CLIENT_TIMEOUT_MS } from "@/lib/proxy/timeouts";
 import type {
   ActionDecision,
   ChatResponse,
@@ -8,10 +9,8 @@ import type {
   SessionSnapshot,
 } from "@/types/api";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
-// O back-end no plano gratuito do Render dorme depois de 15 min parado, e acordar leva cerca de
-// um minuto. Isso pode acontecer no meio de uma conversa, não só na abertura.
-const API_TIMEOUT_MS = Number(process.env.NEXT_PUBLIC_API_TIMEOUT) || 60_000;
+/** Sempre a própria origem: a API não aceita chamadas de outro site. */
+const API_BASE_URL = "/api";
 
 /** O que toda chamada precisa saber: o idioma da interface e como ser cancelada. */
 export interface CallContext {
@@ -26,7 +25,7 @@ export function call(path: string, { locale, signal }: CallContext, options: Cal
   return requestJson<unknown>(`${API_BASE_URL}${path}`, {
     ...request,
     signal,
-    timeoutMs: API_TIMEOUT_MS,
+    timeoutMs: CLIENT_TIMEOUT_MS,
     headers: {
       "Accept-Language": locale,
       // No cabeçalho, e nunca na URL: o endereço fica gravado nos logs de todo proxy do caminho.

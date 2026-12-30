@@ -99,7 +99,7 @@ test("endereço desconhecido mostra o 404 no idioma certo, com volta para o chat
 });
 
 test("a API nunca é redirecionada para um idioma", async ({ request }) => {
-  // Não há back-end neste teste: basta saber que o pedido foi repassado, e não desviado.
   const response = await request.post("/api/unified/init", { data: {}, maxRedirects: 0 });
-  expect([307, 308, 404]).not.toContain(response.status());
+  expect(response.status()).toBe(200);
+  expect(await response.json()).toMatchObject({ url: "/api/unified/init" });
 });

@@ -2,11 +2,6 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const isDev = process.env.NODE_ENV === "development";
 
-/** Origem da API quando ela não é servida por este mesmo endereço (NEXT_PUBLIC_API_URL absoluta). */
-const apiOrigin = /^https?:/.test(process.env.NEXT_PUBLIC_API_URL ?? "")
-  ? new URL(process.env.NEXT_PUBLIC_API_URL).origin
-  : null;
-
 /**
  * Content-Security-Policy.
  *
@@ -37,7 +32,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
-  ["connect-src 'self'", apiOrigin].filter(Boolean).join(" "),
+  "connect-src 'self'",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'self'",
@@ -58,17 +53,19 @@ const securityHeaders = [
 ];
 
 /**
- * Endereço do back-end. O valor é gravado no build: mudar a variável exige um build novo.
+ * O que o proxy de /api precisa em produção (ver src/app/api/[...path]/route.ts). Conferir no build
+ * é o que impede um deploy verde em que o chat de todo visitante tenta falar com localhost.
  *
- * Em produção na Vercel a falta dela é erro. Sem isso o deploy fica verde e todo visitante vê o
- * chat tentando falar com localhost.
+ * Sem PROXY_SECRET o site funciona, mas a API vê todos os visitantes como um só, e um deles pode
+ * gastar o limite de uso dos outros. Por isso é um aviso, e não um erro.
  */
-function backendUrl() {
-  const url = process.env.BACKEND_URL;
-  if (!url && process.env.VERCEL_ENV === "production") {
-    throw new Error("BACKEND_URL is required for a production deployment.");
+if (process.env.VERCEL_ENV === "production") {
+  if (!/^https?:/.test(process.env.BACKEND_URL ?? "") || !URL.canParse(process.env.BACKEND_URL)) {
+    throw new Error("BACKEND_URL must be the http(s) address of the API in a production deployment.");
   }
-  return url ?? "http://localhost:8000";
+  if (!process.env.PROXY_SECRET?.trim()) {
+    console.warn("PROXY_SECRET is not set: every visitor will share one rate limit on the API.");
+  }
 }
 
 /** @type {import('next').NextConfig} */
@@ -86,16 +83,6 @@ const nextConfig = {
 
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
-  },
-
-  // O browser chama /api/* na propria origem e o Next repassa ao back-end: sem CORS.
-  async rewrites() {
-    return [
-      {
-        source: "/api/:path*",
-        destination: `${backendUrl()}/api/:path*`,
-      },
-    ];
   },
 };
 

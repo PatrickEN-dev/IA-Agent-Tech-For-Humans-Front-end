@@ -1,12 +1,10 @@
 import { render } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement } from "react";
-import en from "../../messages/en.json";
-import ptBR from "../../messages/pt-BR.json";
 import type { Locale } from "@/types/api";
+import { MESSAGES } from "./messages";
 
-export const LOCALES: Locale[] = ["pt-BR", "en"];
-export const MESSAGES = { "pt-BR": ptBR, en };
+export { LOCALES, MESSAGES } from "./messages";
 
 /** Desenha um componente com o catálogo de verdade do idioma. */
 export function renderIn(locale: Locale, element: ReactElement) {
