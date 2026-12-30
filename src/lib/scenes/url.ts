@@ -8,7 +8,7 @@ export function sceneFromUrl(): SceneId | null {
   return isSceneId(id) ? id : null;
 }
 
-/** Depois de começar, recarregar a página deve continuar a conversa, e não repetir o roteiro. */
+/** Tira o roteiro do endereço, sem recarregar nem criar um passo no histórico. */
 export function clearSceneFromUrl(): void {
   const url = new URL(window.location.href);
   if (!url.searchParams.has(PARAM)) return;

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConversationStore } from "@/lib/conversation/store";
 import { HttpError } from "@/lib/http";
 import type { ChatApi } from "@/services/api.service";
-import { chatResponse, persona } from "@/test/builders";
+import { chatResponse, persona, snapshot } from "@/test/builders";
 import type { ChatResponse, Decision, DemoPersonasResponse, ProposedAction } from "@/types/api";
 import { progressOf, SceneRunner } from "./runner";
 
@@ -22,8 +22,7 @@ const signedIn = (overrides: Partial<ChatResponse> = {}) =>
 const PROPOSAL = { id: "acao-1" } as ProposedAction;
 const PENDING = { protocol: "P1", outcome: "pending_review", decided_by: "policy" } as Decision;
 
-function setup() {
-  let saved: string | null = null;
+function setup(saved: string | null = null) {
   const api = {
     init: vi.fn<ChatApi["init"]>(async () => chatResponse()),
     resume: vi.fn<ChatApi["resume"]>(async () => null),
@@ -97,6 +96,34 @@ describe("escolher um roteiro", () => {
     runner.choose("denial", "pt-BR");
     await settle();
     expect(runner.getState().active).toBe("denial");
+  });
+
+  it("quem escreve antes de o roteiro começar fica com a conversa dele", async () => {
+    const { api, chat, runner, settle } = setup();
+    await chat.start("pt-BR");
+    runner.choose("denial", "pt-BR");
+    api.sendMessage.mockResolvedValueOnce(chatResponse({ state: "collecting_birthdate" }));
+    await chat.send("529.982.247-25", "pt-BR");
+    await chat.loadDemo("pt-BR");
+    await settle();
+    expect(runner.getState().queued).toBeNull();
+    expect(api.demoLogin).not.toHaveBeenCalled();
+  });
+
+  it("um roteiro pedido por cima de uma conversa retomada ainda começa", async () => {
+    const { api, chat, runner, open, settle } = setup("S-ANTIGA");
+    api.resume.mockResolvedValueOnce(
+      snapshot({
+        authenticated: true,
+        state: "authenticated",
+        messages: [{ role: "user", content: "oi" }],
+      })
+    );
+    runner.choose("denial", "pt-BR");
+    await open();
+    await settle();
+    expect(runner.getState().active).toBe("denial");
+    expect(chat.getState().messages.some((message) => message.role === "user")).toBe(false);
   });
 
   it("fora do modo demo, ou sem o cliente do roteiro, a escolha é esquecida", async () => {
@@ -176,6 +203,20 @@ describe("os passos", () => {
     runner.sendStep("en");
     await settle();
     await chat.resolveAction("reject", "Not now", "en");
+    expect(progress()).toMatchObject({ index: 0, blocked: false });
+  });
+
+  it("o que o visitante decidiu antes do passo não conta como resposta dele", async () => {
+    const { api, chat, runner, progress, settle } = await started("review");
+    api.sendMessage.mockResolvedValueOnce(
+      signedIn({ decision: { ...PENDING, decided_by: "analyst" } })
+    );
+    await chat.send("quero 9 mil", "en");
+    api.sendMessage.mockResolvedValueOnce(signedIn({ proposed_action: PROPOSAL }));
+    runner.sendStep("en");
+    await settle();
+    await chat.resolveAction("reject", "Not now", "en");
+    // Desistiu desta proposta: volta ao pedido, em vez de dizer que ele está com o analista.
     expect(progress()).toMatchObject({ index: 0, blocked: false });
   });
 

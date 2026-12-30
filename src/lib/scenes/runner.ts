@@ -32,17 +32,21 @@ export interface SceneProgress {
 export function progressOf(scene: SceneState, chat: ConversationState): SceneProgress | null {
   if (!scene.active) return null;
   const { steps } = SCENARIOS[scene.active];
-  const answers = chat.messages.filter((message) => message.role === "assistant");
 
   let index = 0;
   let blocked = chat.pending;
+  // Só o que veio depois do passo diz em que pé ele está: o visitante pode ter feito, antes dele,
+  // outro pedido por conta própria.
+  let since = 0;
   if (scene.sent) {
     const { step, messageId } = scene.sent;
-    const message = chat.messages.find((other) => other.id === messageId);
+    since = chat.messages.findIndex((other) => other.id === messageId) + 1;
+    const message = chat.messages[since - 1];
     const arrived = message?.role !== "user" || message.status === "sent";
     index = arrived ? step + 1 : step;
     blocked ||= !arrived;
   }
+  const answers = chat.messages.slice(since).filter((message) => message.role === "assistant");
 
   if (steps[index]?.kind === "confirm" && !chat.session.proposed_action) {
     // Houve uma proposta e nenhuma decisão: o visitante desistiu, e pode pedir de novo. Sem
@@ -118,10 +122,13 @@ export class SceneRunner {
   }
 
   private follow(): void {
-    const { phase, pending, demoStatus, session } = this.chat.getState();
+    const { phase, pending, demoStatus, session, messages } = this.chat.getState();
     if (this.state.active && !session.authenticated) this.leave();
     if (!this.state.queued || this.signingIn) return;
-    if (demoStatus === "off") this.update({ queued: null });
+    // Quem escreveu enquanto o roteiro esperava preferiu conversar, e entrar apagaria a conversa.
+    const last = messages.at(-1);
+    const isWriting = last?.role === "user" && last.status === "sending";
+    if (demoStatus === "off" || isWriting) this.update({ queued: null });
     else if (phase === "ready" && demoStatus === "ready" && !pending) void this.signIn();
   }
 

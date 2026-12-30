@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useLocale } from "next-intl";
 import { store } from "@/hooks/useChat";
+import { isAtTheDoor } from "@/lib/conversation/selectors";
 import type { ConversationState } from "@/lib/conversation/store";
 import type { SceneId } from "@/lib/scenarios";
 import { NO_SCENE, progressOf, SceneRunner } from "@/lib/scenes/runner";
@@ -14,6 +15,7 @@ const runner = new SceneRunner(store);
 export function useScenes(chat: ConversationState) {
   const locale = useLocale();
   const scene = useSyncExternalStore(runner.subscribe, runner.getState, () => NO_SCENE);
+  const atTheDoor = isAtTheDoor(chat);
 
   useEffect(() => {
     runner.setLocale(locale);
@@ -22,9 +24,11 @@ export function useScenes(chat: ConversationState) {
     if (requested) runner.choose(requested, locale);
   }, [locale]);
 
+  // Qualquer conversa apaga o pedido do endereço, e não só a do roteiro: com ele lá, a recarga
+  // entraria de novo como o cliente do roteiro, por cima de quem o visitante já era.
   useEffect(() => {
-    if (scene.active) clearSceneFromUrl();
-  }, [scene.active]);
+    if (!atTheDoor) clearSceneFromUrl();
+  }, [atTheDoor]);
 
   return {
     queued: scene.queued,
