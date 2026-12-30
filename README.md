@@ -4,123 +4,167 @@
 
 [![CI](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Front-end/actions/workflows/ci.yml/badge.svg)](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Front-end/actions/workflows/ci.yml)
 
-Chat interface for a fictional bank's AI assistant, in Portuguese and English. The conversation logic
-lives in the [back end](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end) (Python,
-FastAPI); this app renders it.
+The web interface of a fictional bank's AI assistant, in Portuguese and English: AI helps read the
+message, code decides the credit, the customer confirms, a person can review, and every step can be
+inspected.
 
-**[Live demo](https://ia-agent-tech-for-humans-frontend.vercel.app/)**. It opens in your browser's
-language; no account is needed. The API sleeps when idle and takes about 35 seconds to wake up.
+**[Open the live demo](https://ia-agent-tech-for-humans-frontend.vercel.app)**. No account needed. The
+API runs on a free plan that sleeps, so the first answer can take about 35 seconds.
 
-Three guided scenarios are the quickest way in. Each link opens one directly:
+![A denied request: the amounts, the reason and what would change the result](docs/screenshots/decision-1280-en.png)
 
-| Scenario | What it shows |
+## The 60-second path
+
+Each link signs you in as a fictional customer and tells you what to press.
+
+| Scenario | What happens |
 |---|---|
-| [`/en?scene=denial`](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=denial) | A request is denied, with the rule that said no and what would change the result |
-| [`/en?scene=review`](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=review) | A request goes to a person, and you become the credit analyst who decides it |
-| [`/en?scene=cost`](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=cost) | What decided each answer, how long it took and what it cost |
+| [See a request denied, and why](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=denial) | Maria asks for R$ 15,000 with a score that allows R$ 1,000. The card shows the rule that said no and what would change the result |
+| [Send a decision to a human, then be the human](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=review) | Fernanda asks for more than the system approves alone. You confirm the request, decide it at the credit desk, and find the answer in the conversation |
+| [See what each answer cost](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=cost) | Camila asks three things. Under each answer: what decided it, how long it took and what it cost |
 
-Two more pages: [`/en/how-it-works`](https://ia-agent-tech-for-humans-frontend.vercel.app/en/how-it-works)
-explains the architecture with live numbers and lets you try to fool the output guard, and
-[`/en/review`](https://ia-agent-tech-for-humans-frontend.vercel.app/en/review) is the credit desk.
+With more time, [How it works](https://ia-agent-tech-for-humans-frontend.vercel.app/en/how-it-works) has
+live numbers, the test results with their mistakes, and a lab where you write in the model's place and
+try to get past the guard.
 
-**Stack:** Next.js 16 (App Router) · React 19 · TypeScript · next-intl 4 · Tailwind CSS 3 · Vitest ·
-Playwright
+| [First screen](docs/screenshots/first-screen-1280-en.png) | [Decision](docs/screenshots/decision-1280-en.png) | [What decided it](docs/screenshots/trace-1280-en.png) | [Credit desk](docs/screenshots/desk-1280-en.png) |
+|---|---|---|---|
+| ![First screen on a phone](docs/screenshots/first-screen-375-en.png) | ![Decision on a phone](docs/screenshots/decision-375-en.png) | ![What decided the answer, on a phone](docs/screenshots/trace-375-en.png) | ![Credit desk on a phone](docs/screenshots/desk-375-en.png) |
 
-## Decisions worth reading
+This repository is the interface. The conversation, the credit policy and the evaluations are in the
+[back end](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end).
 
-- **The interface never reads the assistant's sentences.** Buttons, input mask, keyboard and progress
-  come from typed fields (`state`, `expects`, `pending_offer`, `proposed_action`,
-  `available_actions`). An earlier version looked for the word "deseja" to show Yes and No, and
-  stopped working the moment a reply came in English.
-- **The conversation lives outside React.** Switching language changes the route and unmounts the
-  page, so state in a component would be lost with it. `ConversationStore` is one plain object per
-  tab, which also makes the races testable without a browser.
-- **Ending a conversation is final.** Each one has an epoch and an abort signal. A reply that arrives
-  after the end cannot bring the previous customer's data back.
-- **A failed message can be sent again safely.** The retry reuses the same `client_message_id`, so the
-  server returns the stored answer instead of acting twice. When no answer came, the screen says "No
-  answer" and not "Not sent", because the request may have been carried out.
-- **Masks respect what you typed.** `5/3/1990`, `1990-05-15` and `15051990` are all read as dates, and
-  no digit changes place. The tests type every case key by key.
-- **Pages are prerendered in both languages**, so the screen opens while the API is still waking up.
-  That rules out a nonce-based Content-Security-Policy. The static policy, and what it does and does
-  not cover, is explained in [next.config.mjs](next.config.mjs).
-- **The API knows who is calling, and the browser cannot lie about it.** `/api` goes through a
-  [server route](src/lib/proxy/forward.ts) that drops everything outside an allowlist of headers, then
-  adds a shared secret and the visitor's address as written by Vercel. Without it, all visitors would
-  reach the API from one address and share one rate limit.
-- **Timeouts are ordered from the inside out.** The proxy gives up at 50 s, the function would be stopped
-  at 60 s and the browser waits 65 s, so a sleeping API is reported as "still starting" and not as a
-  generic failure. The numbers are explained in [timeouts.ts](src/lib/proxy/timeouts.ts).
-- **The network is not trusted.** A 200 that is not the expected JSON becomes an ordinary error with a
-  retry. Fields that an older back end does not send are completed in one place, `wire.ts`.
+## What is worth your time
 
-## Tests
+The tests are named in Portuguese. Hover over a test link to see the name.
 
-```bash
-npm test                          # 748 unit tests (Vitest)
-npx playwright install chromium   # first time only
-npm run test:e2e                  # 219 browser tests, each in both languages (Playwright)
+1. **The screen never reads the assistant's sentences.** Buttons, keyboard and input masks come from
+   typed fields, because an earlier version looked for a Portuguese word in the reply and lost its Yes
+   and No buttons when the reply came in English.
+   [chips.ts](src/components/chat/chips.ts) ·
+   [test](src/components/chat/chips.test.ts "o texto da mensagem nunca cria botões")
+2. **A lost answer never becomes a second request.** A retry carries the same id, so the API can return
+   the answer it stored, and the screen says "No answer" instead of "Not sent", because the request may
+   have been carried out.
+   [store.ts](src/lib/conversation/store.ts) ·
+   [retry test](src/lib/conversation/store.turns.test.ts "uma mensagem que falhou é reenviada com o mesmo id e vai para o fim da conversa") ·
+   [confirmation test](e2e/credit.spec.ts "sem resposta do servidor, a proposta continua e repetir usa o mesmo id")
+3. **The conversation lives outside React, and ending it is final.** Changing the language unmounts the
+   page without losing a message, and a reply that arrives after the end cannot bring back the previous
+   customer's data.
+   [store.ts](src/lib/conversation/store.ts) ·
+   [language test](e2e/languages.spec.ts "trocar de idioma mantém a conversa, e o próximo turno já vai no idioma novo") ·
+   [ending test](e2e/failures.spec.ts "encerrar com uma resposta a caminho não traz o cliente anterior de volta")
+4. **A sleeping API is a normal case.** The pages are built in advance, a scenario chosen too early
+   starts by itself, and the timeouts grow from the inside out (50 s in the proxy, 60 s in the function,
+   65 s in the browser), so the visitor gets the explanation and not a generic failure.
+   [timeouts.ts](src/lib/proxy/timeouts.ts) ·
+   [scenario test](e2e/entry.spec.ts "um roteiro escolhido com o servidor dormindo começa sozinho quando ele acorda") ·
+   [timeout test](src/lib/proxy/headers.test.ts "cada camada espera mais que a de dentro, e todas mais que o servidor leva para acordar")
+5. **The API knows which visitor is calling, and the browser cannot forge it.** `/api` goes through a
+   server route that drops every header outside a short list, then adds a shared secret and the address
+   written by Vercel. Without it, one visitor could use up everybody's rate limit.
+   [headers.ts](src/lib/proxy/headers.ts) ·
+   [test](e2e/proxy.spec.ts "o pedido chega inteiro à API, sem o que o navegador tentou forjar")
+6. **The site shows its own mistakes.** How it works lists sentences the rules still misread and says
+   which figure to trust, because a page with only good numbers cannot be checked.
+   [evalSummary.ts](src/components/how/evalSummary.ts) ·
+   [list test](src/components/how/numbers.test.tsx "lista as frases erradas quando o relatório as traz") ·
+   [order test](src/components/how/numbers.test.tsx "todo conjunto não lido aparece, e o de quem nunca viu o projeto vem na frente")
+7. **Input masks never move a digit.** `5/3/1990`, `1990-05-15` and `15051990` are all dates people
+   type, so a test types birth dates from 1901 to 2015 in seven formats, one key at a time.
+   [masks.ts](src/lib/masks.ts) ·
+   [test](src/lib/masks.test.ts "nenhuma data de nascimento plausível muda de valor, em nenhum formato aceito")
+8. **The content policy says what it does not stop.** Pages built in advance cannot carry a nonce, so
+   inline scripts stay allowed, and the file explains what still holds and what does not.
+   [next.config.mjs](next.config.mjs) ·
+   [test](e2e/security.spec.ts "fetch, beacon, imagem, formulário e script de fora são barrados")
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph browser[Browser]
+        pages["Pages in two languages,<br/>built in advance"] --- store["ConversationStore<br/>one per tab, outside React"]
+        store --> wire["wire.ts<br/>checks every answer"]
+    end
+    wire -->|"/api, same origin"| proxy["Next.js route<br/>header list, visitor address, secret"]
+    proxy --> api["Back end, FastAPI<br/>rules, credit policy, decision records"]
 ```
 
-CI runs a dependency audit, lint, type check, unit tests, build and the browser tests on every pull
-request. The browser tests mock the API inside the page with the contract's own types, so they need
-neither the back end nor the network. The proxy is the exception: it runs on the real Next server
-against a fake API in `e2e/upstream.mjs`. The suite covers the scenarios, the credit cards and the
-analyst desk, language switching, reloading, session expiry, late replies, retries, focus, the content
-policy, and the layout at 320, 375, 768 and 1280 px in light and dark, checked with axe.
-
-**The seam with the back end.** `src/test/realAnswers.ts` holds real answers of the API, one per endpoint
-and state. The type checker compares them with `src/types/`, and `src/test/contract.test.ts` checks that
-the parsers lose nothing and that every shared mock looks like a real answer. `npm run contract:check`
-(also in CI) compares this repository with the back end's `main`: the fields and codes of its OpenAPI
-document, `docs/scenarios.json` and the files the page links to. When the API changes, start it in demo
-mode with `MCP_ENABLED=true` and run `npm run contract:record -- http://127.0.0.1:8000`.
-
-Not covered: the real back end, real iOS and Android devices, and real screen readers.
+Next.js 16 (App Router), React 19, TypeScript, next-intl 4 and Tailwind CSS 3. Every text is in
+[messages/](messages), with the same keys in both languages, and a
+[test](src/i18n/messages.test.ts "têm as mesmas chaves nos dois idiomas") compares the two files.
 
 ## Run it locally
 
-Requires Node 24 (see `.nvmrc`) and the back end running on port 8000.
+Start the [back end](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end) on port 8000.
+It needs no API key. Then, with Node 24:
 
 ```bash
 npm install
-cp .env.example .env.local   # BACKEND_URL=http://localhost:8000
+cp .env.example .env.local
 npm run dev                  # http://localhost:3000
 ```
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `BACKEND_URL` | `http://localhost:8000` | Where the server forwards `/api`. Required in production: the build fails without it. On Vercel, a change applies from the next deployment. |
-| `PROXY_SECRET` | empty | Proves to the back end that a request came through this site, so it can count the rate limit per visitor. Same value on both sides. Server only: never prefix it with `NEXT_PUBLIC_`. Leave it empty locally. |
-| `NEXT_PUBLIC_SITE_URL` | detected on Vercel | Public address, for canonical and share links |
+| Variable | Purpose |
+|---|---|
+| `BACKEND_URL` | Where the server forwards `/api`. A production build on Vercel fails without it |
+| `PROXY_SECRET` | Proves to the API that a request came through this site. Same value on both sides, server only, empty on your machine |
+| `NEXT_PUBLIC_SITE_URL` | Public address for share links. Vercel fills it in by itself |
 
-## Project structure
+## How it is measured
 
-```
-messages/                 every customer-facing text, pt-BR.json and en.json, same keys
-src/
-  proxy.ts                picks the language on "/", leaves /api alone
-  i18n/                   locales, navigation, page metadata
-  app/[locale]/           chat, /how-it-works, /review, layout, crash screen, share image
-  app/api/[...path]/      the route that forwards /api to the back end
-  components/chat/        conversation, input, chips, progress, session panel
-  components/chat/AnswerCards.tsx   the one place where a card under an answer is added
-  components/entry/       first screen and scenario guide
-  components/credit/      decision, confirmation and what-if cards
-  components/trace/       what decided each answer
-  components/review/      the credit desk
-  lib/conversation/       store, response parsing, failures, what each state expects
-  lib/scenes/             the scenario runner
-  lib/proxy/              what crosses between the browser and the API
-  lib/                    fetch client, masks, formatting, theme
-  services/               API calls
-  types/api.ts            the HTTP contract
-e2e/                      browser tests, the mocked API and the fake upstream
+```bash
+npm test                          # unit tests (Vitest)
+npx playwright install chromium   # first time only
+npm run test:e2e                  # browser tests (Playwright)
 ```
 
-**To add a text**, add the key to both files in `messages/`. The keys are typed, a test compares the two
-catalogues, and ESLint rejects fixed text in JSX, `aria-label` and `placeholder` included.
+There are more than 700 unit tests and 400 browser tests, and each command prints today's count. Every
+browser test runs once in each language. The main screens are checked at 320, 375, 768 and 1280 px, in
+light and dark, for clipped content and with axe (WCAG 2.2 AA). CI runs all of it on every pull request,
+with a dependency audit, lint, types and the build.
+
+**The seam with the back end.** [realAnswers.ts](src/test/realAnswers.ts) holds real answers of the API,
+recorded by a [script](scripts/record-answers.mjs). The type checker compares them with the types, and
+[contract.test.ts](src/test/contract.test.ts) fails if a parser loses a field or a shared mock could not
+have come from the API. `npm run contract:check`, also in CI, compares this repository with the back end's
+`main`: the fields and codes of its OpenAPI document, the [scenarios](docs/scenarios.json) and the files
+this site links to.
+
+The limits:
+
+- The browser tests use a simulated API, checked against the recorded answers. None of them talks to the
+  real back end.
+- The automatic tests run only in Chromium. Safari's engine was tried by hand once and led to three fixes.
+  No real iPhone or Android, no real screen reader.
+- axe finds part of the accessibility problems, not all of them.
+- [src/docs.test.ts](src/docs.test.ts) fails when a file, a test or a figure named on this page is gone.
+  It cannot tell whether a sentence is still a good description.
+
+How often the assistant understands people is measured in the back end, and the live page shows the same
+report.
+
+## Not built, on purpose
+
+- **Credit maths in the browser.** The simulator asks the API, because a second copy of the formula would
+  one day disagree with the first.
+- **A state, data or component library.** One conversation per tab fits in one class, and the native
+  `<dialog>` already holds the focus and closes with Esc.
+
+The back end explains why there is no token streaming, no agent framework and no invented figures.
+
+## Demo only, and what a real bank would need
+
+| Here | In a real bank |
+|---|---|
+| Sign-in with a CPF (the Brazilian tax ID) and a birth date, or one click on a fictional customer | Strong authentication, with at least a second factor |
+| Whoever made the request can open the credit desk and decide it | A separate application, with staff sign-in and rules on who may decide what |
+| An outside assistant connects over MCP with a token copied by hand, and only if the API has this turned on | OAuth, with consent on the bank's own page |
+| A free API that sleeps and keeps sessions in memory: a restart ends every conversation | A server that stays up, with sessions in a shared store |
+| The session id is in `sessionStorage`, where a script on the page could read it | An `HttpOnly` cookie, and a content policy with a nonce |
+| The model's wording was never measured with a real model. The evaluations use none, or stand-ins that misbehave | An evaluation with the chosen model, before release and after every change of version |
 
 ## License
 

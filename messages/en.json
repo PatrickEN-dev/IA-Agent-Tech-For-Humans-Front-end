@@ -452,7 +452,7 @@
     "fictional": "Banco Ágil is fictional. This is a portfolio project, with made-up customers and amounts.",
     "rules": {
       "title": "Rules first, model second",
-      "text": "Every message goes first through rules written in code. They answer in milliseconds and always read the same sentence the same way. The language model is called only when no rule recognises the request.",
+      "text": "Every message goes first through rules written in code. They answer in milliseconds and always read the same sentence the same way. The language model reads a message only when no rule recognises the request.",
       "fallback": "If the model is off, slow or down, the conversation carries on with the rules alone.",
       "code_title": "What code does",
       "code_1": "Checks who the customer is",
@@ -495,7 +495,7 @@
     "evals": {
       "title": "How often the rules get it right",
       "text": "Each test sentence has its right answer labelled by hand, and the count runs again on every code change. Only the rules are measured here, without the model.",
-      "authorship": "Even the figures for the unread sentences are slightly optimistic. The totals of the unread half decided which rule changes stayed, and whoever wrote the blind set knew some older sentences and changed the rules afterwards.",
+      "authorship": "The set to trust most is the one by two writers who never saw this project: it guided no rule. The others are slightly optimistic. The totals of the unread half decided which rule changes stayed, and whoever wrote the smaller blind set knew some older sentences and changed the rules afterwards.",
       "missing": "This server does not publish the test results.",
       "percent": "{value, number}%",
       "count": "{value, number}",
@@ -518,8 +518,9 @@
       "unread": {
         "title": "Sentences nobody read while writing the rules",
         "text": "These are the figures that tell you what to expect from a new sentence.",
+        "outside": "Blind set by two writers who never saw this project",
         "validation": "Unread half of a large set",
-        "holdout": "Blind set, which guided no rule",
+        "holdout": "Smaller blind set, which guided no rule",
         "unseen": "Among those unlike any development sentence, {correct, number} of {total, number} understood ({value, number}%).",
         "ceiling": "A code change is blocked if more than {value, number}% of the {total, number} are misunderstood.",
         "wrong_action": "Misunderstood sentences that would ask for a limit change: {actions, number} of {wrong, number}. Even then, nothing changes unless the customer confirms."

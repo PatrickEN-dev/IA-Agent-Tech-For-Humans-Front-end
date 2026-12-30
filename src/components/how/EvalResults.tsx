@@ -10,6 +10,7 @@ import {
   OUTCOMES,
   countsOf,
   developmentByLanguage,
+  nameOf,
   percent,
   publishedMisses,
   unreadByLanguage,
@@ -37,7 +38,7 @@ function UnreadSuite({ suite }: { suite: EvalSuite }) {
 
   return (
     <div>
-      <p className="font-medium">{t(`unread.${suite.role as "validation" | "holdout"}`)}</p>
+      <p className="font-medium">{t(`unread.${nameOf(suite)}`)}</p>
       <p className="text-xs tabular-nums text-ink-muted">{t("size", { total: counts.total })}</p>
       {/* Desenho: os mesmos números estão escritos logo abaixo. */}
       <div className="mt-2 flex h-2.5 gap-0.5 overflow-hidden rounded-sm" aria-hidden="true">

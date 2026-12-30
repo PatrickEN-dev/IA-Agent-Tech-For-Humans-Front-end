@@ -23,14 +23,29 @@ export function countsOf(suites: EvalSuite[]): Counts {
   };
 }
 
-/** Os conjuntos que ninguém leu, por idioma. O maior vem antes: uma frase a mais mexe menos nele. */
+/** Escrito por quem nunca viu o projeto. É o único que não deve nada a quem mexeu nas regras. */
+const FROM_OUTSIDE = "intents_blind_3.jsonl";
+
+/** O nome que a página dá ao conjunto. Um arquivo novo cai no nome do papel dele. */
+export function nameOf({ file, role }: EvalSuite): "outside" | "validation" | "holdout" {
+  if (file === FROM_OUTSIDE) return "outside";
+  return role === "validation" ? "validation" : "holdout";
+}
+
+/**
+ * Os conjuntos que ninguém leu, por idioma: tudo o que não é de desenvolvimento, para um papel novo não
+ * sumir da página. O de fora vem antes, e os outros do maior para o menor.
+ */
 export function unreadByLanguage(suites: EvalSuite[]) {
   return (["pt-BR", "en"] as const)
     .map((lang) => ({
       lang,
-      suites: (["validation", "holdout"] as const).flatMap((role) =>
-        suites.filter((suite) => suite.lang === lang && suite.role === role)
-      ),
+      suites: suites
+        .filter((suite) => suite.lang === lang && suite.role !== "development")
+        .sort(
+          (a, b) =>
+            Number(b.file === FROM_OUTSIDE) - Number(a.file === FROM_OUTSIDE) || b.total - a.total
+        ),
     }))
     .filter((language) => language.suites.length > 0);
 }

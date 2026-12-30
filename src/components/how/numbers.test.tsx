@@ -118,6 +118,24 @@ describe.each(LOCALES)("resultados dos testes (%s)", (locale) => {
     expect(language(copy.language.en).getByText(`116 ${of} 160`)).toBeInTheDocument();
   });
 
+  it("todo conjunto não lido aparece, e o de quem nunca viu o projeto vem na frente", async () => {
+    const report = evalReport();
+    const smaller = report.suites.find(({ file }) => file === "intents_blind_2.jsonl")!;
+    const outside = { ...smaller, file: "intents_blind_3.jsonl", total: 110, correct: 94 };
+    // Um papel que a página não conhece também não some.
+    const unknown = { ...smaller, file: "novo.jsonl", role: "future" as never, total: 80 };
+    await show({ ...report, suites: [...report.suites, unknown, outside] });
+    const names = language(copy.language["pt-BR"])
+      .getAllByText(new RegExp(`^(${Object.values(copy.unread).slice(2, 5).join("|")})$`))
+      .map((each) => each.textContent);
+    expect(names).toEqual([
+      copy.unread.outside,
+      copy.unread.validation,
+      copy.unread.holdout,
+      copy.unread.holdout,
+    ]);
+  });
+
   it("conta à parte as frases sem parente no desenvolvimento, e quantas virariam um pedido", async () => {
     await show();
     const portuguese = language(copy.language["pt-BR"]);
