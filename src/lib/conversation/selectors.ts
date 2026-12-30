@@ -1,3 +1,4 @@
+import { readableTrace } from "@/lib/demo/trace";
 import type { Decision } from "@/types/api";
 import type { ChatMessage } from "@/types/chat";
 import type { ConversationState, SessionView } from "./store";
@@ -15,6 +16,13 @@ export function connectionOf(state: ConversationState): ConnectionStatus {
 
 export function isFlowOpen(session: SessionView): boolean {
   return session.available_actions.includes(CANCEL_ACTION);
+}
+
+/** Se há bastidores para mostrar. Fora do modo demo o back-end nunca manda. */
+export function hasTrace(messages: ChatMessage[]): boolean {
+  return messages.some(
+    (message) => message.role === "assistant" && readableTrace(message.trace) !== null
+  );
 }
 
 export function lastDecisionOf(messages: ChatMessage[]): Decision | null {

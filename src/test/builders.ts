@@ -1,4 +1,4 @@
-import type { ChatResponse, Decision, DemoPersona, SessionSnapshot } from "@/types/api";
+import type { ChatResponse, Decision, DemoPersona, SessionSnapshot, TurnTrace } from "@/types/api";
 
 /** Objetos completos do contrato, para cada teste dizer só o que importa nele. */
 
@@ -85,6 +85,23 @@ export function decision(overrides: Partial<Decision> = {}): Decision {
       { code: "SCORE_FOR_APPROVAL", text: "Seria preciso um score de 700.", reachable: false },
     ],
     can_request_review: true,
+    ...overrides,
+  };
+}
+
+/** Um turno decidido por regra, sem modelo, em um cálculo de crédito. */
+export function turnTrace(overrides: Partial<TurnTrace> = {}): TurnTrace {
+  return {
+    request_id: "req-1",
+    locale: "pt-BR",
+    total_ms: 3.2,
+    decided_by: "rule",
+    steps: [
+      { kind: "intent", label: "Intenção", detail: "ver o limite", ms: 0.4, status: "ok" },
+      { kind: "llm", label: "Modelo", detail: "Não foi preciso", ms: null, status: "skipped" },
+    ],
+    llm: { calls: 0, model: null, input_tokens: 0, output_tokens: 0, cost_usd: 0 },
+    policy_version: null,
     ...overrides,
   };
 }

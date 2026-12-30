@@ -2,7 +2,12 @@
 
 import { useTranslations } from "next-intl";
 import { useChat } from "@/hooks/useChat";
-import { connectionOf, lastDecisionOf, lastProtocolOf } from "@/lib/conversation/selectors";
+import {
+  connectionOf,
+  hasTrace,
+  lastDecisionOf,
+  lastProtocolOf,
+} from "@/lib/conversation/selectors";
 import { proposalFor } from "@/lib/credit/proposals";
 import { AnswerCards } from "./AnswerCards";
 import { ChatFooter } from "./ChatFooter";
@@ -32,6 +37,7 @@ export function ChatContainer() {
         connection={connection}
         customerName={session.authenticated ? session.user_name : null}
         onEndService={session.authenticated ? chat.restart : null}
+        hasTrace={hasTrace(messages)}
       />
 
       <div className="mx-auto flex w-full max-w-6xl flex-1 gap-4 overflow-hidden md:p-4">

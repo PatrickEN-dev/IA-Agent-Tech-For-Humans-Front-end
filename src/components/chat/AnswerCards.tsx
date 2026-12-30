@@ -1,6 +1,7 @@
 "use client";
 
 import { CreditCards, type CreditCardsContext } from "@/components/credit/CreditCards";
+import { TracePanel } from "@/components/trace/TracePanel";
 import type { AssistantMessage } from "@/types/chat";
 import { SERVICES, type ChipKey } from "./chips";
 import { InsightNote } from "./InsightNote";
@@ -37,6 +38,7 @@ export function AnswerCards({ message, isLatest, disabled, onChip, credit }: Ans
         />
       )}
       <CreditCards message={message} disabled={disabled} context={credit} />
+      <TracePanel trace={message.trace} />
     </>
   );
 }
