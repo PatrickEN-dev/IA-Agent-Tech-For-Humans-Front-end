@@ -4,131 +4,157 @@
 
 [![CI](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Front-end/actions/workflows/ci.yml/badge.svg)](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Front-end/actions/workflows/ci.yml)
 
-Interface de chat para o assistente de IA de um banco fictício, em português e inglês. A lógica da
-conversa fica no [back-end](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end)
-(Python, FastAPI); este app a apresenta.
+A interface web do assistente de IA de um banco fictício, em português e inglês: a IA ajuda a ler a
+mensagem, o código decide o crédito, o cliente confirma, uma pessoa pode revisar, e dá para conferir cada
+passo.
 
-**[Demonstração](https://ia-agent-tech-for-humans-frontend.vercel.app/)**. Abre no idioma do seu
-navegador, sem criar conta. A API dorme quando fica parada e leva cerca de 35 segundos para acordar.
+**[Abrir a demonstração](https://ia-agent-tech-for-humans-frontend.vercel.app)**. Não precisa criar conta.
+A API usa um plano gratuito que dorme, então a primeira resposta pode levar cerca de 35 segundos.
 
-Três roteiros guiados são o caminho mais curto. Cada link abre um deles direto:
+![Um pedido negado: os valores, o motivo e o que mudaria o resultado](docs/screenshots/decision-1280-pt.png)
 
-| Roteiro | O que mostra |
+## Em 60 segundos
+
+Cada link já entra como um cliente fictício e mostra onde clicar.
+
+| Roteiro | O que acontece |
 |---|---|
-| [`/pt?scene=denial`](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=denial) | Um pedido negado, com a regra que negou e o que mudaria o resultado |
-| [`/pt?scene=review`](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=review) | Um pedido vai para uma pessoa, e você vira o analista que decide |
-| [`/pt?scene=cost`](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=cost) | O que decidiu cada resposta, quanto tempo levou e quanto custou |
+| [Ver um pedido negado, e por quê](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=denial) | Maria pede R$ 15.000 com um score que permite R$ 1.000. O cartão mostra a regra que negou e o que mudaria o resultado |
+| [Enviar um pedido ao analista, e ser o analista](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=review) | Fernanda pede mais do que o sistema aprova sozinho. Você confirma o pedido, decide na mesa de crédito e encontra a resposta na conversa |
+| [Ver quanto custou cada resposta](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=cost) | Camila faz três perguntas. Embaixo de cada resposta: o que a decidiu, em quanto tempo e a que custo |
 
-Há mais duas páginas: [`/pt/how-it-works`](https://ia-agent-tech-for-humans-frontend.vercel.app/pt/how-it-works)
-explica a arquitetura com números ao vivo e deixa você tentar enganar o guarda da saída, e
-[`/pt/review`](https://ia-agent-tech-for-humans-frontend.vercel.app/pt/review) é a mesa de crédito.
+Com mais tempo, a página [Como funciona](https://ia-agent-tech-for-humans-frontend.vercel.app/pt/how-it-works)
+tem números ao vivo, o resultado dos testes com os erros à mostra e um laboratório em que você escreve no
+lugar do modelo e tenta passar pelo guarda.
 
-**Tecnologias:** Next.js 16 (App Router) · React 19 · TypeScript · next-intl 4 · Tailwind CSS 3 ·
-Vitest · Playwright
+| [Primeira tela](docs/screenshots/first-screen-1280-pt.png) | [Decisão](docs/screenshots/decision-1280-pt.png) | [O que decidiu](docs/screenshots/trace-1280-pt.png) | [Mesa de crédito](docs/screenshots/desk-1280-pt.png) |
+|---|---|---|---|
+| ![Primeira tela no celular](docs/screenshots/first-screen-375-pt.png) | ![Decisão no celular](docs/screenshots/decision-375-pt.png) | ![O que decidiu a resposta, no celular](docs/screenshots/trace-375-pt.png) | ![Mesa de crédito no celular](docs/screenshots/desk-375-pt.png) |
 
-## Decisões que valem a leitura
+Este repositório é a interface. A conversa, a política de crédito e as avaliações ficam no
+[back-end](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end).
 
-- **A interface nunca lê as frases do assistente.** Botões, máscara, teclado e progresso saem de campos
-  tipados (`state`, `expects`, `pending_offer`, `proposed_action`, `available_actions`). Uma versão
-  anterior procurava a palavra "deseja" para mostrar Sim e Não, e parou de funcionar assim que uma
-  resposta veio em inglês.
-- **A conversa mora fora do React.** Trocar de idioma muda de rota e desmonta a página, e o estado de um
-  componente iria junto. O `ConversationStore` é um objeto comum, um por aba, o que também permite testar
-  as corridas sem navegador.
-- **Encerrar é definitivo.** Cada atendimento tem um número e um sinal de cancelamento. Uma resposta que
-  chega depois do fim não traz de volta os dados do cliente anterior.
-- **Uma mensagem que falhou pode ser reenviada sem risco.** O reenvio usa o mesmo `client_message_id`, e
-  o servidor devolve a resposta guardada em vez de agir duas vezes. Quando a resposta não chega, a tela
-  diz "Sem resposta", e não "Não enviada", porque o pedido pode ter sido atendido.
-- **As máscaras respeitam o que você digitou.** `5/3/1990`, `1990-05-15` e `15051990` são entendidos como
-  datas, sem que nenhum dígito mude de lugar. Os testes digitam cada caso tecla a tecla.
-- **As páginas saem prontas do build nos dois idiomas**, então a tela abre enquanto a API ainda acorda.
-  Isso impede uma Content-Security-Policy com nonce. A política estática, com o que ela cobre e o que não
-  cobre, está explicada em [next.config.mjs](next.config.mjs).
-- **A API sabe quem está chamando, e o navegador não consegue mentir sobre isso.** O `/api` passa por uma
-  [rota no servidor](src/lib/proxy/forward.ts) que descarta tudo o que não está em uma lista de
-  cabeçalhos e acrescenta um segredo compartilhado e o endereço do visitante, escrito pela Vercel. Sem
-  isso, todos chegariam à API com o mesmo endereço e dividiriam um só limite de uso.
-- **Os prazos crescem de dentro para fora.** O proxy desiste em 50 s, a função seria encerrada em 60 s e o
-  navegador espera 65 s. Assim uma API dormindo aparece como "ainda iniciando", e não como uma falha
-  qualquer. A conta está em [timeouts.ts](src/lib/proxy/timeouts.ts).
-- **A rede não é confiável.** Um 200 que não traz o JSON esperado vira um erro comum, com nova tentativa.
-  Os campos que um back-end antigo não manda são completados em um lugar só, o `wire.ts`.
+## O que vale o seu tempo
 
-## Interface
+Passe o mouse sobre o link de um teste para ver o nome dele.
 
-Direção visual de portal bancário corporativo: superfícies sólidas com bordas de 1 px, raio de 6 px, um
-único azul-marinho institucional, verde e vermelho apenas com significado funcional, sem gradientes, vidro
-ou animações decorativas.
+1. **A tela nunca lê as frases do assistente.** Botões, teclado e máscaras saem de campos tipados, porque
+   uma versão antiga procurava a palavra "deseja" na resposta e ficou sem os botões Sim e Não quando a
+   resposta veio em inglês.
+   [chips.ts](src/components/chat/chips.ts) ·
+   [teste](src/components/chat/chips.test.ts "o texto da mensagem nunca cria botões")
+2. **Uma resposta perdida nunca vira um segundo pedido.** O reenvio leva o mesmo id, então a API pode
+   devolver a resposta que guardou, e a tela diz "Sem resposta" em vez de "Não enviada", porque o pedido
+   pode ter sido atendido.
+   [store.ts](src/lib/conversation/store.ts) ·
+   [teste do reenvio](src/lib/conversation/store.turns.test.ts "uma mensagem que falhou é reenviada com o mesmo id e vai para o fim da conversa") ·
+   [teste da confirmação](e2e/credit.spec.ts "sem resposta do servidor, a proposta continua e repetir usa o mesmo id")
+3. **A conversa mora fora do React, e encerrar é definitivo.** Trocar de idioma desmonta a página sem perder
+   nenhuma mensagem, e uma resposta que chega depois do fim não traz de volta os dados do cliente anterior.
+   [store.ts](src/lib/conversation/store.ts) ·
+   [teste do idioma](e2e/languages.spec.ts "trocar de idioma mantém a conversa, e o próximo turno já vai no idioma novo") ·
+   [teste do fim](e2e/failures.spec.ts "encerrar com uma resposta a caminho não traz o cliente anterior de volta")
+4. **API dormindo é um caso normal.** As páginas saem prontas do build, um roteiro escolhido cedo demais
+   começa sozinho, e os prazos crescem de dentro para fora (50 s no proxy, 60 s na função, 65 s no
+   navegador), para o visitante receber a explicação, e não uma falha qualquer.
+   [timeouts.ts](src/lib/proxy/timeouts.ts) ·
+   [teste do roteiro](e2e/entry.spec.ts "um roteiro escolhido com o servidor dormindo começa sozinho quando ele acorda") ·
+   [teste dos prazos](src/lib/proxy/headers.test.ts "cada camada espera mais que a de dentro, e todas mais que o servidor leva para acordar")
+5. **A API sabe qual visitante está chamando, e o navegador não consegue forjar isso.** O `/api` passa por
+   uma rota no servidor que descarta todo cabeçalho fora de uma lista curta e acrescenta um segredo
+   compartilhado e o endereço escrito pela Vercel. Sem isso, um visitante poderia gastar o limite de uso de
+   todos.
+   [headers.ts](src/lib/proxy/headers.ts) ·
+   [teste](e2e/proxy.spec.ts "o pedido chega inteiro à API, sem o que o navegador tentou forjar")
+6. **O site mostra os próprios erros.** A página Como funciona lista frases que as regras ainda leem errado
+   e diz em qual número confiar, porque não dá para conferir uma página que só tem números bons.
+   [evalSummary.ts](src/components/how/evalSummary.ts) ·
+   [teste da lista](src/components/how/numbers.test.tsx "lista as frases erradas quando o relatório as traz") ·
+   [teste da ordem](src/components/how/numbers.test.tsx "o conjunto de validação aparece entre os reservados, e o maior vem primeiro")
+7. **As máscaras nunca trocam um dígito de lugar.** `5/3/1990`, `1990-05-15` e `15051990` são datas que as
+   pessoas digitam, então um teste digita datas de nascimento de 1901 a 2015 em sete formatos, tecla a tecla.
+   [masks.ts](src/lib/masks.ts) ·
+   [teste](src/lib/masks.test.ts "nenhuma data de nascimento plausível muda de valor, em nenhum formato aceito")
+8. **A política de conteúdo diz o que ela não segura.** Página que sai pronta do build não pode levar um
+   nonce, então scripts dentro do HTML continuam permitidos, e o arquivo explica o que ainda fica protegido e
+   o que não.
+   [next.config.mjs](next.config.mjs) ·
+   [teste](e2e/security.spec.ts "fetch, beacon, imagem, formulário e script de fora são barrados")
 
-- Tipografia IBM Plex Sans (números tabulares) servida pelo próprio app, então o build não depende do
-  Google.
-- Tema claro e escuro sobre os mesmos tokens de cor (`globals.css`), seguindo o sistema ou o botão da
-  barra.
-- Painel lateral a partir de 768 px, com status, cliente, etapa e serviços. O protocolo só aparece depois
-  de uma decisão de verdade.
-- Linhas "Rótulo: valor" do back-end viram tabela. É só formatação: uma linha não reconhecida aparece como
-  texto.
+## Arquitetura
 
-## Testes
-
-```bash
-npm test                          # 723 testes unitários (Vitest)
-npx playwright install chromium   # só na primeira vez
-npm run test:e2e                  # 201 testes de tela, cada um nos dois idiomas (Playwright)
+```mermaid
+flowchart LR
+    subgraph browser[Navegador]
+        pages["Páginas nos dois idiomas,<br/>prontas desde o build"] --- store["ConversationStore<br/>um por aba, fora do React"]
+        store --> wire["wire.ts<br/>confere cada resposta"]
+    end
+    wire -->|"/api, mesma origem"| proxy["Rota do Next.js<br/>lista de cabeçalhos, endereço do visitante, segredo"]
+    proxy --> api["Back-end, FastAPI<br/>regras, política de crédito, registro das decisões"]
 ```
 
-O CI roda auditoria de dependências, lint, tipos, testes unitários, build e os testes de tela em cada pull
-request. Os testes de tela simulam a API dentro da página, com os tipos do próprio contrato: não precisam
-do back-end nem de rede. A exceção é o proxy, testado no servidor Next de verdade contra uma API de
-mentira (`e2e/upstream.mjs`). A suíte cobre os roteiros, os cards de crédito e a mesa do analista, a troca
-de idioma, a recarga, a sessão expirada, respostas atrasadas, reenvio, foco, a política de conteúdo e o
-layout em 320, 375, 768 e 1280 px, nos temas claro e escuro, conferido com o axe.
+Next.js 16 (App Router), React 19, TypeScript, next-intl 4 e Tailwind CSS 3. O navegador não faz conta de
+crédito: o simulador pergunta à API, porque uma segunda cópia da fórmula um dia discordaria da primeira.
+Todos os textos ficam em [messages/](messages), com as mesmas chaves nos dois idiomas, e um
+[teste](src/i18n/messages.test.ts "têm as mesmas chaves nos dois idiomas") compara os dois arquivos.
 
-Fora da cobertura: o back-end de verdade, aparelhos iOS e Android de verdade, e leitores de tela de verdade.
+## Como rodar
 
-## Rodando localmente
-
-Requer Node 24 (ver `.nvmrc`) e o back-end rodando na porta 8000.
+Suba o [back-end](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end) na porta 8000. Ele
+funciona sem nenhuma chave de API. Depois, com Node 24:
 
 ```bash
 npm install
-cp .env.example .env.local   # BACKEND_URL=http://localhost:8000
+cp .env.example .env.local
 npm run dev                  # http://localhost:3000
 ```
 
-| Variável | Padrão | Para que serve |
-|---|---|---|
-| `BACKEND_URL` | `http://localhost:8000` | Para onde o servidor repassa `/api`. Obrigatória em produção: sem ela o build falha. Na Vercel, uma mudança vale a partir do próximo deploy. |
-| `PROXY_SECRET` | vazia | Prova ao back-end que o pedido passou por este site, para ele contar o limite de uso por visitante. O mesmo valor nos dois lados. Só no servidor: nunca com o prefixo `NEXT_PUBLIC_`. Em desenvolvimento local fica vazia. |
-| `NEXT_PUBLIC_SITE_URL` | detectado na Vercel | Endereço público, para os links canônicos e de compartilhamento |
+| Variável | Para que serve |
+|---|---|
+| `BACKEND_URL` | Para onde o servidor repassa `/api`. Sem ela, o build de produção na Vercel falha |
+| `PROXY_SECRET` | Prova à API que o pedido passou por este site. O mesmo valor nos dois lados, só no servidor, vazia na sua máquina |
+| `NEXT_PUBLIC_SITE_URL` | Endereço público para os links de compartilhamento. A Vercel preenche sozinha |
 
-## Estrutura
+## Como é medido
 
-```
-messages/                 todo texto para o cliente, pt-BR.json e en.json, com as mesmas chaves
-src/
-  proxy.ts                escolhe o idioma em "/", sem tocar em /api
-  i18n/                   idiomas, navegação e metadados das páginas
-  app/[locale]/           chat, /how-it-works, /review, layout, tela de falha, imagem de compartilhamento
-  app/api/[...path]/      a rota que repassa /api ao back-end
-  components/chat/        conversa, campo, respostas sugeridas, progresso, painel
-  components/chat/AnswerCards.tsx   o único lugar onde entra um card abaixo de uma resposta
-  components/entry/       primeira tela e guia dos roteiros
-  components/credit/      cards de decisão, confirmação e simulação
-  components/trace/       o que decidiu cada resposta
-  components/review/      a mesa de crédito
-  lib/conversation/       estado da conversa, leitura das respostas, falhas, o que cada etapa espera
-  lib/scenes/             o andamento dos roteiros
-  lib/proxy/              o que passa entre o navegador e a API
-  lib/                    cliente HTTP, máscaras, formatação, tema
-  services/               chamadas à API
-  types/api.ts            o contrato HTTP
-e2e/                      testes de tela, a API simulada e a API de mentira do proxy
+```bash
+npm test                          # testes unitários (Vitest)
+npx playwright install chromium   # só na primeira vez
+npm run test:e2e                  # testes de tela (Playwright)
 ```
 
-**Para acrescentar um texto**, crie a chave nos dois arquivos de `messages/`. As chaves são tipadas, um
-teste compara os dois catálogos, e o ESLint recusa texto fixo no JSX, inclusive em `aria-label` e `placeholder`.
+São mais de 700 testes unitários e 400 de tela, e cada comando mostra a contagem do dia. Todo teste de tela
+roda uma vez em cada idioma. As telas principais são conferidas em 320, 375, 768 e 1280 px, no claro e no
+escuro, para ver se algo fica cortado e com o axe (WCAG 2.2 AA). O CI roda tudo isso em cada pull request,
+junto com auditoria de dependências, lint, tipos e build.
+
+Os limites:
+
+- Os testes de tela usam uma API simulada. Nenhum deles fala com o back-end de verdade.
+- Só o Chromium foi testado. Nenhum iPhone, Android ou leitor de tela de verdade.
+- O axe encontra parte dos problemas de acessibilidade, e não todos.
+- O [src/docs.test.ts](src/docs.test.ts) falha quando um arquivo, um teste ou um número citado nesta página
+  deixa de existir. Ele não sabe dizer se uma frase ainda descreve bem o projeto.
+
+O quanto o assistente entende as pessoas é medido no back-end, e a página ao vivo mostra o mesmo relatório.
+
+## O que ficou de fora de propósito
+
+- **Texto que aparece palavra por palavra.** O guarda precisa ler a frase inteira antes do cliente.
+- **Biblioteca de estado, de dados ou de componentes.** Uma conversa por aba cabe em uma classe, e o
+  `<dialog>` nativo já prende o foco e fecha com Esc.
+- **Dicas sobre gastos.** Este banco não tem extrato de compras, então a dica seria inventada.
+
+## O que é só da demonstração, e o que um banco de verdade precisaria
+
+| Aqui | Em um banco de verdade |
+|---|---|
+| Entrada com CPF e data de nascimento, ou um clique em um cliente fictício | Autenticação forte, com pelo menos um segundo fator |
+| Quem fez o pedido pode abrir a mesa de crédito e decidir | Um sistema separado, com login de funcionário e regras de quem decide o quê |
+| Um assistente de fora se conecta por MCP com um token copiado à mão, e só se a API estiver com isso ligado | OAuth, com o consentimento na página do próprio banco |
+| Uma API gratuita que dorme e guarda as sessões em memória: se ela reinicia, as conversas acabam | Um servidor sempre no ar, com as sessões em um armazenamento compartilhado |
+| O id da sessão fica no `sessionStorage`, onde um script da página poderia lê-lo | Um cookie `HttpOnly` e uma política de conteúdo com nonce |
+| O texto do modelo nunca foi medido com um modelo de verdade. As avaliações rodam sem modelo ou com imitações que se comportam mal | Uma avaliação com o modelo escolhido, antes de publicar e a cada troca de versão |
 
 ## Licença
 
