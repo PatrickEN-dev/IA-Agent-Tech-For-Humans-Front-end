@@ -106,7 +106,7 @@ export function ChatFooter({
         <>
           {!atTheDoor && !isEntering && (
             // Rolam as respostas, e nunca o campo. A folga em volta é a do contorno do foco.
-            <div className="-mx-1 max-h-[calc(var(--visible-height,100dvh)*0.35)] overflow-y-auto px-1">
+            <div className="-mx-1 -mt-1 max-h-[calc(var(--visible-height,100dvh)*0.35)] overflow-y-auto px-1 pt-1">
               <FlowProgress state={session.state} onCancel={canCancel ? () => onChip("cancel") : null} />
               {step ? (
                 <div className="flex justify-end pb-2.5 pt-0.5">{step}</div>

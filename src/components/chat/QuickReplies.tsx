@@ -42,7 +42,7 @@ export function QuickReplies({
       role="group"
       aria-label={t("group")}
       // Com pouca altura, uma linha só, que rola para o lado. A folga em volta é a do contorno do foco.
-      className="flex flex-wrap justify-end gap-2 pb-2.5 pt-0.5 short:-mx-1 short:flex-nowrap short:justify-start short:overflow-x-auto short:px-1 short:[scrollbar-width:none] short:[&>*]:shrink-0 short:[&>*]:whitespace-nowrap"
+      className="flex flex-wrap justify-end gap-2 pb-2.5 pt-0.5 short:-mx-1 short:pt-1 short:flex-nowrap short:justify-start short:overflow-x-auto short:px-1 short:[scrollbar-width:none] short:[&>*]:shrink-0 short:[&>*]:whitespace-nowrap"
     >
       {chips.map(({ key }, index) => (
         <Button
