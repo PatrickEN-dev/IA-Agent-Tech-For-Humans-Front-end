@@ -1,37 +1,41 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { FoldButton } from "@/components/ui/Fold";
 import { readableTrace } from "@/lib/demo/trace";
+import { cn } from "@/lib/utils";
 import type { TurnTrace } from "@/types/api";
 import { useBehindTheScenes } from "./behindTheScenes";
 import { useTraceSheet } from "./useTraceSheet";
 
-function TraceLine({ trace }: { trace: TurnTrace }) {
-  const t = useTranslations("trace");
+interface TracePanelProps {
+  trace: TurnTrace | null;
+  /** No pé de uma decisão ela é a linha principal, e não uma nota. */
+  inReceipt?: boolean;
+}
+
+function TraceLine({ trace, inReceipt }: TracePanelProps & { trace: TurnTrace }) {
   const { summary, trigger, sheet } = useTraceSheet(trace);
 
   return (
     <>
-      {/* A margem negativa devolve o espaço da área de toque de 44 px: a linha ocupa só a dela. */}
-      <button
+      {/* A margem negativa devolve a folga da área de toque: a linha ocupa só a dela, mesmo quebrada em duas. */}
+      <FoldButton
         {...trigger}
-        className="group -my-2.5 -ml-1 inline-flex min-h-11 items-center self-start text-left text-xs text-ink-muted transition-colors hover:text-ink focus:outline-none"
+        className={cn(
+          "flex w-fit tabular-nums",
+          inReceipt ? "-my-2.5 py-2.5 text-base font-semibold text-ink" : "-my-3 py-3 text-sm text-ink-2"
+        )}
       >
-        {/* A seta corre com o texto: em duas linhas, uma coluna só dela a deixava longe da frase. */}
-        <span className="rounded px-1 leading-snug tabular-nums group-focus-visible:ring-2 group-focus-visible:ring-navy-ink">
-          <span className="sr-only">{t("prefix")}</span> {summary}
-          <ChevronDown size={14} className="ml-1 inline-block align-[-3px]" aria-hidden="true" />
-        </span>
-      </button>
+        {summary}
+      </FoldButton>
       {sheet}
     </>
   );
 }
 
-/** Uma linha discreta abaixo de cada resposta que diz como ela foi decidida. */
-export function TracePanel({ trace }: { trace: TurnTrace | null }) {
+/** Uma linha discreta em cada resposta que diz como ela foi decidida. */
+export function TracePanel({ trace, inReceipt }: TracePanelProps) {
   const shown = useBehindTheScenes();
   const readable = readableTrace(trace);
-  return shown && readable ? <TraceLine trace={readable} /> : null;
+  return shown && readable ? <TraceLine trace={readable} inReceipt={inReceipt} /> : null;
 }

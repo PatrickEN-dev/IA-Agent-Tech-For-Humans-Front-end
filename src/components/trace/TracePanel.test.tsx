@@ -12,7 +12,10 @@ import { TracePanel } from "./TracePanel";
 beforeEach(() => act(() => setBehindTheScenes(true)));
 afterEach(cleanup);
 
-const LINE = { "pt-BR": "Regra · 3 ms · sem modelo", en: "Rule · 3 ms · no model" };
+const LINE = {
+  "pt-BR": "Decidido por regra em 3 ms, sem modelo",
+  en: "Decided by a rule in 3 ms, no model",
+};
 
 describe.each(LOCALES)("bastidores (%s)", (locale) => {
   const copy = MESSAGES[locale].trace;
@@ -25,7 +28,7 @@ describe.each(LOCALES)("bastidores (%s)", (locale) => {
   it("resume a decisão em uma linha e abre os detalhes", () => {
     renderIn(locale, <TracePanel trace={turnTrace()} />);
     const line = screen.getByRole("button", {
-      name: (name) => name.replace(/\s+/g, " ") === `${copy.prefix} ${LINE[locale]}`,
+      name: (name) => name.replace(/\s+/g, " ") === LINE[locale],
     });
     expect(line).toHaveAttribute("aria-expanded", "false");
 
@@ -55,7 +58,7 @@ describe.each(LOCALES)("bastidores (%s)", (locale) => {
     const price = locale === "en" ? "US$ 0.000042" : "US$ 0,000042";
     expect(sheet.getByText(/modelo-x/)).toHaveTextContent(price);
     // O preço também está na linha: um dos roteiros promete comparar o custo de cada resposta.
-    const line = screen.getByRole("button", { name: new RegExp(copy.prefix), hidden: true });
+    const line = document.querySelector("[aria-haspopup]");
     expect(line).toHaveTextContent(price);
     expect(sheet.getByText(copy.understood.model)).toBeInTheDocument();
   });
@@ -127,5 +130,5 @@ it("o interruptor só aparece se alguma resposta tem o que mostrar", () => {
 it("uma origem que esta versão não conhece não quebra a linha", () => {
   const trace = turnTrace({ decided_by: "futuro" as TurnTrace["decided_by"], total_ms: 0.3 });
   renderIn("en", <TracePanel trace={trace} />);
-  expect(screen.getByText("Another source · under 1 ms · no model")).toBeInTheDocument();
+  expect(screen.getByText("Answered in under 1 ms, no model")).toBeInTheDocument();
 });

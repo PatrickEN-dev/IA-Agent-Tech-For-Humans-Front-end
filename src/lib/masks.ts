@@ -7,7 +7,7 @@
  * texto que não parece com o formato esperado passa intacto.
  */
 
-export type MaskKind = "cpf" | "date" | "cep";
+export type MaskKind = "cpf" | "customer_id" | "date" | "cep";
 
 const onlyDigits = (value: string) => value.replace(/\D/g, "");
 
@@ -18,6 +18,18 @@ export function maskCPF(value: string): string {
   if (digits.length <= 6) return `${digits.slice(0, 3)}.${digits.slice(3)}`;
   if (digits.length <= 9) return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6)}`;
   return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
+}
+
+/**
+ * AG-0000-0000, progressiva, com ou sem as letras digitadas.
+ *
+ * O nono dígito fica na tela, ao contrário do que o CPF faz com o décimo segundo: nove dígitos são o
+ * sinal de um número de Social Security, e engoli-lo faria dele um ID qualquer (ver country/ssn.ts).
+ */
+export function maskCustomerId(value: string): string {
+  const digits = onlyDigits(value);
+  if (!digits) return "";
+  return `AG-${[digits.slice(0, 4), digits.slice(4)].filter(Boolean).join("-")}`;
 }
 
 /** 00000-000, progressiva. */
@@ -102,6 +114,11 @@ function groupedDigits(length: number, gaps: number[], apply: Mask["apply"]): Ma
 
 const MASKS: Record<MaskKind, Mask> = {
   cpf: groupedDigits(11, [3, 6, 9], maskCPF),
+  // Um separador fora do lugar (000-12) desfaz a máscara, e o que foi digitado aparece como foi.
+  customer_id: {
+    apply: maskCustomerId,
+    fits: (value) => /^\s*(?:ag[- ]?)?(?:\d{1,4}|\d{4}[- ]?\d{0,5})$/i.test(value),
+  },
   cep: groupedDigits(8, [2, 5], maskCEP),
   date: { apply: maskDate, fits: (value) => /^[\d/.-]*$/.test(value) },
 };

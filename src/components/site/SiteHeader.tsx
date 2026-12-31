@@ -4,7 +4,7 @@ import { ThemeToggle } from "@/components/chat/ThemeToggle";
 import { Wordmark } from "@/components/ui/Wordmark";
 import { Link } from "@/i18n/navigation";
 import { ProjectNav, type PageId } from "./ProjectLinks";
-import { SiteBar } from "./SiteBar";
+import { BAR_EDGE, BAR_TOOLS, SiteBar } from "./SiteBar";
 
 interface SiteHeaderProps {
   current: PageId;
@@ -17,16 +17,13 @@ export function SiteHeader({ current, children }: SiteHeaderProps) {
   return (
     <header>
       <SiteBar>
-        <Link
-          href="/"
-          className="flex h-11 items-center rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-        >
-          <Wordmark tone="light" />
+        <Link href="/" className="relative inline-flex after:absolute after:-inset-x-2 after:-inset-y-2.5">
+          <Wordmark />
         </Link>
-        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 sm:gap-x-4">
+        <div className={BAR_TOOLS}>
           <ProjectNav current={current} />
           <LanguageSwitcher />
-          <ThemeToggle />
+          <ThemeToggle className={BAR_EDGE} />
         </div>
       </SiteBar>
       {children}

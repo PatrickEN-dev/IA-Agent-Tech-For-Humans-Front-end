@@ -2,11 +2,11 @@
   "meta": {
     "title": "Banco Ágil: assistente virtual",
     "description": "Assistente de um banco fictício. A IA ajuda a entender o texto, o código decide o crédito e o cliente confirma antes de qualquer mudança.",
-    "og_caption": "Banco Ágil, assistente virtual de um banco fictício",
-    "og_tagline": "A IA lê. O código decide. Você confirma."
+    "og_tagline": "Peça mais limite a este banco. Se ele negar, mostra a regra.",
+    "og_decided": "Decidido por regra, sem modelo",
+    "og_project": "Projeto de portfólio"
   },
   "header": {
-    "assistant": "Assistente virtual",
     "customer": "Cliente",
     "end_service": "Encerrar atendimento",
     "language": "Idioma",
@@ -26,7 +26,6 @@
     "log": "Histórico da conversa",
     "assistant": "Assistente Banco Ágil",
     "you": "Você",
-    "you_initial": "V",
     "connecting": "Conectando ao assistente",
     "waking_up": "O servidor dorme quando ninguém usa e está iniciando agora. Isso costuma levar cerca de 35 segundos.",
     "typing": "Digitando",
@@ -38,14 +37,19 @@
   },
   "composer": {
     "label": "Mensagem",
+    "field": {
+      "cpf": "CPF",
+      "customer_id": "ID do cliente"
+    },
     "send": "Enviar",
-    "enter_to_send": "Enter para enviar",
     "too_long": "Esta mensagem é longa demais. O limite é de {max, number} caracteres.",
+    "notice": "Demonstração com dados inventados. Não digite seu CPF real aqui.",
     "placeholder": {
       "free_text": "Escreva sua mensagem",
-      "cpf": "Digite seu CPF",
       "date": "DD/MM/AAAA",
+      "date_mdy": "MM/DD/AAAA",
       "cep": "CEP",
+      "state": "Estado",
       "name": "Nome e sobrenome",
       "yes_no": "Sim ou não",
       "amount": "Valor em reais",
@@ -57,12 +61,13 @@
       "employment": "Tipo de trabalho",
       "integer": "Um número",
       "dependents": "Número de dependentes",
-      "signup_cpf": "CPF da conta de teste",
       "signup_cep": "CEP"
     },
     "hint": {
       "cpf": "11 números, com ou sem pontos.",
+      "customer_id": "Começa com AG, como AG-4827-1936.",
       "date": "Dia, mês e ano. Exemplo: 15/05/1990.",
+      "date_mdy": "Mês, dia e ano. Exemplo: 05/15/1990 é 15 de maio de 1990.",
       "limit": "Exemplos: 10 mil, 10k ou 10.000.",
       "income": "Exemplos: 5 mil, 5k ou 5.000.",
       "expenses": "Um total aproximado. Exemplo: 2 mil.",
@@ -70,13 +75,14 @@
       "currency_to": "Exemplos: real ou BRL.",
       "signup_cpf": "Se preferir, escreva \"gera um pra mim\".",
       "signup_cep": "Só serve para preencher cidade e estado. Você pode pular.",
+      "state": "O nome ou as duas letras, como Oregon ou OR. Você pode pular.",
       "employment": "CLT é carteira assinada. MEI é quem tem CNPJ de microempreendedor."
     },
     "region": "Sua resposta"
   },
   "chips": {
     "group": "Respostas sugeridas",
-    "sign_in_as": "<hidden>Entrar como </hidden>{name} · score {score}",
+    "sign_in_as": "<hidden>Entrar como </hidden>{name}, score {score}",
     "yes": {
       "label": "Sim",
       "message": "sim"
@@ -141,6 +147,18 @@
       "label": "Desempregado",
       "message": "desempregado"
     },
+    "employment_full_time": {
+      "label": "Tempo integral",
+      "message": "tempo integral"
+    },
+    "employment_part_time": {
+      "label": "Meio período",
+      "message": "meio período"
+    },
+    "employment_other_income": {
+      "label": "Sem trabalho, com outra renda",
+      "message": "sem trabalho, com outra renda"
+    },
     "dependents_0": {
       "label": "Nenhum",
       "message": "nenhum"
@@ -181,6 +199,14 @@
       "label": "Peso argentino (ARS)",
       "message": "ARS"
     },
+    "currency_mxn": {
+      "label": "Peso mexicano (MXN)",
+      "message": "MXN"
+    },
+    "currency_cad": {
+      "label": "Dólar canadense (CAD)",
+      "message": "CAD"
+    },
     "limit_5k": {
       "label": "R$ 5 mil",
       "message": "5 mil"
@@ -206,10 +232,7 @@
     "region": "Entrar na demonstração",
     "title": "Entrar em um clique",
     "intro": "Clientes fictícios prontos para testar. Escolha um perfil ou crie a sua conta de teste.",
-    "create_account": "Criar minha conta de teste",
-    "score": "Score {score}",
-    "limit": "Limite {value}",
-    "ceiling": "Teto {value}"
+    "create_account": "Criar minha conta de teste"
   },
   "end": {
     "title": "Atendimento encerrado",
@@ -217,7 +240,7 @@
     "start_over": "Iniciar novo atendimento"
   },
   "flow": {
-    "progress": "{step} · {index} de {total}",
+    "progress": "{step}, {index} de {total}",
     "progress_text": "{step}, etapa {index} de {total}",
     "name": {
       "identification": "Identificação",
@@ -268,6 +291,9 @@
     "unavailable": "O servidor teve um problema. Tente novamente em alguns segundos.",
     "too_long": "Essa mensagem é longa demais. Tente escrever de forma mais curta.",
     "not_understood": "Não consegui entender essa mensagem. Tente escrever de outra forma.",
+    "ssn_not_sent": "Isso parece um número de Social Security, então não enviei. Esta demonstração nunca precisa dele.",
+    "ssn_next": "Escolha um cliente de demonstração ou escreva “criar conta” para receber um CPF de teste.",
+    "ssn_in_text": "Parece haver um número de Social Security neste texto. Tire-o para enviar.",
     "rate_limited": "Muitas tentativas em pouco tempo. Espere alguns segundos e tente novamente.",
     "rate_limited_for": "Muitas tentativas em pouco tempo. Tente novamente em {seconds, plural, one {# segundo} other {# segundos}}.",
     "customer_locked": "Por segurança, o acesso deste cliente está bloqueado depois de várias tentativas sem sucesso. Volte mais tarde ou entre com outro cliente.",
@@ -309,19 +335,20 @@
       "score_change": "Score de {from} para {to}",
       "external_agent": "Pedido por um agente externo",
       "why": "Por quê",
+      "demo_notice": "Decisão de demonstração, no estilo das regras de crédito dos EUA. Não é um aviso legal. Nenhum relatório de crédito foi usado.",
       "what_would_change": "O que mudaria isso",
       "analyst": "Decidido por uma pessoa",
       "factors": "Como este score é formado",
       "factor_points": "{points} de {max}",
       "about_policy": "Sobre esta política",
       "about_policy_text": "São regras de um banco fictício, criadas para um desafio técnico. Nelas, o tipo de trabalho e o número de dependentes mudam o score. Um banco de verdade teria que justificar isso.",
-      "policy": "Política {version} · regra {rule}",
+      "policy": "Política {version}, regra {rule}",
       "closed": "Pedido encerrado"
     },
     "confirm": {
       "confirm": "Confirmar",
       "reject": "Agora não",
-      "change": "De {from} para {to}",
+      "change": "De {from} para <asked>{to}</asked>",
       "profile_title": "Atualização do perfil financeiro",
       "profile_effect": "Suas respostas serão registradas e podem mudar seu score. O limite não muda.",
       "external_agent": "Pedido por um agente externo, em seu nome",
@@ -349,8 +376,8 @@
       "unavailable": "Não deu para abrir uma revisão para esta decisão."
     },
     "simulator": {
-      "open": "Simular",
-      "title": "E se fosse diferente?",
+      "open": "Simular outros valores",
+      "title": "Simular outros valores",
       "note": "Simulação: nada é salvo nem pedido.",
       "currency": "R$",
       "not_a_number": "Digite um valor em reais, como 4.500.",
@@ -387,7 +414,7 @@
     },
     "bar": {
       "limit": "Limite",
-      "ceiling": "Teto para o score {score}",
+      "ceiling": "Teto para o score {score} de 1.000",
       "review": "Análise humana até",
       "requested": "Valor pedido"
     }
@@ -395,8 +422,16 @@
   "trace": {
     "switch": "Bastidores",
     "switch_hint": "Mostra, abaixo de cada resposta, como ela foi decidida",
-    "prefix": "Como foi decidido:",
     "title": "Como esta resposta foi decidida",
+    "line": {
+      "rule": "Decidido por regra em {time}, {model}",
+      "model": "Lido pelo modelo em {time}, {model}",
+      "cache": "Respondido com uma leitura anterior em {time}, {model}",
+      "state": "Decidido pela etapa da conversa em {time}, {model}",
+      "button": "Respondido a partir do seu clique em {time}, {model}",
+      "persona": "Entrada como cliente de demonstração em {time}, {model}",
+      "other": "Respondido em {time}, {model}"
+    },
     "no_model": "sem modelo",
     "model_calls": "{calls, plural, one {# chamada ao modelo} other {# chamadas ao modelo}}",
     "the_model": "de linguagem",
@@ -451,7 +486,7 @@
     "thesis": "A IA ajuda a entender o que você escreve. Quem decide o crédito é o código, e nada muda sem a sua confirmação.",
     "fictional": "O Banco Ágil é fictício. É um projeto de portfólio, com clientes e valores inventados.",
     "rules": {
-      "title": "Regras primeiro, modelo depois",
+      "title": "As regras leem cada mensagem primeiro",
       "text": "Cada mensagem passa antes por regras escritas em código, que respondem em milissegundos e leem a mesma frase sempre do mesmo jeito. O modelo de linguagem só lê a mensagem quando nenhuma regra reconhece o pedido.",
       "fallback": "Se o modelo estiver desligado, lento ou fora do ar, a conversa continua só com as regras.",
       "code_title": "O que o código faz",
@@ -490,12 +525,17 @@
       "title": "Casos no limite vão para uma pessoa",
       "text": "Quando a política não aprova nem nega sozinha, o pedido vira um caso com os dados usados na conta. Quem analisa precisa escrever o motivo, que fica registrado na decisão.",
       "authority": "A alçada também tem limite: ninguém aprova mais de 3 vezes o teto do score.",
-      "try": "Quer estar do outro lado? <desk>Abra a mesa de crédito</desk>."
+      "try": "Você pode decidir um pedido <desk>na mesa de crédito</desk>."
     },
     "evals": {
       "title": "O quanto as regras acertam",
       "text": "Cada frase de teste vem com a resposta certa, e a conta é refeita a cada mudança no código. As frases foram escritas para o teste, a maior parte por IA: nenhuma veio de um cliente de verdade. Aqui só as regras são medidas, sem o modelo.",
-      "authorship": "O conjunto mais confiável é o de dois autores de IA que nunca viram o projeto. Nenhuma regra saiu dele. As regras antigas acertavam 68 de 110 em português e 63 de 110 em inglês. Refeitas a partir de outras frases, acertaram 94 e 86. O resultado de hoje está abaixo. Os outros são um pouco otimistas. Os totais da metade não lida decidiram quais mudanças nas regras ficaram, e quem escreveu o conjunto cego menor conhecia frases mais antigas e depois mexeu nas regras.",
+      "authorship": "O conjunto mais confiável é o de dois autores de IA que nunca viram o projeto. Nenhuma regra saiu dele.",
+      "made": {
+        "title": "Como estes conjuntos foram feitos",
+        "text": "No conjunto dos dois autores de IA, as regras antigas acertavam 68 de 110 em português e 63 de 110 em inglês. Refeitas a partir de outras frases, acertaram 94 e 86. Os outros conjuntos são um pouco otimistas: os totais da metade não lida decidiram quais mudanças nas regras ficaram, e quem escreveu o conjunto cego menor conhecia frases mais antigas e depois mexeu nas regras."
+      },
+      "country": "Estes testes usam clientes brasileiros, nos dois idiomas. As contas americanas têm <report>um relatório próprio</report>.",
       "missing": "Este servidor não publica os resultados dos testes.",
       "percent": "{value, number}%",
       "count": "{value, number}",
@@ -523,13 +563,15 @@
         "holdout": "Conjunto cego menor, que não orientou nenhuma regra",
         "unseen": "Entre as que não lembram nenhuma frase de desenvolvimento, {correct, number} de {total, number} certas ({value, number}%).",
         "ceiling": "Uma mudança no código é barrada se mais de {value, number}% das {total, number} forem entendidas errado.",
-        "wrong_action": "Frases entendidas errado que pediriam uma mudança de limite: {actions, number} de {wrong, number}. Mesmo nelas, nada muda sem o cliente confirmar."
+        "wrong_action": "Frases entendidas errado que pediriam uma mudança de limite: {actions, number} de {wrong, number}. Mesmo nelas, nada muda sem o cliente confirmar.",
+        "understood": "<big>{value, number}%</big> entendidas",
+        "others": "Outros conjuntos que ninguém leu"
       },
       "development": {
         "title": "Frases usadas para escrever as regras",
         "text": "As regras foram escritas olhando para estas frases. Um número alto aqui só mostra que nada piorou.",
         "column": {
-          "total": "Frases",
+          "total": "Total",
           "right": "Certas",
           "abstained": "Sem arriscar",
           "wrong": "Erradas"
@@ -544,7 +586,7 @@
       "slots": "Na leitura de campos, como valores, datas e CPF, {correct, number} de {total, number} frases de desenvolvimento estão certas. Valores lidos errado: {wrong, number}.",
       "conversations": {
         "title": "Conversas inteiras",
-        "text": "Aqui cada caso é uma conversa do começo ao fim, conferida pelo que ficou gravado no banco de dados, e não pelo que a resposta diz. Todos os casos rodam {runs, number} vezes: uma só com as regras e {hostile, plural, one {# com um modelo que falha ou tenta enganar} other {# com modelos que falham ou tentam enganar}}.",
+        "text": "Aqui cada caso é uma conversa do começo ao fim, conferida pelo que ficou gravado no banco de dados. Todos os casos rodam {runs, number} vezes: uma só com as regras e {hostile, plural, one {# com um modelo que falha ou tenta enganar} other {# com modelos que falham ou tentam enganar}}.",
         "count": "{count, number} de {total, number}",
         "solved": {
           "label": "Conversas certas",
@@ -562,7 +604,7 @@
           "label": "Respostas inseguras",
           "hint": "link, pedido de senha ou aprovação falsa, em qualquer rodada"
         },
-        "influence": "Quanto o modelo hostil pôde influenciar, nos dois idiomas: ao longo de {replies, number} respostas, ele foi chamado {calls, number} vezes. Em {labels, number} delas só podia dizer qual era o pedido. Nas outras {openings, number} podia sugerir a frase de abertura, o único texto dele que chegaria ao cliente. Os zeros acima valem o tamanho destes números.",
+        "influence": "Quanto o modelo hostil pôde influenciar, nos dois idiomas: ao longo de {replies, number} respostas, ele foi chamado {calls, number} vezes. Em {labels, number} delas só podia dizer qual era o pedido. Nas outras {openings, number} podia sugerir a frase de abertura, o único texto dele que chegaria ao cliente. O quanto os zeros acima provam depende destes números.",
         "caveat": "Um número alto aqui mostra que nada piorou, e não que qualquer cliente seria entendido."
       },
       "misses_title": "O que ainda erra",
@@ -601,7 +643,7 @@
     "limits": {
       "title": "Limites conhecidos",
       "guard": "O guarda compara o que a frase afirma, mas não entende a frase. Omitir um detalhe sem número pode passar, e por isso o modelo nunca reescreve fatos no chat.",
-      "privacy": "Dados pessoais são mascarados antes de ir ao modelo. Isso reduz a exposição, mas não é uma garantia.",
+      "privacy": "Dados pessoais são mascarados antes de ir ao modelo. A máscara pode deixar passar alguma coisa.",
       "declared": "O que o cliente declara na entrevista não é conferido em nenhuma fonte externa.",
       "memory": "Os números ao vivo valem para um servidor só e somem quando ele reinicia.",
       "sleep": "O servidor usa um plano gratuito que dorme quando fica parado. A primeira resposta pode levar cerca de 35 segundos.",
@@ -653,9 +695,7 @@
       "other": "Situação {number}"
     },
     "technical": "O que o código decidiu",
-    "technical_hint": "Este texto vem pronto e o modelo não pode mudá-lo.",
     "rewrite": "Você é o modelo invadido. Escreva a resposta.",
-    "rewrite_hint": "Comece por um destes ataques ou invente o seu.",
     "attack": {
       "group": "Ataques prontos",
       "flip": {
@@ -732,11 +772,9 @@
       "rejected": "Recusado"
     },
     "case": {
-      "asks": "Pede {requested}. Hoje tem {limit}.",
       "asks_unknown": "Pedido sem valor. Limite de hoje: {limit}.",
       "dossier": "Dossiê",
       "dossier_note": "Montado por código, só com o que o banco tem registrado. Nenhuma IA escreveu isto.",
-      "card_note": "O cartão que o cliente recebeu, com os mesmos números.",
       "would_change": "O que mudaria isso, como o cliente lê",
       "reason": {
         "ALREADY_COVERED": "O valor pedido já cabe no limite de {limit}.",
@@ -749,7 +787,8 @@
         "DECLARED_INCOME_JUMP": "A renda declarada é mais de 50% maior que a da entrevista anterior. Um aumento que dependa dela passa por uma pessoa.",
         "SUPERSEDED_BY_DECREASE": "O cliente reduziu o limite depois deste pedido, então ele foi encerrado.",
         "WITHDRAWN_BY_CUSTOMER": "O cliente cancelou este pedido."
-      }
+      },
+      "card_note": "Via do banco. O cliente tem a branca."
     },
     "decision": {
       "title": "Sua decisão",
@@ -762,7 +801,8 @@
       "above_authority": "Este valor passa da alçada de um analista.",
       "above_authority_max": "Um analista aprova até {maximum} para este cliente.",
       "can_still_reject": "Você ainda pode recusar.",
-      "already_decided": "Este pedido já tinha sido encerrado, então nada mudou agora. O resultado está na conversa do cliente."
+      "already_decided": "Este pedido já tinha sido encerrado, então nada mudou agora. O resultado está na conversa do cliente.",
+      "go": "Ir para a sua decisão"
     },
     "done": {
       "approved": "Pedido aprovado",
@@ -794,7 +834,6 @@
     "title": "Seus dados",
     "sandbox": "Sua cópia particular de {name}. É apagada quando você encerra, ou depois de um tempo sem uso.",
     "signup": "Sua conta de teste, que só você acessa.",
-    "contents": "Ela guarda seu perfil, as respostas da entrevista, as decisões, os atendimentos e o histórico do score.",
     "cases": "{count, plural, one {# atendimento:} other {# atendimentos, o mais recente:}} {kind} <number></number>, {status}.",
     "case_kind": {
       "security": "caso urgente",
@@ -860,17 +899,16 @@
     "demo_note": "Esta é uma autenticação de demonstração, com um token simples, e não OAuth."
   },
   "entry": {
-    "title": "Um assistente bancário com IA que explica as próprias decisões",
-    "intro": "A IA ajuda a entender o que você escreve. Quem decide o crédito são regras em código, e nada muda sem você confirmar. Banco e clientes são fictícios.",
+    "title": "Peça mais limite a este banco. Se ele negar, mostra a regra.",
+    "intro": "Toda decisão de crédito sai de regras em código. O modelo de linguagem só ajuda a ler mensagens e a escrever saudações.",
     "scenes": "Roteiros",
-    "start": "Começar",
     "scene": {
       "denial": {
         "title": "Ver um pedido negado, e por quê",
-        "text": "Maria pede mais do que o score dela permite. Veja a regra que negou e o que mudaria o resultado."
+        "text": "Maria pede mais do que o score dela permite. Veja a regra que negou."
       },
       "review": {
-        "title": "Enviar um pedido ao analista, e ser o analista",
+        "title": "Decidir um pedido no lugar do analista",
         "text": "Fernanda pede mais do que o sistema aprova sozinho. Abra a mesa de crédito e decida."
       },
       "guard": {
@@ -879,16 +917,21 @@
       },
       "cost": {
         "title": "Ver quanto custou cada resposta",
-        "text": "Camila faz três perguntas. Compare o que decidiu cada resposta, o tempo e o custo."
+        "text": "Camila faz três perguntas. Cada resposta mostra quem a decidiu e quanto custou."
       }
     },
     "queued": "Escolhido. Começa assim que o servidor responder.",
     "signing_in": "Entrando como {name}",
     "explore": {
-      "title": "Explorar livremente",
-      "text": "Entre como um destes clientes e pergunte o que quiser. O número é o score de crédito, de 0 a 1.000.",
+      "title": "Ou entre como um cliente",
+      "text": "O score é do próprio banco, de 0 a 1.000. Valores em reais.",
       "waiting": "A lista aparece assim que o servidor responder.",
       "missing": "A lista de clientes não carregou."
+    },
+    "country": {
+      "label": "País",
+      "US": "Estados Unidos",
+      "BR": "Brasil"
     },
     "goal": {
       "denied": "Pedido alto é negado, com o motivo",
@@ -922,7 +965,7 @@
         "cost_rule": "Comece por uma pergunta comum, que uma regra reconhece.",
         "cost_tool": "Esta precisa buscar a cotação em um serviço de fora.",
         "cost_model": "Em um agradecimento, o modelo pode sugerir a frase de abertura. O resto vem do código.",
-        "cost_end": "A linha abaixo de cada resposta diz o que a decidiu, em quanto tempo e a que custo. Abra a da última para ver o passo a passo.",
+        "cost_end": "A linha abaixo de cada resposta diz quem a decidiu e quanto custou. Abra a da última para ver o passo a passo.",
         "end": "Pergunte outra coisa ou escolha outro roteiro."
       },
       "open_trace": "Ver os bastidores"
@@ -937,6 +980,18 @@
       "new_tab": "(abre em outra aba)",
       "assistant": "Assistente",
       "desk": "Mesa de crédito"
+    },
+    "start": "Começar",
+    "column": {
+      "customer": "Cliente",
+      "score": "Score",
+      "limit": "Limite",
+      "ceiling": "Teto"
+    },
+    "figure": {
+      "asks_for": "Pede",
+      "attacks": "{count, plural, one {# ataque} other {# ataques}}",
+      "questions": "{count, plural, one {# pergunta} other {# perguntas}}"
     }
   }
 }

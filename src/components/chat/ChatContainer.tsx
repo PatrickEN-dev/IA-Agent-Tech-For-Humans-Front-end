@@ -110,17 +110,18 @@ export function ChatContainer() {
       <div
         // Escondida até o React chegar, se há uma conversa a retomar (ver public/theme.js).
         data-first-screen={atTheDoor || undefined}
+        // Sem margem: no celular uma folha vai de uma borda da janela à outra. Quem recua é o texto (ver
+        // `column` em globals.css).
         // min-h-0: com letra grande a barra do topo ocupa duas linhas, e o que sobra ainda é o limite daqui.
-        // Celular deitado: as margens em volta da conversa custavam uma linha de texto cada.
-        className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 gap-4 overflow-hidden md:p-4 md:short:gap-0 md:short:p-0"
+        className="flex min-h-0 flex-1 overflow-hidden"
       >
         <main
           className={cn(
             // relative: sem ele, os textos só para leitor de tela (absolutos) esticavam a página.
-            "relative flex min-w-0 flex-1 flex-col overflow-hidden bg-surface md:rounded md:border md:border-line md:short:rounded-none md:short:border-y-0",
-            // No celular a tela inicial é uma página, e o campo vem no fim dela: preso embaixo, ele
-            // deixava à vista um roteiro só. Com o celular deitado, nenhum.
-            atTheDoor && "max-md:overflow-y-auto short:overflow-y-auto"
+            "relative flex min-w-0 flex-1 flex-col overflow-hidden",
+            // A tela inicial é uma página, e o campo vem no fim dela. Preso embaixo, ele deixava à vista um
+            // roteiro só em um celular ou em um notebook baixo; com o celular deitado, nenhum.
+            atTheDoor && "overflow-y-auto"
           )}
           aria-label={t("region")}
         >
@@ -144,6 +145,8 @@ export function ChatContainer() {
                     if (phase === "failed" || state.demoStatus === "failed") retry();
                   }}
                   onSelectPersona={chat.loginAsPersona}
+                  onCreateAccount={chat.startSignup}
+                  onChooseCountry={chat.chooseCountry}
                   onRetry={retry}
                 />
               )
@@ -169,8 +172,8 @@ export function ChatContainer() {
           {(phase === "ready" || (atTheDoor && phase === "connecting")) && (
             <ChatFooter
               session={footerSession}
-              // Na tela inicial os clientes já estão na lista, acima ou ao lado.
-              demo={atTheDoor ? { ...demo, personas: [] } : demo}
+              // Na tela inicial os clientes e o cadastro já estão na lista, acima ou ao lado.
+              demo={atTheDoor ? { ...demo, personas: [], signupEnabled: false } : demo}
               pending={pending}
               // Enquanto um roteiro entra, o foco espera pelo botão do primeiro passo.
               atTheDoor={atTheDoor || scenes.queued !== null}
@@ -201,7 +204,16 @@ export function ChatContainer() {
         {/* Com rolagem própria: em um notebook de 650 px de altura o painel não cabe inteiro. `relative`
             prende a ela os textos só para leitor de tela, que são absolutos: soltos, eles esticavam a
             página, que rolava até uma área vazia. */}
-        <div className="relative hidden w-[280px] shrink-0 overflow-y-auto md:block lg:w-[300px]">
+        {/* Cada largura é a do texto, mais o intervalo até a conversa sem os 32 px que já são dela. Na tela
+            inicial a coluna é uma tabela de clientes, e precisa de mais. */}
+        <div
+          className={cn(
+            "column relative hidden shrink-0 overflow-y-auto pb-6 [--column-right:var(--gutter)] md:block min-[1100px]:[--column-left:40px]",
+            atTheDoor
+              ? "w-[calc(344px+var(--gutter))] pt-2.5 [--column-left:24px] min-[1100px]:w-[calc(432px+var(--gutter))]"
+              : "w-[calc(224px+var(--gutter))] pt-3 [--column-left:16px] min-[1100px]:w-[calc(280px+var(--gutter))]"
+          )}
+        >
           <SidePanel {...panel} />
         </div>
       </div>

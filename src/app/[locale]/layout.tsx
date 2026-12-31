@@ -3,6 +3,8 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { siteUrl } from "@/i18n/metadata";
 import { routing } from "@/i18n/routing";
+import { CountryProvider } from "@/lib/country/CountryProvider";
+import { US_MESSAGES } from "@/lib/country/messages";
 import { RootDocument } from "../document";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,8 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0f2a4a" },
-    { media: "(prefers-color-scheme: dark)", color: "#224876" },
+    { media: "(prefers-color-scheme: light)", color: "#d5d9d4" },
+    { media: "(prefers-color-scheme: dark)", color: "#202422" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -31,9 +33,12 @@ export function generateStaticParams() {
 export const dynamicParams = false;
 
 export default async function LocaleLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
   return (
-    <RootDocument locale={await getLocale()}>
-      <NextIntlClientProvider>{children}</NextIntlClientProvider>
+    <RootDocument locale={locale}>
+      <NextIntlClientProvider>
+        <CountryProvider us={US_MESSAGES[locale]}>{children}</CountryProvider>
+      </NextIntlClientProvider>
     </RootDocument>
   );
 }

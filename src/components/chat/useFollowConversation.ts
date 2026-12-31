@@ -93,10 +93,10 @@ export function useFollowConversation({
       return;
     }
 
-    const bubble = list.querySelector<HTMLElement>(`[data-message-id="${last.id}"]`);
-    // A primeira mensagem de um remetente leva junto a linha com o nome e a hora dele: parar no balão
-    // deixava essa linha cortada ao meio na borda de cima.
-    const block = bubble?.matches("[data-group-start]") ? bubble.parentElement : bubble;
+    const said = list.querySelector<HTMLElement>(`[data-message-id="${last.id}"]`);
+    // A primeira mensagem de um remetente leva junto o nome e a hora dele: no celular eles ficam em uma linha
+    // acima, e parar no texto deixava essa linha cortada ao meio na borda de cima.
+    const block = said?.matches("[data-group-start]") ? said.closest("[data-entry]") : said;
     const end = list.scrollHeight - list.clientHeight;
     const start = block
       ? block.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop

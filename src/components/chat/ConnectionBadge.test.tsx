@@ -7,16 +7,21 @@ afterEach(cleanup);
 
 describe.each(LOCALES)("sinal da conexão (%s)", (locale) => {
   const copy = MESSAGES[locale].connection;
+  const draw = (connection: "connecting" | "online" | "offline") => {
+    const { container } = renderIn(locale, <ConnectionBadge connection={connection} compact />);
+    return container.querySelector("svg")?.innerHTML;
+  };
 
-  it("fora do ar tem uma forma própria, e não só outra cor", () => {
-    const { container } = renderIn(locale, <ConnectionBadge connection="offline" compact onNavy />);
-    expect(container.querySelector("svg")).toBeInTheDocument();
+  it("cada estado com algo a dizer tem um desenho próprio, e não só outra cor", () => {
+    const [connecting, offline] = [draw("connecting"), draw("offline")];
+    expect(connecting).toBeTruthy();
+    expect(offline).toBeTruthy();
+    expect(offline).not.toBe(connecting);
     expect(screen.getByText(copy.offline)).toBeInTheDocument();
   });
 
-  it.each(["online", "connecting"] as const)("%s continua sendo um ponto", (connection) => {
-    const { container } = renderIn(locale, <ConnectionBadge connection={connection} compact />);
-    expect(container.querySelector("svg")).toBeNull();
-    expect(screen.getByText(copy[connection])).toBeInTheDocument();
+  it("na barra, tudo certo só se ouve", () => {
+    expect(draw("online")).toBeUndefined();
+    expect(screen.getByText(copy.online).closest(".sr-only")).not.toBeNull();
   });
 });

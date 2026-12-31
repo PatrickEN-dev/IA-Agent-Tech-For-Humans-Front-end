@@ -2,12 +2,15 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { INITIAL_STATE, type ConversationState } from "@/lib/conversation/state";
-import { SCENARIOS } from "@/lib/scenarios";
+import { formatMoney } from "@/lib/format";
+import { DENIAL_FIGURES, REVIEW_REQUEST, SCENARIOS } from "@/lib/scenarios";
 import { setBehindTheScenes } from "@/components/trace/behindTheScenes";
 import { TracePanel } from "@/components/trace/TracePanel";
 import { persona, turnTrace } from "@/test/builders";
 import { LOCALES, MESSAGES, renderIn } from "@/test/render";
+import { countryStore } from "@/lib/country/store";
 import type { TurnTrace } from "@/types/api";
+import { CountryControl } from "./CountryControl";
 import { PersonaList } from "./PersonaList";
 import { SceneGuide } from "./SceneGuide";
 import { ScenarioPicker } from "./ScenarioPicker";
@@ -18,15 +21,23 @@ const MARIA = persona({ id: "maria", goal_code: "denied" });
 const AWAKE: Partial<ConversationState> = {
   phase: "ready",
   demoStatus: "ready",
-  demo: { personas: [MARIA], notice: null, signupEnabled: true },
+  demo: { personas: [MARIA], enabled: true, signupEnabled: true },
 };
 const ASLEEP: Partial<ConversationState> = { pending: true, slow: true, waitingSince: Date.now() };
 
 describe.each(LOCALES)("tela inicial (%s)", (locale) => {
   const copy = MESSAGES[locale].entry;
+  /** O primeiro roteiro se chama "Começar: ...", e os outros só pelo título. */
+  const denial = `${copy.start}: ${copy.scene.denial.title}`;
 
   function picker(changes: Partial<ConversationState>, queued: "denial" | null = null) {
-    const handlers = { onChoose: vi.fn(), onSelectPersona: vi.fn(), onRetry: vi.fn() };
+    const handlers = {
+      onChoose: vi.fn(),
+      onSelectPersona: vi.fn(),
+      onCreateAccount: vi.fn(),
+      onChooseCountry: vi.fn(),
+      onRetry: vi.fn(),
+    };
     const chat = { ...INITIAL_STATE, ...changes };
     renderIn(locale, <ScenarioPicker chat={chat} queued={queued} {...handlers} />);
     return { ...handlers, rows: within(screen.getByRole("list", { name: copy.scenes })) };
@@ -35,8 +46,7 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
   it("com o servidor dormindo, os roteiros funcionam e a espera é explicada", () => {
     const { rows, onChoose } = picker(ASLEEP, "denial");
     expect(rows.getAllByRole("listitem")).toHaveLength(4);
-    const chosen = rows.getByRole("link", { name: copy.scene.denial.title });
-    expect(rows.queryByText(copy.start)).toBeNull();
+    const chosen = rows.getByRole("link", { name: denial });
     expect(chosen).toHaveAccessibleDescription(`${copy.scene.denial.text} ${copy.queued}`);
     expect(screen.getByText(new RegExp(copy.wake.text))).toHaveTextContent(copy.wake.queued);
     // O foco continua no botão, e quem usa leitor de tela precisa ouvir que o clique valeu.
@@ -47,7 +57,13 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
   });
 
   it("quem ouviu que o servidor estava acordando ouve também que ele acordou", () => {
-    const handlers = { onChoose: vi.fn(), onSelectPersona: vi.fn(), onRetry: vi.fn() };
+    const handlers = {
+      onChoose: vi.fn(),
+      onSelectPersona: vi.fn(),
+      onCreateAccount: vi.fn(),
+      onChooseCountry: vi.fn(),
+      onRetry: vi.fn(),
+    };
     const at = (changes: Partial<ConversationState>) => (
       <NextIntlClientProvider locale={locale} messages={MESSAGES[locale]}>
         <ScenarioPicker chat={{ ...INITIAL_STATE, ...changes }} queued={null} {...handlers} />
@@ -71,9 +87,7 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
 
   it("um servidor que responde logo não mostra aviso nenhum", () => {
     const { rows } = picker({ pending: true, waitingSince: Date.now() });
-    // O convite para começar está em uma linha só, e não muda o nome dela no leitor de tela.
-    expect(rows.getAllByText(copy.start)).toHaveLength(1);
-    expect(rows.getByRole("link", { name: copy.scene.denial.title })).toBeInTheDocument();
+    expect(rows.getByRole("link", { name: denial })).toBeInTheDocument();
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
     expect(screen.queryByText(new RegExp(copy.wake.text))).toBeNull();
   });
@@ -91,6 +105,27 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
     expect(rows.getAllByRole("listitem")).toHaveLength(4);
   });
 
+  it.each(["BR", "US"] as const)("cada roteiro mostra o próprio número (%s)", (country) => {
+    const chat = { ...INITIAL_STATE, demo: { personas: [], enabled: true, signupEnabled: true } };
+    const handlers = {
+      onChoose: vi.fn(),
+      onSelectPersona: vi.fn(),
+      onCreateAccount: vi.fn(),
+      onChooseCountry: vi.fn(),
+      onRetry: vi.fn(),
+    };
+    renderIn(locale, <ScenarioPicker chat={chat} queued={null} {...handlers} />, country);
+    const rows = within(screen.getByRole("list", { name: copy.scenes })).getAllByRole("listitem");
+    const money = (value: number) => formatMoney(value, locale, country);
+    const { requested, limit, ceiling } = DENIAL_FIGURES[country];
+    expect(within(rows[0]).getAllByRole("definition").map((value) => value.textContent)).toEqual(
+      [requested, limit, ceiling].map(money)
+    );
+    expect(rows[1]).toHaveTextContent(money(REVIEW_REQUEST[country].amount).replace("\u00a0", " "));
+    expect(rows[2]).toHaveTextContent(/4 (ataques|attacks)/);
+    expect(rows[3]).toHaveTextContent(/3 (perguntas|questions)/);
+  });
+
   it("um roteiro sem o seu cliente some, e toda linha tem um endereço que funciona sem o app", () => {
     const { rows } = picker(AWAKE);
     const prefix = locale === "en" ? "/en" : "/pt";
@@ -102,7 +137,7 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
 
   it("com Ctrl ou Cmd o roteiro abre em outra aba, e esta fica como está", () => {
     const { rows, onChoose } = picker(AWAKE);
-    const row = rows.getByRole("link", { name: copy.scene.denial.title });
+    const row = rows.getByRole("link", { name: denial });
     expect(fireEvent.click(row, { ctrlKey: true })).toBe(true);
     expect(onChoose).not.toHaveBeenCalled();
     expect(fireEvent.click(row)).toBe(false);
@@ -115,10 +150,46 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
     renderIn(locale, <PersonaList personas={[MARIA, old]} onSelect={onSelect} />);
     const [first, second] = screen.getAllByRole("button");
     expect(first).toHaveTextContent(copy.goal.denied);
-    expect(first).toHaveTextContent(/315.*R\$\s500[.,]00.*R\$\s1[.,]000[.,]00/);
+    expect(first).toHaveTextContent(/315.* 500[.,]00.* 1[.,]000[.,]00/);
     expect(second).not.toHaveTextContent(copy.goal.denied);
     fireEvent.click(second);
     expect(onSelect).toHaveBeenCalledWith("antiga");
+  });
+
+  it("cada botão diz o nome das colunas, que o cabeçalho só mostra aos olhos", () => {
+    const denise = persona({
+      id: "denise",
+      nome: "Denise Walker",
+      score: 316,
+      limite_atual: 300,
+      max_limit_for_score: 500,
+      country: "US",
+    });
+    const onSelect = vi.fn();
+    renderIn(locale, <PersonaList personas={[denise]} onSelect={onSelect} />, "US");
+    const { score, limit, ceiling } = copy.column;
+    const numbers = locale === "en" ? ["300.00", "500.00"] : ["300,00", "500,00"];
+    const row = screen.getByRole("button", {
+      name: `Denise Walker ${score} 316 ${limit} ${numbers[0]} ${ceiling} ${numbers[1]} ${copy.goal.denied}`,
+    });
+    fireEvent.click(row);
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith("denise");
+  });
+
+  it("só dá para trocar de país quando a API conhece países", () => {
+    const choose = vi.fn();
+    countryStore.hear(undefined);
+    renderIn(locale, <CountryControl onChoose={choose} />);
+    expect(screen.queryByRole("group")).toBeNull();
+    cleanup();
+
+    countryStore.hear("BR");
+    renderIn(locale, <CountryControl onChoose={choose} />);
+    const control = within(screen.getByRole("group", { name: copy.country.label }));
+    fireEvent.click(control.getByRole("button", { name: copy.country.BR, pressed: true }));
+    expect(choose).not.toHaveBeenCalled();
+    fireEvent.click(control.getByRole("button", { name: copy.country.US, pressed: false }));
+    expect(choose).toHaveBeenCalledExactlyOnceWith("US");
   });
 
   describe("passo a passo", () => {
@@ -133,7 +204,7 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
       index: number,
       { blocked = false, hasDecision = true, trace = turnTrace() }: GuideOptions = {}
     ) {
-      const { steps } = SCENARIOS[id];
+      const { steps } = SCENARIOS.BR[id];
       const handlers = { onSend: vi.fn(), onLeave: vi.fn(), onAnother: vi.fn() };
       const progress = {
         id,
@@ -150,7 +221,7 @@ describe.each(LOCALES)("tela inicial (%s)", (locale) => {
     }
 
     it("mostra a frase exata que o clique manda, e não manda com uma resposta a caminho", () => {
-      const text = SCENARIOS.denial.steps[0];
+      const text = SCENARIOS.BR.denial.steps[0];
       const { onSend } = guide("denial", 0);
       const button = screen.getByRole("button", { name: /“/ });
       expect(button).toHaveTextContent(text.kind === "message" ? text.text[locale] : "");

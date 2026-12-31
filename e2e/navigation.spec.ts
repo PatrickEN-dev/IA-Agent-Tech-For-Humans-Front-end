@@ -65,7 +65,8 @@ for (const width of [320, 375, 768, 1280]) {
         } else {
           await expect(opener).toHaveCount(0);
           const nav = bar.getByRole("navigation", { name: copy.entry.project.nav });
-          await expect(nav.getByRole("link")).toHaveCount(3);
+          // O do GitHub sai da barra no tablet, onde os outros já a enchem.
+          await expect(nav.getByRole("link")).toHaveCount(width < 900 ? 2 : 3);
         }
         await expectTidyBar(page);
         await expectSound(page);

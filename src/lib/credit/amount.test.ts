@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parseReais, scaleFor } from "./amount";
+import { parseAmount, scaleFor } from "./amount";
 
-describe("parseReais", () => {
+describe("parseAmount", () => {
   it.each([
     ["4500", 4500],
     ["4.500", 4500],
@@ -12,11 +12,18 @@ describe("parseReais", () => {
     ["4500,", 4500],
     ["0", 0],
   ])("%s vale %d", (text, value) => {
-    expect(parseReais(text)).toBe(value);
+    expect(parseAmount(text, "BR")).toBe(value);
   });
 
   it.each(["", "abc", "10 mil", "-500", "1.2.3", "12.34.567"])("%j não é um valor", (text) => {
-    expect(parseReais(text)).toBeNull();
+    expect(parseAmount(text, "BR")).toBeNull();
+  });
+
+  it("em uma conta em dólares o cifrão é o dela, e reais são recusados em vez de convertidos", () => {
+    const dollars = ["$4,500", "US$ 4.500", "4500"].map((text) => parseAmount(text, "US"));
+    expect(dollars).toEqual([4500, 4500, 4500]);
+    expect(parseAmount("R$ 4.500", "US")).toBeNull();
+    expect(parseAmount("US$ 4.500", "BR")).toBeNull();
   });
 });
 

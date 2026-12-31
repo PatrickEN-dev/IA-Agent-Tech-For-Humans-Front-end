@@ -1,7 +1,9 @@
 import { vi } from "vitest";
 import type { Click, ClickStorage } from "@/lib/conversation/clicks";
 import { ConversationStore, type SessionIdStorage } from "@/lib/conversation/store";
+import { CountryStore, type ChoiceStorage } from "@/lib/country/store";
 import type { ChatApi } from "@/services/api.service";
+import type { Country } from "@/types/api";
 import { chatResponse } from "./builders";
 
 /** A API do chat sem rede. Cada chamada responde o básico, e o teste troca só o que lhe interessa. */
@@ -46,6 +48,12 @@ export function memoryClicks(): ClickStorage & { value: Click[] } {
   };
 }
 
+/** O país escolhido nesta aba, também na memória. */
+export function memoryChoice(initial: Country | null = null): ChoiceStorage {
+  let choice = initial;
+  return { get: () => choice, set: (country) => void (choice = country) };
+}
+
 /** Promessa que o teste resolve quando quiser: é assim que se segura uma resposta no ar. */
 export function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -60,7 +68,9 @@ export function deferred<T>() {
 /** Um store com respostas de um atendimento qualquer. Vale para os testes de abrir e de conversar. */
 export function openStore(savedId: string | null = null) {
   const api = fakeChatApi({
-    init: async () => chatResponse({ session_id: "S1" }),
+    // A sessão nasce no país pedido, como na API.
+    init: async ({ country }) =>
+      chatResponse({ session_id: "S1", country, currency: country === "US" ? "USD" : "BRL" }),
     sendMessage: async () => chatResponse({ session_id: "S1", message: "Resposta" }),
     resolveAction: async () => chatResponse({ session_id: "S1", message: "Feito" }),
     demoLogin: async () =>
@@ -70,7 +80,8 @@ export function openStore(savedId: string | null = null) {
   });
   const storage = memoryStorage(savedId);
   const clicks = memoryClicks();
-  const store = new ConversationStore(api, storage, clicks);
+  const countries = new CountryStore(memoryChoice());
+  const store = new ConversationStore(api, storage, clicks, countries);
   const texts = () => store.getState().messages.map((message) => message.content);
-  return { api, storage, clicks, store, texts };
+  return { api, storage, clicks, countries, store, texts };
 }

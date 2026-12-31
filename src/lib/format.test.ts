@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDateTime, formatMoney, formatTime, keepMoneyTogether, splitCodes } from "./format";
+import { formatAmount, formatDateTime, formatMoney, formatTime, keepMoneyTogether, splitCodes } from "./format";
 
 describe("formatMoney", () => {
   it.each([
@@ -10,8 +10,21 @@ describe("formatMoney", () => {
     [-50, "-R$ 50,00", "-R$ 50.00"],
   ])("%d", (value, portuguese, english) => {
     // O espaço é o fixo (nbsp), para o valor nunca quebrar de linha depois do "R$".
-    expect(formatMoney(value, "pt-BR").replace("\u00a0", " ")).toBe(portuguese);
-    expect(formatMoney(value, "en").replace("\u00a0", " ")).toBe(english);
+    expect(formatMoney(value, "pt-BR", "BR").replace("\u00a0", " ")).toBe(portuguese);
+    expect(formatMoney(value, "en", "BR").replace("\u00a0", " ")).toBe(english);
+  });
+
+  it.each([
+    [15000, "US$ 15.000,00", "$15,000.00"],
+    [-50, "-US$ 50,00", "-$50.00"],
+  ])("%d em uma conta americana", (value, portuguese, english) => {
+    expect(formatMoney(value, "pt-BR", "US").replace("\u00a0", " ")).toBe(portuguese);
+    expect(formatMoney(value, "en", "US")).toBe(english);
+  });
+
+  it("em uma tabela o valor vai sem a moeda", () => {
+    expect(formatAmount(1500, "pt-BR")).toBe("1.500,00");
+    expect(formatAmount(1500, "en")).toBe("1,500.00");
   });
 });
 
@@ -26,15 +39,21 @@ describe("formatTime", () => {
 describe("formatDateTime", () => {
   it("em português é a data de um extrato, e em inglês o mês vai por extenso", () => {
     const moment = new Date(2026, 11, 30, 14, 5).toISOString();
-    expect(formatDateTime(moment, "pt-BR")).toBe("30/12/2026, 14:05");
-    expect(formatDateTime(moment, "en")).toMatch(/^30 Dec 2026, 2:05\sPM$/);
+    expect(formatDateTime(moment, "pt-BR", "BR")).toBe("30/12/2026, 14:05");
+    expect(formatDateTime(moment, "en", "BR")).toMatch(/^30 Dec 2026, 2:05\sPM$/);
     // O back-end escreve "Sep", e o inglês britânico do navegador escreveria "Sept".
     const september = new Date(2026, 8, 3, 9, 0).toISOString();
-    expect(formatDateTime(september, "en")).toMatch(/^3 Sep 2026, /);
+    expect(formatDateTime(september, "en", "BR")).toMatch(/^3 Sep 2026, /);
+  });
+
+  it("em uma conta americana o mês vem antes do dia, e em português nada muda", () => {
+    const moment = new Date(2026, 11, 30, 14, 5).toISOString();
+    expect(formatDateTime(moment, "en", "US")).toMatch(/^Dec 30, 2026, 2:05\sPM$/);
+    expect(formatDateTime(moment, "pt-BR", "US")).toBe("30/12/2026, 14:05");
   });
 
   it("o que não é data não vira um horário inventado", () => {
-    expect(formatDateTime("ontem", "pt-BR")).toBeNull();
+    expect(formatDateTime("ontem", "pt-BR", "BR")).toBeNull();
   });
 });
 
@@ -43,6 +62,10 @@ describe("splitCodes", () => {
     splitCodes(text)
       .filter((part) => part.isCode)
       .map((part) => part.text);
+
+  it("um ID do cliente fica inteiro, também mascarado", () => {
+    expect(codes("Conta AG-4827-1936, ou AG-****-1936.")).toEqual(["AG-4827-1936,", "AG-****-1936."]);
+  });
 
   it("separa protocolos e regras, e nada se perde", () => {
     const text = "Protocolo BA-2026-7F3K9Q e regra R4-ABOVE-CEILING";

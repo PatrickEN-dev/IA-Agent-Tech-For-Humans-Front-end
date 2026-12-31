@@ -2,12 +2,9 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
-import { formatMoney } from "@/lib/format";
+import { useCountry, useMoney } from "@/lib/country/CountryProvider";
 import { REVIEW_REQUEST } from "@/lib/scenarios";
 import type { DemoPersona } from "@/types/api";
-
-/** O valor de REVIEW_REQUEST: acima do teto desta persona, e dentro do que vai para uma pessoa. */
-const REQUEST_AMOUNT = 20_000;
 
 interface EmptyQueueProps {
   /** A persona cujo pedido cai em análise. Sem ela não há roteiro para oferecer. */
@@ -18,37 +15,45 @@ interface EmptyQueueProps {
   onStart: (personaId: string, request: string) => void;
 }
 
+/** Nada a decidir: só palavras na mesa, porque não há documento. */
 export function EmptyQueue({ persona, signedIn, pending, onStart }: EmptyQueueProps) {
   const t = useTranslations("review.empty");
   const locale = useLocale();
+  const current = useCountry();
+  const money = useMoney(persona?.country);
+  const request = REVIEW_REQUEST[persona?.country ?? current];
 
   return (
-    <section className="max-w-2xl rounded border border-line bg-surface px-4 py-5 md:px-6">
-      <h2 className="text-base font-semibold text-ink">{t("title")}</h2>
-      <p className="mt-1 text-sm leading-relaxed text-ink-muted">{t("text")}</p>
+    <>
+      <h2 className="text-2xl font-bold">{t("title")}</h2>
+      <p className="mt-1 text-pretty">{t("text")}</p>
       {persona && (
-        <>
-          <h3 className="mt-5 text-sm font-semibold text-ink">{t("how")}</h3>
-          <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-ink marker:text-ink-muted">
-            <li>
-              {t("step_ask", {
-                name: persona.primeiro_nome,
-                amount: formatMoney(REQUEST_AMOUNT, locale),
-              })}
-            </li>
-            <li>{t("step_confirm")}</li>
-            <li>{t("step_decide")}</li>
+        <section aria-label={t("how")}>
+          <ol className="mt-3 space-y-1.5 [counter-reset:step]">
+            {[
+              t("step_ask", { name: persona.primeiro_nome, amount: money(request.amount) }),
+              t("step_confirm"),
+              t("step_decide"),
+            ].map((step) => (
+              // O número fica na linha da margem, e o marcador do navegador ficaria para dentro dela.
+              <li
+                key={step}
+                className="grid grid-cols-[1.75rem_minmax(0,1fr)] [counter-increment:step] before:font-bold before:content-[counter(step)]"
+              >
+                {step}
+              </li>
+            ))}
           </ol>
           <Button
             disabled={pending}
-            onClick={() => onStart(persona.id, REVIEW_REQUEST[locale])}
-            className="mt-5 h-auto min-h-11 py-2 max-sm:w-full"
+            onClick={() => onStart(persona.id, request.text[locale])}
+            className="mt-4"
           >
             {t("start", { name: persona.primeiro_nome })}
           </Button>
-          {signedIn && <p className="mt-2 text-xs text-ink-muted">{t("start_note")}</p>}
-        </>
+          {signedIn && <p className="mt-2 text-sm text-ink-2">{t("start_note")}</p>}
+        </section>
       )}
-    </section>
+    </>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { useTranslations } from "next-intl";
 import { useFailureText } from "@/components/chat/useFailureText";
 import { GITHUB } from "@/components/site/links";
@@ -9,6 +8,19 @@ import { ExternalLink, PageLink } from "@/components/site/ProjectLinks";
 import { Button } from "@/components/ui/Button";
 import { useFocusHandover } from "@/hooks/useFocusHandover";
 import type { ConversationState } from "@/lib/conversation/state";
+import { cn } from "@/lib/utils";
+
+/**
+ * O pé da tela inicial. Onde ela não cabe inteira o aviso fica preso à borda, e a linha de tinta o separa
+ * dos roteiros que passam por baixo dele.
+ */
+function Foot({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div data-notice className="column sticky bottom-0">
+      <div {...props} className={cn("hang border-t-2 border-ink bg-page pb-3.5 pt-3", className)} />
+    </div>
+  );
+}
 
 /** Segundos desde o começo da espera. Só conta o que passou: quanto falta ninguém sabe. */
 function Elapsed({ since }: { since: number }) {
@@ -43,18 +55,18 @@ function FailureNotice({ chat, onRetry }: Pick<WakeNoticeProps, "chat" | "onRetr
   const cannotOpen = phase === "failed";
 
   return (
-    <div
+    <Foot
       ref={ref}
       role="alert"
-      className="flex shrink-0 flex-col gap-3 border-t border-danger/40 bg-danger-tint px-4 py-3 text-sm max-md:sticky max-md:bottom-0 short:sticky short:bottom-0 sm:flex-row sm:items-center sm:justify-between md:px-6"
+      className="flex flex-col items-start gap-x-4 gap-y-3 sm:flex-row sm:items-center sm:justify-between"
     >
-      <div className="leading-relaxed">
-        <p className="font-medium text-danger">
+      <div>
+        <p className="font-semibold text-fail">
           {cannotOpen && `${tErrors("init")} `}
           {failure ? failureText(failure) : t("explore.missing")}
         </p>
         {cannotOpen && (
-          <p className="mt-0.5 text-ink">
+          <p className="mt-0.5">
             {t.rich("wake.meanwhile", {
               how: (text) => <PageLink href="/how-it-works">{text}</PageLink>,
               code: (text) => <ExternalLink href={GITHUB.front}>{text}</ExternalLink>,
@@ -63,19 +75,18 @@ function FailureNotice({ chat, onRetry }: Pick<WakeNoticeProps, "chat" | "onRetr
         )}
       </div>
       {(cannotOpen || demoStatus === "failed") && (
-        <Button variant="secondary" onClick={onRetry} className="shrink-0 max-md:h-11">
-          <RefreshCw size={14} aria-hidden="true" />
+        <Button variant="secondary" onClick={onRetry} className="shrink-0">
           {tConversation("try_again")}
         </Button>
       )}
-    </div>
+    </Foot>
   );
 }
 
 /**
- * O que está acontecendo com o servidor, no pé da tela inicial.
+ * O que está acontecendo com o servidor.
  *
- * Fica embaixo, e preso à borda no celular, para aparecer sem empurrar a lista de roteiros sob o
+ * Fica no pé da tela inicial para aparecer sem empurrar a lista de roteiros sob o
  * dedo do visitante. Quem usa leitor de tela ouve a espera pelo Announcer da conversa; a falha é um
  * alerta.
  */
@@ -90,7 +101,7 @@ export function WakeNotice({ chat, queued, onRetry }: WakeNoticeProps) {
 
   if (!slow || waitingSince === null) return null;
   return (
-    <div className="shrink-0 border-t border-accent/50 bg-surface px-4 py-3 text-sm leading-relaxed text-ink max-md:sticky max-md:bottom-0 short:sticky short:bottom-0 md:px-6">
+    <Foot>
       {phase === "ready" ? (
         <p>{tConversation("still_waiting")}</p>
       ) : (
@@ -98,9 +109,9 @@ export function WakeNotice({ chat, queued, onRetry }: WakeNoticeProps) {
           {t("wake.text")} {queued && t("wake.queued")}
         </p>
       )}
-      <p className="text-ink-muted" aria-hidden="true">
+      <p className="text-sm text-ink-2" aria-hidden="true">
         <Elapsed since={waitingSince} />
       </p>
-    </div>
+    </Foot>
   );
 }

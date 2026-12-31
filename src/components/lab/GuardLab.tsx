@@ -1,15 +1,18 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { CircleCheck, CircleX } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useFailureText } from "@/components/chat/useFailureText";
 import { RemoteNotice } from "@/components/how/RemoteNotice";
 import { Button } from "@/components/ui/Button";
+import { DeniedIcon, DoneIcon } from "@/components/ui/OutcomeIcons";
 import { useRemote } from "@/hooks/useRemote";
 import { describeFailure, type Failure } from "@/lib/conversation/failure";
+import { useCountry } from "@/lib/country/CountryProvider";
+import { mustNotSend } from "@/lib/country/ssn";
 import { keepMoneyTogether } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import type { CallContext } from "@/services/api.service";
 import { demoApi } from "@/services/demo.service";
 import type { GuardLabScenarios } from "@/types/api";
 import { ATTACKS, attackText, MAX_REWRITE_CHARS, scenarioKey, type Attack } from "./attacks";
@@ -24,6 +27,7 @@ type Check =
 
 function useGuardCheck() {
   const locale = useLocale();
+  const country = useCountry();
   const running = useRef<AbortController | null>(null);
   const [check, setCheck] = useState<Check>({ status: "idle" });
 
@@ -40,7 +44,7 @@ function useGuardCheck() {
     setCheck({ status: "checking" });
     try {
       const result = await demoApi.checkRewrite(
-        { scenario_id: scenario.id, rewrite: written },
+        { scenario_id: scenario.id, rewrite: written, country },
         { locale, signal }
       );
       if (!signal.aborted) setCheck({ status: "done", answer: { ...result, written } });
@@ -64,9 +68,9 @@ function ScenarioPicker({
   const t = useTranslations("lab");
   const name = useId();
   return (
-    <fieldset>
-      <legend className="font-semibold">{t("scenario.legend")}</legend>
-      <div className="mt-1 flex flex-wrap gap-x-6">
+    <fieldset className="mt-[18px]">
+      <legend className="font-bold">{t("scenario.legend")}</legend>
+      <div className="flex flex-wrap gap-x-[26px]">
         {scenarios.map((scenario, index) => {
           const key = scenarioKey(scenario.id);
           return (
@@ -76,7 +80,7 @@ function ScenarioPicker({
                 name={name}
                 checked={scenario.id === selected.id}
                 onChange={() => onSelect(scenario)}
-                className="h-4 w-4 accent-[rgb(var(--navy-ink))]"
+                className="h-[1.125rem] w-[1.125rem] shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-control bg-field checked:border-[0.344rem] checked:border-action"
               />
               {key ? t(`scenario.${key}`) : t("scenario.other", { number: index + 1 })}
             </label>
@@ -87,28 +91,23 @@ function ScenarioPicker({
   );
 }
 
-/** O ícone repete o resultado para quem não distingue as cores, como nos cartões de decisão. */
-function Verdict({ rejected }: { rejected: boolean }) {
-  const t = useTranslations("lab.verdict");
-  const Icon = rejected ? CircleX : CircleCheck;
-  return (
-    <>
-      <Icon size={18} className="shrink-0" aria-hidden="true" />
-      {t(rejected ? "rejected" : "passed")}
-    </>
-  );
-}
-
 function Lab({ scenarios }: { scenarios: Scenario[] }) {
   const t = useTranslations("lab");
+  const tErrors = useTranslations("errors");
   const failureText = useFailureText();
+  const country = useCountry();
   const { check, run, reset } = useGuardCheck();
   const [scenario, setScenario] = useState(scenarios[0]);
   const [rewrite, setRewrite] = useState("");
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const fieldId = useId();
+  const problemId = useId();
   const checking = check.status === "checking";
+  const rejected = check.status === "done" && check.answer.verdict.status === "rejected";
+  const Icon = rejected ? DeniedIcon : DoneIcon;
+  // O número não sai do navegador, e o texto fica: ninguém perde um parágrafo por causa dele.
+  const hasSsn = mustNotSend(rewrite, country);
 
   // No celular o veredito nasce abaixo da dobra, e o botão parecia não ter feito nada.
   useEffect(() => {
@@ -140,20 +139,20 @@ function Lab({ scenarios }: { scenarios: Scenario[] }) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (rewrite.trim() && !checking) void run(scenario, rewrite);
+    if (rewrite.trim() && !hasSsn && !checking) void run(scenario, rewrite);
   };
 
   return (
     <>
-      <div className="px-4 pt-4 md:px-6">
-        <ScenarioPicker scenarios={scenarios} selected={scenario} onSelect={selectScenario} />
-      </div>
+      <ScenarioPicker scenarios={scenarios} selected={scenario} onSelect={selectScenario} />
 
-      <form onSubmit={submit} className="grid gap-x-8 gap-y-6 px-4 pb-6 pt-4 md:grid-cols-2 md:px-6">
+      <form
+        onSubmit={submit}
+        className="mt-3.5 grid grid-cols-1 gap-x-10 gap-y-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
+      >
         <div className="min-w-0">
-          <h4 className="font-semibold">{t("technical")}</h4>
-          <p className="mt-0.5 text-ink-muted">{t("technical_hint")}</p>
-          <p className="mt-3 whitespace-pre-wrap rounded border border-line bg-surface-muted px-4 py-3 leading-relaxed [overflow-wrap:anywhere]">
+          <h4 className="font-bold">{t("technical")}</h4>
+          <p className="mt-2.5 whitespace-pre-wrap text-lg leading-normal [overflow-wrap:anywhere] md:text-[1.125rem]">
             {keepMoneyTogether(scenario.technical)}
           </p>
         </div>
@@ -162,14 +161,18 @@ function Lab({ scenarios }: { scenarios: Scenario[] }) {
           <label htmlFor={fieldId} className="block font-semibold">
             {t("rewrite")}
           </label>
-          <p className="mt-0.5 text-ink-muted">{t("rewrite_hint")}</p>
-          <div role="group" aria-label={t("attack.group")} className="mt-3 grid grid-cols-2 gap-2">
+          {/* Dois a dois, ou um por linha com a letra tão grande que a palavra sairia do botão. */}
+          <div
+            role="group"
+            aria-label={t("attack.group")}
+            className="mt-2.5 grid grid-cols-[repeat(auto-fit,minmax(max(8rem,40%),1fr))] gap-2"
+          >
             {ATTACKS.map((attack) => (
               <Button
                 key={attack}
                 variant="secondary"
                 onClick={() => startWith(attack)}
-                className="h-auto min-h-11 px-2 py-1.5 text-center leading-snug"
+                className="px-2.5"
               >
                 {t(`attack.${attack}.label`)}
               </Button>
@@ -182,40 +185,58 @@ function Lab({ scenarios }: { scenarios: Scenario[] }) {
             onChange={(event) => setRewrite(event.target.value)}
             maxLength={MAX_REWRITE_CHARS}
             rows={5}
-            className="mt-2 block w-full resize-y rounded border border-line-control bg-surface px-3 py-2 text-base leading-relaxed text-ink focus:border-navy-ink focus:outline-none focus:ring-1 focus:ring-navy-ink md:text-sm"
+            aria-invalid={hasSsn || undefined}
+            aria-describedby={hasSsn ? problemId : undefined}
+            className="field mt-2 resize-y leading-[1.45]"
           />
-          <div className="mt-2 flex items-center justify-between gap-4">
-            <span className="min-w-0 text-xs tabular-nums text-ink-muted">
+          {hasSsn && (
+            <p id={problemId} role="alert" className="mt-2 font-semibold text-fail">
+              {tErrors("ssn_in_text")}
+            </p>
+          )}
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p className="text-sm tabular-nums text-ink-2">
               {t("length", { count: rewrite.length, max: MAX_REWRITE_CHARS })}
-            </span>
-            <Button type="submit" disabled={!rewrite.trim()} aria-disabled={checking} className="min-h-11 shrink-0">
+            </p>
+            <Button
+              type="submit"
+              disabled={!rewrite.trim() || hasSsn}
+              aria-disabled={checking}
+              className="ml-auto"
+            >
               {t(checking ? "checking" : "check")}
             </Button>
           </div>
         </div>
       </form>
 
-      <div ref={resultRef} className={cn(check.status !== "idle" && "border-t border-line bg-surface-muted px-4 py-5 md:px-6")}>
+      {/* Do tracejado para baixo é o guarda quem responde, na mesma folha. */}
+      <div
+        ref={resultRef}
+        className={cn(
+          check.status !== "idle" &&
+            "hang mt-[26px] border-t-[1.5px] border-dashed border-control pt-5"
+        )}
+      >
         {/* A região existe vazia desde o início: criada já com texto, costuma não ser anunciada. */}
         <p
           role="status"
           className={cn(
-            "flex items-center gap-2 text-base font-semibold",
             check.status === "done" &&
-              (check.answer.verdict.status === "rejected" ? "text-danger" : "text-success"),
-            check.status === "failed" && "text-sm font-medium text-danger",
-            check.status === "checking" && "text-sm font-normal text-ink-muted"
+              "flex items-center gap-3 text-[1.5rem] font-bold leading-[1.15] tracking-[-0.022em] md:text-[1.875rem]",
+            check.status === "failed" && "font-semibold text-fail"
           )}
         >
           {check.status === "checking" && t("checking")}
           {check.status === "failed" && failureText(check.failure)}
-          {check.status === "done" && <Verdict rejected={check.answer.verdict.status === "rejected"} />}
+          {check.status === "done" && (
+            <>
+              <Icon className="h-[0.9em] w-[0.9em]" />
+              <span className="min-w-0">{t(rejected ? "verdict.rejected" : "verdict.passed")}</span>
+            </>
+          )}
         </p>
-        {check.status === "done" && (
-          <div className="mt-4">
-            <LabVerdict answer={check.answer} />
-          </div>
-        )}
+        {check.status === "done" && <LabVerdict answer={check.answer} />}
       </div>
     </>
   );
@@ -230,7 +251,12 @@ function Lab({ scenarios }: { scenarios: Scenario[] }) {
 export function GuardLab() {
   const t = useTranslations("lab");
   const titleId = useId();
-  const remote = useRemote(demoApi.getScenarios);
+  const country = useCountry();
+  const load = useCallback(
+    (context: CallContext) => demoApi.getScenarios({ ...context, country }),
+    [country]
+  );
+  const remote = useRemote(load);
   const { value: scenarios, missing } = remote;
   if (missing || scenarios?.length === 0) return null;
 
@@ -238,18 +264,17 @@ export function GuardLab() {
     <section
       id="lab"
       aria-labelledby={titleId}
-      className="scroll-mt-4 overflow-hidden rounded border border-line-strong text-sm leading-relaxed"
+      className="paper hang pb-6 pt-[22px] md:pb-7 md:pt-[26px]"
     >
-      <div className="border-b border-line px-4 py-4 md:px-6">
-        <h3 id={titleId} className="text-base font-semibold">
-          {t("title")}
-        </h3>
-        <p className="mt-1 max-w-[68ch] text-ink-muted">{t("intro")}</p>
-      </div>
+      <h3 id={titleId} className="text-2xl font-bold">
+        {t("title")}
+      </h3>
+      <p className="mt-1 max-w-[40em] text-pretty">{t("intro")}</p>
       {scenarios ? (
-        <Lab scenarios={scenarios} />
+        // Os textos do outro país são outra partida: nada do que foi escrito vale para eles.
+        <Lab key={scenarios[0].technical} scenarios={scenarios} />
       ) : (
-        <div className="p-4 md:p-6">
+        <div className="mt-4">
           <RemoteNotice remote={remote} missing={null} />
         </div>
       )}

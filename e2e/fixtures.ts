@@ -1,6 +1,7 @@
 import { test as base, type Page, type Route } from "@playwright/test";
 import en from "../messages/en.json";
 import ptBR from "../messages/pt-BR.json";
+import { BRAZIL } from "../src/test/builders";
 import { REAL } from "../src/test/realAnswers";
 import type {
   ChatResponse,
@@ -25,7 +26,7 @@ const REPLIES = {
     welcome:
       "Olá! Bem-vindo ao Banco Ágil!\n\nSou seu assistente virtual e posso ajudar com:\n- Consultar limite de crédito\n- Solicitar aumento de limite\n- Cotação de moedas\n- Atualizar perfil financeiro\n\nPara começar, preciso validar sua identidade.\nQual é o seu CPF?",
     signedIn:
-      "Você entrou como Maria Helena Santos (cliente de demonstração).\nScore 315 · limite R$ 500,00\n\nComo posso ajudar?\n- Consultar limite de crédito\n- Solicitar aumento de limite\n- Cotação de moedas\n- Atualizar perfil financeiro",
+      "Você entrou como Maria Helena Santos (cliente de demonstração).\nScore 315, limite R$ 500,00\n\nComo posso ajudar?\n- Consultar limite de crédito\n- Solicitar aumento de limite\n- Cotação de moedas\n- Atualizar perfil financeiro",
     limit:
       "Seu limite atual: R$ 500,00\nScore: 315\nTeto do score: R$ 1.000,00\n\nHoje consigo aprovar até R$ 1.000,00 na hora.\n\nQuer pedir um aumento?",
     goodbye: "Obrigado por usar o Banco Ágil, Maria! Até logo.",
@@ -36,7 +37,7 @@ const REPLIES = {
     welcome:
       "Hello! Welcome to Banco Ágil!\n\nI'm your virtual assistant and I can help you with:\n- Check your credit limit\n- Request a limit increase\n- Exchange rates\n- Update your financial profile\n\nFirst, I need to confirm who you are.\nWhat is your CPF (Brazilian tax ID)?",
     signedIn:
-      "You're signed in as Maria Helena Santos (demo customer).\nScore 315 · limit R$ 500.00\n\nHow can I help?\n- Check your credit limit\n- Request a limit increase\n- Exchange rates\n- Update your financial profile",
+      "You're signed in as Maria Helena Santos (demo customer).\nScore 315, limit R$ 500.00\n\nHow can I help?\n- Check your credit limit\n- Request a limit increase\n- Exchange rates\n- Update your financial profile",
     limit:
       "Current limit: R$ 500.00\nScore: 315\nScore ceiling: R$ 1,000.00\n\nI can approve up to R$ 1,000.00 right away today.\n\nWould you like to request an increase?",
     goodbye: "Thank you for using Banco Ágil, Maria! See you soon.",
@@ -58,8 +59,8 @@ const PEOPLE = [
     max_limit_for_score: 1000,
     goal_code: "denied",
     perfil: {
-      "pt-BR": "Score 315 · limite R$ 500,00 · teto R$ 1.000,00: pedidos até R$ 1.000,00 são aprovados na hora; acima disso, negados e explicados",
-      en: "Score 315 · limit R$ 500.00 · ceiling R$ 1,000.00: requests up to R$ 1,000.00 are approved on the spot; anything above is denied and explained",
+      "pt-BR": "Score 315, limite R$ 500,00, teto R$ 1.000,00: pedidos até R$ 1.000,00 são aprovados na hora; acima disso, negados e explicados",
+      en: "Score 315, limit R$ 500.00, ceiling R$ 1,000.00: requests up to R$ 1,000.00 are approved on the spot; anything above is denied and explained",
     },
   },
   {
@@ -74,8 +75,8 @@ const PEOPLE = [
     max_limit_for_score: 5000,
     goal_code: "approved",
     perfil: {
-      "pt-BR": "Score 550 · limite R$ 3.000,00 · teto R$ 5.000,00: pedidos até R$ 5.000,00 são aprovados na hora; acima disso, negados e explicados",
-      en: "Score 550 · limit R$ 3,000.00 · ceiling R$ 5,000.00: requests up to R$ 5,000.00 are approved on the spot; anything above is denied and explained",
+      "pt-BR": "Score 550, limite R$ 3.000,00, teto R$ 5.000,00: pedidos até R$ 5.000,00 são aprovados na hora; acima disso, negados e explicados",
+      en: "Score 550, limit R$ 3,000.00, ceiling R$ 5,000.00: requests up to R$ 5,000.00 are approved on the spot; anything above is denied and explained",
     },
   },
   {
@@ -90,8 +91,8 @@ const PEOPLE = [
     max_limit_for_score: 15000,
     goal_code: "review",
     perfil: {
-      "pt-BR": "Score 720 · limite R$ 8.000,00 · teto R$ 15.000,00: pedidos até R$ 15.000,00 são aprovados na hora; até R$ 22.500,00, uma pessoa analisa",
-      en: "Score 720 · limit R$ 8,000.00 · ceiling R$ 15,000.00: requests up to R$ 15,000.00 are approved on the spot; up to R$ 22,500.00, a person reviews them",
+      "pt-BR": "Score 720, limite R$ 8.000,00, teto R$ 15.000,00: pedidos até R$ 15.000,00 são aprovados na hora; até R$ 22.500,00, uma pessoa analisa",
+      en: "Score 720, limit R$ 8,000.00, ceiling R$ 15,000.00: requests up to R$ 15,000.00 are approved on the spot; up to R$ 22,500.00, a person reviews them",
     },
   },
   {
@@ -106,8 +107,8 @@ const PEOPLE = [
     max_limit_for_score: 50000,
     goal_code: "at_ceiling",
     perfil: {
-      "pt-BR": "Score 920 · limite R$ 50.000,00 · teto R$ 50.000,00: o limite já está no teto; pedidos até R$ 75.000,00 vão para uma pessoa analisar",
-      en: "Score 920 · limit R$ 50,000.00 · ceiling R$ 50,000.00: the limit is already at the ceiling; requests up to R$ 75,000.00 go to a person for review",
+      "pt-BR": "Score 920, limite R$ 50.000,00, teto R$ 50.000,00: o limite já está no teto; pedidos até R$ 75.000,00 vão para uma pessoa analisar",
+      en: "Score 920, limit R$ 50,000.00, ceiling R$ 50,000.00: the limit is already at the ceiling; requests up to R$ 75,000.00 go to a person for review",
     },
   },
 ] satisfies (Omit<DemoPersona, "perfil"> & { perfil: Record<Locale, string> })[];
@@ -136,6 +137,8 @@ export class MockApi {
       state: "collecting_cpf",
       authenticated: false,
       locale: this.locale,
+      ...BRAZIL,
+      date_order: "dmy",
       user_name: null,
       current_agent: "triage",
       available_actions: ["autenticar"],
@@ -183,6 +186,8 @@ export class MockApi {
       state,
       authenticated,
       locale,
+      ...BRAZIL,
+      date_order: "dmy",
       user_name,
       current_agent,
       available_actions: MENU,
@@ -201,13 +206,21 @@ export class MockApi {
       demo_mode: true,
       signup_enabled: true,
       aviso: this.replies.notice,
-      personas: PEOPLE.map((person) => ({ ...person, perfil: person.perfil[this.locale] })),
+      personas: PEOPLE.map((person) => ({
+        ...person,
+        ...BRAZIL,
+        document: person.cpf,
+        document_formatted: person.cpf_formatado,
+        perfil: person.perfil[this.locale],
+      })),
     };
   }
 
   /** Define o que um endereço responde. A última definição vale. */
   async on(path: string, respond: (route: Route) => unknown): Promise<void> {
-    await this.page.route(`**/api/${path}`, async (route) => {
+    // Só o caminho: a lista de clientes também leva o país na busca.
+    const isPath = ({ pathname }: URL) => pathname === `/api/${path}`;
+    await this.page.route(isPath, async (route) => {
       const request = route.request();
       this.calls.push({
         path,
@@ -272,6 +285,11 @@ interface Clipboard {
   read(): Promise<string>;
 }
 
+interface Options {
+  /** Chega sem país escolhido, como um visitante novo (ver us.spec.ts). */
+  freshVisitor: boolean;
+}
+
 interface Fixtures {
   api: MockApi;
   /** A área de transferência, nos navegadores que deixam um teste usá-la e nos que não deixam. */
@@ -282,7 +300,8 @@ interface Fixtures {
   home: "/pt" | "/en";
 }
 
-export const test = base.extend<Fixtures>({
+export const test = base.extend<Fixtures & Options>({
+  freshVisitor: [false, { option: true }],
   // `goto` volta quando a página carregou, e o React ainda pode levar um instante para assumir: um
   // Enter nesse meio tempo não envia nada, e o teste esperava para sempre. O WebKit perdia mais vezes.
   // Um teste sobre esse instante diz `waitUntil`, e aí nada espera por ele.
@@ -301,8 +320,12 @@ export const test = base.extend<Fixtures>({
   },
   // `auto`: a API é simulada mesmo no teste que não a menciona, e nada escapa para a rede.
   api: [
-    async ({ page, locale }, provide) => {
+    async ({ page, locale, freshVisitor }, provide) => {
       const api = new MockApi(page, locale === "en-US" ? "en" : "pt-BR");
+      // As respostas daqui são de clientes brasileiros, também em inglês, e /en abre nos Estados Unidos.
+      if (!freshVisitor) {
+        await page.addInitScript(() => sessionStorage.setItem("chat_country", "BR"));
+      }
       await api.start();
       await provide(api);
     },

@@ -45,14 +45,14 @@ export type PageId = keyof typeof PAGES;
 export function ProjectNav({ current }: { current: PageId }) {
   const t = useTranslations("entry.project");
   const link =
-    "inline-flex h-11 items-center whitespace-nowrap rounded px-1.5 text-white/85 underline-offset-4 transition-colors hover:text-white hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-white aria-[current=page]:text-white aria-[current=page]:underline";
+    "inline-flex h-11 items-center whitespace-nowrap underline-offset-[0.4em] hover:underline aria-[current=page]:font-bold aria-[current=page]:underline aria-[current=page]:decoration-2";
   // Na conversa, o link para ela mesma só ocuparia lugar: a marca ao lado já diz onde se está.
   const pages = (["assistant", "how", "desk"] as const).filter(
     (page) => page !== "assistant" || current !== "assistant"
   );
 
   return (
-    <nav aria-label={t("nav")} className="hidden items-center gap-1 text-sm md:flex lg:gap-2">
+    <nav aria-label={t("nav")} className="hidden items-baseline gap-x-3.5 md:flex min-[900px]:gap-x-4 min-[1100px]:gap-x-6">
       {pages.map((page) => (
         <Link
           key={page}
@@ -63,7 +63,8 @@ export function ProjectNav({ current }: { current: PageId }) {
           {t(page)}
         </Link>
       ))}
-      <ExternalLink href={GITHUB.author} className={link}>
+      {/* Abaixo de 900 px as quatro palavras não cabem ao lado da marca, e o mesmo link está no texto do projeto. */}
+      <ExternalLink href={GITHUB.author} className={cn(link, "max-[899px]:hidden")}>
         {t("github")}
       </ExternalLink>
     </nav>
@@ -80,7 +81,7 @@ export function ProjectByline({
 }) {
   const t = useTranslations("entry.project");
   return (
-    <p className={cn("text-ink-muted", className)}>
+    <p className={cn("text-sm text-ink-2", className)}>
       {t.rich("byline", {
         author: (text) => <ExternalLink href={GITHUB.author}>{text}</ExternalLink>,
         front: (text) => <ExternalLink href={GITHUB.front}>{text}</ExternalLink>,
@@ -97,13 +98,13 @@ export function ProjectByline({
 }
 
 /** Os links para as outras páginas do site. A própria página fica de fora. */
-export function OtherPages({ current, className }: { current: PageId; className?: string }) {
+export function OtherPages({ current }: { current: PageId }) {
   const t = useTranslations("entry.project");
   return (["assistant", "how", "desk"] as const)
     .filter((page) => page !== current)
     .map((page) => (
       <li key={page}>
-        <Link href={PAGES[page]} className={className}>
+        <Link href={PAGES[page]} className="link">
           {t(page)}
         </Link>
       </li>
@@ -119,17 +120,12 @@ export function OtherPages({ current, className }: { current: PageId; className?
 export function ProjectSection({ embedded }: { embedded?: boolean }) {
   const t = useTranslations("entry.project");
   return (
-    <section className="px-4 py-3 text-xs leading-relaxed">
-      <h2 className={cn("text-ink", embedded ? "text-sm font-semibold" : "font-medium")}>
-        {t("title")}
-      </h2>
-      <ProjectByline withPages={!embedded} className="mt-1" />
+    <section>
+      <h2 className="font-bold">{t("title")}</h2>
+      <ProjectByline withPages={!embedded} className="mt-0.5" />
       {embedded && (
-        <ul className="-mx-2 mt-1">
-          <OtherPages
-            current="assistant"
-            className="flex min-h-11 items-center rounded px-2 text-sm font-medium text-navy-ink transition-colors hover:bg-navy-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink"
-          />
+        <ul className="mt-1">
+          <OtherPages current="assistant" />
         </ul>
       )}
     </section>

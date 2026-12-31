@@ -15,7 +15,7 @@ export interface SidePanelProps {
   onOpenAgent: () => void;
   /** Chamado depois que o servidor apagou os dados do visitante. */
   onDeleted: () => Promise<void>;
-  /** Dentro do menu do celular, que já tem o título e a borda. */
+  /** Dentro do menu do celular, que já tem o título. */
   embedded?: boolean;
   /** Chamado antes de qualquer ação do painel que muda a conversa. */
   onUse?: () => void;
@@ -52,6 +52,7 @@ export function SidePanel({
         embedded={embedded}
         onSelectPersona={onSelectPersona}
         onCreateAccount={onCreateAccount}
+        onChooseCountry={chat.chooseCountry}
       >
         {children}
       </EntryPanel>

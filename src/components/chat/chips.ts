@@ -1,7 +1,8 @@
 import type { Messages } from "next-intl";
 import { CANCEL_ACTION } from "@/lib/conversation/selectors";
 import type { SessionView } from "@/lib/conversation/state";
-import type { Expects, OrchestratorState } from "@/types/api";
+import { COUNTRIES } from "@/lib/country/table";
+import type { Country, Expects, OrchestratorState } from "@/types/api";
 
 type ChipMessages = Messages["chips"];
 
@@ -29,37 +30,23 @@ export const SERVICES = [
 const chips = (...keys: ChipKey[]): Chip[] => keys.map((key) => ({ key }));
 
 const CANCEL: Chip = { key: "cancel", subtle: true };
-const CURRENCIES = chips(
-  "currency_usd",
-  "currency_eur",
-  "currency_gbp",
-  "currency_jpy",
-  "currency_ars"
-);
 
 /** Atalhos que dependem da pergunta exata, e não só do tipo de resposta. */
-const BY_STATE: Partial<Record<OrchestratorState, Chip[]>> = {
+const byState = (country: Country): Partial<Record<OrchestratorState, Chip[]>> => ({
   // Os valores prontos podem ser todos recusados, ou todos já cobertos. O máximo serve a qualquer um.
   credit_increase_flow: chips("limit_max", "limit_5k", "limit_10k", "limit_20k"),
   interview_dependents: chips("dependents_0", "dependents_1", "dependents_2", "dependents_3"),
-  exchange_to: [...chips("currency_brl"), ...CURRENCIES],
-  // Dentro do cadastro, as duas respostas que o visitante não adivinha.
-  signup_cpf: chips("generate_cpf"),
+  exchange_to: chips(COUNTRIES[country].home, ...COUNTRIES[country].foreign),
+  // Dentro do cadastro, as duas respostas que o visitante não adivinha. O banco americano já dá o ID.
+  signup_cpf: country === "BR" ? chips("generate_cpf") : [],
   signup_cep: [{ key: "skip", subtle: true }],
-};
+});
 
-const BY_EXPECTS: Partial<Record<Expects, Chip[]>> = {
+const byExpects = (country: Country): Partial<Record<Expects, Chip[]>> => ({
   yes_no: chips("yes", "no"),
-  currency: CURRENCIES,
-  employment: chips(
-    "employment_clt",
-    "employment_self",
-    "employment_mei",
-    "employment_public",
-    "employment_retired",
-    "employment_none"
-  ),
-};
+  currency: chips(...COUNTRIES[country].foreign),
+  employment: chips(...COUNTRIES[country].employment.map(({ text }) => text)),
+});
 
 const SIGNUP_STATES: OrchestratorState[] = [
   "signup_name",
@@ -69,10 +56,10 @@ const SIGNUP_STATES: OrchestratorState[] = [
 ];
 
 /** O que o estado costuma perguntar vale enquanto o servidor não disser que espera outra coisa. */
-function repliesFor({ state, expects }: SessionView): Chip[] {
-  const byState = BY_STATE[state];
-  if (byState && expects !== "yes_no") return byState;
-  return (expects && BY_EXPECTS[expects]) ?? [];
+function repliesFor({ state, expects, country = "BR" }: SessionView): Chip[] {
+  const forState = byState(country)[state];
+  if (forState && expects !== "yes_no") return forState;
+  return (expects && byExpects(country)[expects]) ?? [];
 }
 
 /**
@@ -93,11 +80,11 @@ export function chipsFor(session: SessionView, signupEnabled: boolean): Chip[] {
 
   if (session.state === "authenticated") {
     if (!session.authenticated) return [];
-    const menu = SERVICES.filter((service) => session.available_actions.includes(service));
+    // Com uma pergunta aberta só entram as respostas dela, na linha do campo. Os serviços continuam no
+    // painel ao lado e no menu do celular.
     const asksYesOrNo = session.expects === "yes_no" || session.pending_offer !== null;
-    if (!asksYesOrNo) return chips(...menu);
-    // Com uma pergunta aberta, seis botões iguais escondiam qual deles a responde.
-    return [...chips("yes", "no"), ...menu.map((key): Chip => ({ key, subtle: true }))];
+    if (asksYesOrNo) return chips("yes", "no");
+    return chips(...SERVICES.filter((service) => session.available_actions.includes(service)));
   }
 
   const canCancel =

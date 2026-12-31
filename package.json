@@ -22,7 +22,7 @@
     "contract:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-back-end.mjs"
   },
   "dependencies": {
-    "@fontsource/ibm-plex-sans": "^6.0.0",
+    "@fontsource/archivo": "6.0.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.562.0",

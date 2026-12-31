@@ -1,8 +1,50 @@
-import { useLocale, useTranslations } from "next-intl";
-import { formatDateTime, formatMoney } from "@/lib/format";
+import { useTranslations } from "next-intl";
+import { useDateTime, useMoney } from "@/lib/country/CountryProvider";
 import { cn } from "@/lib/utils";
 import type { ReviewCase } from "@/types/api";
 import { statusOf } from "./caseStatus";
+
+interface QueuedCaseProps {
+  item: ReviewCase;
+  isSelected: boolean;
+  onSelect: () => void;
+}
+
+function QueuedCase({ item, isSelected, onSelect }: QueuedCaseProps) {
+  const t = useTranslations("review");
+  const money = useMoney(item.country);
+  const dateTime = useDateTime(item.country);
+
+  return (
+    <button
+      type="button"
+      aria-current={isSelected ? "true" : undefined}
+      onClick={onSelect}
+      className={cn(
+        // O fundo passa da coluna, para o texto dentro dele ficar na linha do título da página. Em `px`, como a
+        // margem que ele ocupa.
+        "-ml-gutter block w-[calc(100%+40px)] px-gutter pb-4 pt-3.5 text-left leading-[1.4] md:ml-[-16px] md:w-[calc(100%+16px)] md:px-[16px]",
+        isSelected
+          ? // A orelha da folha aberta. O foco fica por dentro: a tinta dela não se lê na mesa escura.
+            "paper paper-copy focus-visible:outline-offset-[-6px]"
+          : "hover:bg-quiet"
+      )}
+    >
+      <span
+        className={cn("block font-bold [overflow-wrap:anywhere]", !isSelected && "link-inline")}
+      >
+        {item.customer_name || t("unnamed")}
+      </span>
+      {item.requested !== null && (
+        <span className="block tabular-nums [overflow-wrap:anywhere]">{money(item.requested)}</span>
+      )}
+      <span className="block text-sm leading-[1.4] text-ink-2">{t(`status.${statusOf(item)}`)}</span>
+      <span className="block text-sm leading-[1.4] tabular-nums text-ink-2">
+        {dateTime(item.created_at)}
+      </span>
+    </button>
+  );
+}
 
 interface CaseQueueProps {
   cases: ReviewCase[];
@@ -10,45 +52,25 @@ interface CaseQueueProps {
   onSelect: (protocol: string) => void;
 }
 
+/** Os pedidos soltos na mesa. O que está aberto tem a cor da folha dele, e encosta nela. */
 export function CaseQueue({ cases, selected, onSelect }: CaseQueueProps) {
   const t = useTranslations("review");
-  const locale = useLocale();
-
   return (
-    // No celular, uma fila de um só repetiria o cabeçalho do caso logo abaixo.
-    <nav aria-label={t("queue")} className={cn(cases.length === 1 && "max-md:hidden")}>
-      <ul className="divide-y divide-line overflow-hidden rounded border border-line bg-surface">
-        {cases.map((item) => {
-          const isSelected = item.protocol === selected;
-          return (
-            <li key={item.protocol}>
-              <button
-                type="button"
-                aria-current={isSelected ? "true" : undefined}
-                onClick={() => onSelect(item.protocol)}
-                className={cn(
-                  "w-full border-l-[3px] px-3 py-2.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy-ink",
-                  isSelected
-                    ? "forced-fill border-l-navy-ink bg-navy-tint"
-                    : "border-l-transparent hover:bg-surface-muted"
-                )}
-              >
-                <span className="block text-sm font-medium text-ink [overflow-wrap:anywhere]">
-                  {item.customer_name || t("unnamed")}
-                </span>
-                {item.requested !== null && (
-                  <span className="mt-0.5 block text-sm tabular-nums text-ink">
-                    {formatMoney(item.requested, locale)}
-                  </span>
-                )}
-                <span className="mt-0.5 block text-xs text-ink-muted">
-                  <span className="block">{t(`status.${statusOf(item)}`)}</span>
-                  <span className="block">{formatDateTime(item.created_at, locale)}</span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
+    // No celular, um pedido só repetiria o cabeçalho que vem logo abaixo.
+    <nav
+      aria-label={t("queue")}
+      className={cn("min-[1100px]:pt-[26px]", cases.length === 1 && "max-md:hidden")}
+    >
+      <ul className="md:flex md:flex-wrap md:items-end md:gap-x-4 min-[1100px]:block">
+        {cases.map((item) => (
+          <li key={item.protocol} className="min-w-0">
+            <QueuedCase
+              item={item}
+              isSelected={item.protocol === selected}
+              onSelect={() => onSelect(item.protocol)}
+            />
+          </li>
+        ))}
       </ul>
     </nav>
   );

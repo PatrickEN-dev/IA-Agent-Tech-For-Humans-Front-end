@@ -25,6 +25,30 @@ describe("maskCPF", () => {
   });
 });
 
+describe("ID do cliente, tecla a tecla ou colado", () => {
+  const paste = (text: string) => maskWhileTyping("customer_id", text, "", true);
+
+  it.each(["48271936", "AG48271936", "ag48271936", "AG-4827-1936", "4827-1936", "4827 1936"])(
+    "%s vira AG-4827-1936",
+    (text) => {
+      expect(paste(text)).toBe("AG-4827-1936");
+      expect(type("customer_id", text)).toBe("AG-4827-1936");
+    }
+  );
+
+  it("o nono dígito fica: é o sinal de que aquilo não é um ID", () => {
+    expect(type("customer_id", "000123456")).toBe("AG-0001-23456");
+  });
+
+  it.each(["000-12-3456", "529.982.247-25", "52998224725", "04/18/1988", "create account", "20 dollars"])(
+    "%s aparece como foi digitado",
+    (text) => {
+      expect(type("customer_id", text)).toBe(text);
+      expect(paste(text)).toBe(text);
+    }
+  );
+});
+
 describe("maskCEP", () => {
   it.each([
     ["01310", "01310"],

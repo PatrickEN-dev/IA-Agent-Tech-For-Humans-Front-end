@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AlertCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useFailureText } from "@/components/chat/useFailureText";
 import { Button } from "@/components/ui/Button";
 import { describeFailure } from "@/lib/conversation/failure";
+import { useCountry } from "@/lib/country/CountryProvider";
+import { mustNotSend } from "@/lib/country/ssn";
 import { HttpError } from "@/lib/http";
 import { creditApi } from "@/services/credit.service";
 import type { Decision, Locale } from "@/types/api";
@@ -31,22 +33,33 @@ interface ReviewFormProps extends Pick<CustomerActions, "sessionId" | "onChange"
 
 function ReviewForm({ id, protocol, sessionId, onChange }: ReviewFormProps) {
   const t = useTranslations("credit.review");
+  const tErrors = useTranslations("errors");
   const locale = useLocale();
+  const country = useCountry();
   const failureText = useFailureText();
   const fieldId = useId();
   const [reason, setReason] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** O problema está no que foi escrito, e não no envio. */
+  const [invalid, setInvalid] = useState(false);
   const errorRef = useRef<HTMLParagraphElement>(null);
 
   // O aviso entra acima do botão, e em um celular baixo ficava metade atrás do campo da conversa.
-  useEffect(() => errorRef.current?.scrollIntoView({ block: "nearest" }), [error]);
+  // As chaves importam: o Chrome devolve uma promessa daqui, e o React a chamaria como limpeza.
+  useEffect(() => {
+    errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [error]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (sending) return;
+    // O número não sai do navegador, e o resto do texto fica no campo para a pessoa tirar só ele.
+    const refused = mustNotSend(reason, country);
+    setInvalid(refused);
+    setError(refused ? tErrors("ssn_in_text") : null);
+    if (refused) return;
     setSending(true);
-    setError(null);
     try {
       onChange(await creditApi.requestReview(sessionId, protocol, reason.trim(), { locale }), locale);
     } catch (cause) {
@@ -57,8 +70,8 @@ function ReviewForm({ id, protocol, sessionId, onChange }: ReviewFormProps) {
   };
 
   return (
-    <form id={id} onSubmit={(event) => void submit(event)} className="space-y-2">
-      <label htmlFor={fieldId} className="block font-medium">
+    <form id={id} onSubmit={(event) => void submit(event)} className="mt-4 max-w-[36em] space-y-3 [&:not(:last-child)]:mb-4">
+      <label htmlFor={fieldId} className="block font-bold">
         {t("reason")}
       </label>
       <textarea
@@ -67,15 +80,22 @@ function ReviewForm({ id, protocol, sessionId, onChange }: ReviewFormProps) {
         maxLength={MAX_REASON}
         value={reason}
         onChange={(event) => setReason(event.target.value)}
-        className="block w-full resize-y rounded border border-line-control bg-surface px-3 py-2 text-base text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink"
+        aria-invalid={invalid}
+        aria-describedby={invalid ? `${fieldId}-error` : undefined}
+        className="field resize-y"
       />
       {error && (
-        <p ref={errorRef} role="alert" className="flex scroll-m-3 items-start gap-2 text-danger">
-          <AlertCircle size={16} className="mt-[3px] shrink-0" aria-hidden="true" />
+        <p
+          ref={errorRef}
+          id={`${fieldId}-error`}
+          role="alert"
+          className="flex scroll-m-3 items-start gap-2 font-semibold text-fail"
+        >
+          <AlertCircle size={20} className="mt-[3px] shrink-0" aria-hidden="true" />
           {error}
         </p>
       )}
-      <Button type="submit" className="h-11" aria-disabled={sending}>
+      <Button type="submit" aria-disabled={sending}>
         {t(sending ? "sending" : "send")}
       </Button>
     </form>
@@ -89,7 +109,12 @@ export function DecisionActions({
   limitToday,
   hasOpenCase,
   onChange,
-}: CustomerActions & { decision: Decision }) {
+  children,
+}: CustomerActions & {
+  decision: Decision;
+  /** O que vai na mesma linha, depois dos botões. */
+  children: ReactNode;
+}) {
   const t = useTranslations("credit.review");
   const tSimulator = useTranslations("credit.simulator");
   const formId = useId();
@@ -114,53 +139,48 @@ export function DecisionActions({
     sentRef.current?.scrollIntoView({ block: "nearest" });
   }, [waiting]);
 
-  if (!canSimulate && !canAsk && !waiting) return null;
-
   return (
-    <div className="border-t border-line px-4 py-3">
-      <div className="space-y-3">
-        {waiting && (
-          <p ref={sentRef} tabIndex={-1} className="scroll-m-3 rounded focus:outline-none">
-            {t("sent")}
-          </p>
+    <>
+      {waiting && (
+        <p ref={sentRef} tabIndex={-1} className="mb-3 scroll-m-3 font-semibold">
+          {t("sent")}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2.5">
+        {canAsk && (
+          <Button
+            variant="secondary"
+            className="grow sm:grow-0"
+            aria-expanded={asking}
+            aria-controls={asking ? formId : undefined}
+            onClick={() => setAsking(!asking)}
+          >
+            {t("open")}
+          </Button>
         )}
-        {(canSimulate || canAsk) && (
-          <div className="flex flex-wrap gap-2">
-            {canSimulate && (
-              <Button
-                variant="secondary"
-                className="h-11 grow sm:grow-0"
-                onClick={() => setSimulating(true)}
-              >
-                {tSimulator("open")}
-              </Button>
-            )}
-            {canAsk && (
-              <Button
-                variant="secondary"
-                className="h-11 grow sm:grow-0"
-                aria-expanded={asking}
-                aria-controls={asking ? formId : undefined}
-                onClick={() => setAsking(!asking)}
-              >
-                {t("open")}
-              </Button>
-            )}
-          </div>
+        {canSimulate && (
+          <Button
+            variant="secondary"
+            className="grow sm:grow-0"
+            onClick={() => setSimulating(true)}
+          >
+            {tSimulator("open")}
+          </Button>
         )}
-        {canAsk && asking && (
-          <ReviewForm
-            id={formId}
-            protocol={decision.protocol}
-            sessionId={sessionId}
-            onChange={(updated, locale) => {
-              onChange(updated, locale);
-              setAsking(false);
-              setSent(true);
-            }}
-          />
-        )}
+        {children}
       </div>
+      {canAsk && asking && (
+        <ReviewForm
+          id={formId}
+          protocol={decision.protocol}
+          sessionId={sessionId}
+          onChange={(updated, locale) => {
+            onChange(updated, locale);
+            setAsking(false);
+            setSent(true);
+          }}
+        />
+      )}
       {simulating && (
         <WhatIfSheet
           decision={decision}
@@ -169,6 +189,6 @@ export function DecisionActions({
           onClose={() => setSimulating(false)}
         />
       )}
-    </div>
+    </>
   );
 }

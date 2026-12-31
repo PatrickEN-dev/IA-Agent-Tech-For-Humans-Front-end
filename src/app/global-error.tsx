@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { FullPageNotice } from "@/components/ui/FullPageNotice";
 import { applyTheme } from "@/lib/theme";
 import type { Locale } from "@/types/api";
+import { archivo } from "./fonts";
 import "./globals.css";
 
 /**
@@ -33,11 +34,11 @@ export default function GlobalError() {
   const locale = useSyncExternalStore(neverChanges, localeFromUrl, () => "pt-BR" as const);
   const { title, text, retry } = TEXT[locale];
 
-  // O <html> é novo, e o theme.js não roda de novo.
+  // O <html> é novo: o theme.js não roda de novo, e a fonte precisa ser dita outra vez.
   useLayoutEffect(applyTheme, []);
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} className={archivo.variable} suppressHydrationWarning>
       <head>
         <title>{title}</title>
       </head>

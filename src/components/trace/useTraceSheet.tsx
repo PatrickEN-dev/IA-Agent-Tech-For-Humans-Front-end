@@ -12,7 +12,7 @@ import { useQuantity } from "./useQuantity";
  * O painel com os bastidores de uma resposta, para o botão que o abre.
  *
  * Folha que sobe de baixo no celular e painel à direita a partir de 1024 px. Abrir ao lado, e não
- * dentro da conversa, evita que o balão mude de largura e que a lista role sozinha.
+ * dentro da conversa, evita que a resposta mude de altura e que a lista role sozinha.
  */
 export function useTraceSheet(trace: TurnTrace) {
   const t = useTranslations("trace");
@@ -21,13 +21,12 @@ export function useTraceSheet(trace: TurnTrace) {
   const id = useId();
 
   const { calls, cost_usd: price } = trace.llm;
-  const summary = [
-    t(`decided_by.${deciderKey(trace.decided_by)}`),
-    duration(trace.total_ms),
-    calls === 0 ? t("no_model") : t("model_calls", { calls }),
-    // Só quando houve cobrança: "sem modelo" já diz que a resposta não custou nada.
-    ...(calls > 0 && price > 0 ? [cost(price)] : []),
-  ].join(" · ");
+  const line = t(`line.${deciderKey(trace.decided_by)}`, {
+    time: duration(trace.total_ms),
+    model: calls === 0 ? t("no_model") : t("model_calls", { calls }),
+  });
+  // Só quando houve cobrança: "sem modelo" já diz que a resposta não custou nada.
+  const summary = calls > 0 && price > 0 ? `${line}, ${cost(price)}` : line;
 
   const trigger: ComponentProps<"button"> = {
     type: "button",
@@ -44,8 +43,9 @@ export function useTraceSheet(trace: TurnTrace) {
       // A mesma linha da resposta, para não se perder de qual delas se fala.
       subtitle={summary}
       onClose={() => setOpen(false)}
-      className="max-h-[85dvh] md:mx-auto md:max-w-2xl md:border-x lg:mx-0 lg:my-0 lg:ml-auto lg:h-dvh lg:max-h-none lg:w-[440px] lg:rounded-none lg:border-y-0 lg:border-r-0"
-      bodyClassName="px-4 py-4 [overflow-wrap:anywhere]"
+      // text-base: a linha que abre o painel pode estar no pé de uma decisão, que tem a letra menor.
+      className="max-h-[85dvh] text-base md:mx-auto md:max-w-2xl lg:mx-0 lg:my-0 lg:ml-auto lg:h-dvh lg:max-h-none lg:w-[460px]"
+      bodyClassName="px-5 pb-7 pt-2.5 md:px-8 md:pb-8 [overflow-wrap:anywhere]"
     >
       <TraceDetails trace={trace} />
     </Dialog>

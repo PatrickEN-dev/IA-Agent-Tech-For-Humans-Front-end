@@ -6,6 +6,7 @@ import { useFailureText } from "@/components/chat/useFailureText";
 import { Button } from "@/components/ui/Button";
 import { useFocusHandover } from "@/hooks/useFocusHandover";
 import type { Remote } from "@/hooks/useRemote";
+import { cn } from "@/lib/utils";
 
 /** O que aparece no lugar de um dado que ainda não chegou, não existe ou falhou. */
 export function RemoteNotice({
@@ -23,11 +24,8 @@ export function RemoteNotice({
   useFocusHandover(ref);
 
   return (
-    <div
-      ref={ref}
-      className="rounded border border-line bg-surface-muted px-4 py-4 text-sm leading-relaxed text-ink-muted"
-    >
-      <p role="status">
+    <div ref={ref}>
+      <p role="status" className={cn("max-w-[40em]", failure ? "font-semibold text-fail" : "text-ink-2")}>
         {loading ? t("loading") : failure ? failureText(failure) : missing}
       </p>
       {failure && (
@@ -35,7 +33,7 @@ export function RemoteNotice({
           variant="secondary"
           onClick={loading ? undefined : reload}
           aria-disabled={loading}
-          className="mt-3 min-h-11"
+          className="mt-3"
         >
           {t("retry")}
         </Button>

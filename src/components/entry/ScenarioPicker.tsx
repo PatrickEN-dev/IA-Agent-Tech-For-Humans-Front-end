@@ -1,111 +1,192 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
-import { ChevronRight, Loader2 } from "lucide-react";
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { LimitDrawing, LimitSwatch } from "@/components/credit/LimitBar";
+import { ATTACKS } from "@/components/lab/attacks";
 import { ProjectByline } from "@/components/site/ProjectLinks";
+import { buttonVariants } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
 import type { ConversationState } from "@/lib/conversation/state";
-import { personaFor, SCENARIOS, type SceneId } from "@/lib/scenarios";
+import { useCountry, useMoney } from "@/lib/country/CountryProvider";
+import {
+  DENIAL_FIGURES,
+  personaFor,
+  REVIEW_REQUEST,
+  SCENARIOS,
+  type SceneId,
+} from "@/lib/scenarios";
 import { scenePath } from "@/lib/scenes/url";
 import { cn } from "@/lib/utils";
+import type { Country } from "@/types/api";
 import { Explore } from "./Explore";
 import { WakeNotice } from "./WakeNotice";
 
 /** A ordem da tela. `guard` não é uma conversa: é o laboratório da página "Como funciona". */
 const ROWS = ["denial", "review", "guard", "cost"] as const satisfies readonly (SceneId | "guard")[];
 
-/**
- * O ::after estica o alvo do título sobre a linha inteira. Assim o clique vale em qualquer ponto,
- * e o leitor de tela ouve só o título como nome, com a explicação depois.
- */
-const TARGET =
-  "text-balance text-left font-medium text-navy-ink after:absolute after:inset-0 focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-navy-ink aria-disabled:cursor-default";
-
 /** Ctrl, Cmd, Shift ou Alt no clique: o visitante quer outra aba, e quem cuida disso é o navegador. */
 const wantsAnotherTab = (event: MouseEvent) =>
   event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
-interface RowProps {
+interface SceneProps {
   title: string;
   text: string;
   /**
-   * Toda linha é um link, também as que só mudam a conversa. O HTML chega antes do código, e em um 4G
+   * Todo roteiro é um link, também os que só mudam a conversa. O HTML chega antes do código, e em um 4G
    * lento um botão ficava uns dois segundos sem ninguém para ouvir o clique. O link funciona sozinho.
    */
   href: string;
   disabled?: boolean;
   /** Com o app pronto, o que o clique faz no lugar de abrir o endereço. */
   onClick?: () => void;
-  /** Só na linha escolhida: em que pé ela está. */
+  /** Só no escolhido: em que pé ele está. */
   status?: string;
-  /** Por onde começar: a única linha com cara de botão cheio. */
-  featured?: boolean;
 }
 
 /**
- * O fim da linha. É só desenho, porque o alvo é a linha inteira (ver TARGET).
- *
- * Quatro linhas iguais não diziam por onde começar, e o único botão cheio da tela era o de enviar
- * um CPF, que ninguém tem. A largura é a mesma nas quatro, para as setas ficarem alinhadas.
+ * O link de um roteiro. O ::after estica o alvo, e o contorno do foco, sobre o bloco inteiro: o clique vale
+ * em qualquer ponto, e o leitor de tela ouve só o nome, com a explicação depois.
  */
-function Trailing({ busy, featured }: { busy: boolean; featured?: boolean }) {
-  const t = useTranslations("entry");
-  if (busy) {
-    return (
-      <Loader2 size={16} className="mx-2.5 shrink-0 animate-spin text-navy-ink" aria-hidden="true" />
-    );
-  }
+function SceneLink({
+  scene: { href, disabled, onClick },
+  className,
+  ...props
+}: Omit<ComponentProps<typeof Link>, "href" | "onClick" | "prefetch"> & {
+  scene: SceneProps;
+}) {
   return (
-    <span
+    <Link
+      {...props}
+      href={href}
+      // Buscar de antemão a tela em que o visitante já está só gastaria a rede dele.
+      prefetch={onClick ? false : undefined}
+      aria-disabled={disabled}
+      onClick={(event) => {
+        if (!onClick || wantsAnotherTab(event)) return;
+        event.preventDefault();
+        if (!disabled) onClick();
+      }}
       className={cn(
-        "inline-flex h-9 shrink-0 items-center gap-1 rounded px-2.5 text-sm font-medium",
-        featured
-          ? "bg-navy text-white transition-colors group-hover:bg-navy-hover"
-          : "text-ink-muted group-hover:text-navy-ink"
+        "after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:outline-offset-[-3px] focus-visible:after:outline-pen",
+        className
       )}
-      aria-hidden="true"
-    >
-      {featured && <span className="max-sm:hidden">{t("start")}</span>}
-      <ChevronRight size={16} />
-    </span>
+    />
   );
 }
 
-function Row({ title, text, href, disabled, onClick, status, featured }: RowProps) {
-  const descriptionId = useId();
+function About({
+  id,
+  scene: { text, status },
+  className,
+}: {
+  id: string;
+  scene: SceneProps;
+  className?: string;
+}) {
   return (
-    <li
-      className={cn(
-        "group relative flex items-center gap-3 py-3.5 pl-4 pr-3 transition-colors",
-        !disabled && "hover:bg-navy-tint",
-        status && "bg-navy-tint shadow-[inset_3px_0_0_rgb(var(--navy-ink))]"
+    <div id={id} className={cn("text-pretty", className)}>
+      <p>{text}</p>
+      {status && (
+        <p className="mt-1.5 flex items-center gap-2 font-semibold text-ink">
+          <Loader2 size={18} className="shrink-0 animate-spin" aria-hidden="true" />
+          {status}
+        </p>
       )}
-    >
-      <div className="min-w-0 flex-1">
-        <Link
-          href={href}
-          // Buscar de antemão a tela em que o visitante já está só gastaria a rede dele.
-          prefetch={onClick ? false : undefined}
-          aria-disabled={disabled}
+    </div>
+  );
+}
+
+/** Por onde começar: uma folha do banco, com o pedido na régua do limite e o único botão cheio da tela. */
+function Slip(scene: SceneProps) {
+  const t = useTranslations("entry");
+  const descriptionId = useId();
+  const money = useMoney();
+  const figures = DENIAL_FIGURES[useCountry()];
+
+  return (
+    <li className="paper hang relative pb-5 pt-5 md:pb-[22px] md:short:pb-4 md:short:pt-3.5">
+      <h3 className="text-2xl font-bold [word-spacing:0]">{scene.title}</h3>
+      <About id={descriptionId} scene={scene} className="mt-0.5" />
+      {/* Com o celular deitado a régua e os valores empurravam o botão para fora da tela. */}
+      <LimitDrawing {...figures} reviewLimit={null} className="mt-3 md:short:hidden" />
+      <div className="mt-2.5 flex flex-wrap items-end justify-between gap-x-7 gap-y-4">
+        <dl className="flex flex-wrap gap-x-[22px] gap-y-2 min-[375px]:max-md:w-full min-[375px]:max-md:justify-between min-[375px]:max-md:gap-x-2 min-[1200px]:gap-x-[30px] md:short:hidden">
+          {(["requested", "limit", "ceiling"] as const).map((figure) => (
+            <div key={figure}>
+              <dt className="flex items-center gap-1.5 text-sm">
+                <LimitSwatch of={figure} />
+                <span className="text-ink-2">
+                  {t(figure === "requested" ? "figure.asks_for" : `column.${figure}`)}
+                </span>
+              </dt>
+              <dd
+                className={cn(
+                  "whitespace-nowrap text-2xl font-bold tabular-nums max-md:text-[1.1875rem]",
+                  figure === "requested" && "text-pen"
+                )}
+              >
+                {money(figures[figure])}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <SceneLink
+          scene={scene}
           aria-describedby={descriptionId}
-          onClick={(event) => {
-            if (!onClick || wantsAnotherTab(event)) return;
-            event.preventDefault();
-            if (!disabled) onClick();
-          }}
-          className={cn("block", TARGET)}
+          className={cn(buttonVariants(), "min-w-28 max-md:w-full")}
         >
-          {title}
-        </Link>
-        <div id={descriptionId} className="mt-0.5 text-sm leading-relaxed text-ink-muted">
-          <p className="text-pretty">{text}</p>
-          {status && <p className="mt-1 font-medium text-ink">{status}</p>}
-        </div>
+          {t("start")}
+          <span className="sr-only">{`: ${scene.title}`}</span>
+        </SceneLink>
       </div>
-      <Trailing busy={status !== undefined} featured={featured && !disabled} />
     </li>
   );
+}
+
+/** Um roteiro solto na mesa: o nome, o que se vai ver e um número que diz o tamanho dele. */
+function Row({ figure, ...scene }: SceneProps & { figure: ReactNode }) {
+  const descriptionId = useId();
+  return (
+    <li className="hang relative flex flex-wrap justify-between gap-x-6 py-[11px] text-lg hover:bg-quiet md:pb-[9px] md:pt-2">
+      {/* Com a letra muito aumentada os dois não cabem em uma linha, e o número desce inteiro. */}
+      <div className="min-w-0 flex-[1_1_8em]">
+        <SceneLink
+          scene={scene}
+          aria-describedby={descriptionId}
+          className="link-inline font-semibold aria-disabled:cursor-default aria-disabled:text-ink-2 aria-disabled:no-underline"
+        >
+          {scene.title}
+        </SceneLink>
+      </div>
+      <p className="whitespace-nowrap font-semibold tabular-nums">{figure}</p>
+      <About
+        id={descriptionId}
+        scene={scene}
+        className="basis-full text-md leading-[1.4] text-ink-2"
+      />
+    </li>
+  );
+}
+
+/** Com largura, cada frase tem a sua linha: a segunda começava com uma palavra no fim da primeira. */
+function Sentences({ children }: { children: string }) {
+  return children.split(/(?<=\.) /).map((sentence, index) => (
+    <Fragment key={index}>
+      {index > 0 && " "}
+      <span className="md:block">{sentence}</span>
+    </Fragment>
+  ));
 }
 
 interface ScenarioPickerProps {
@@ -113,6 +194,8 @@ interface ScenarioPickerProps {
   queued: SceneId | null;
   onChoose: (id: SceneId) => void;
   onSelectPersona: (personaId: string) => void;
+  onCreateAccount: () => void;
+  onChooseCountry: (country: Country) => void;
   onRetry: () => void;
 }
 
@@ -127,9 +210,13 @@ export function ScenarioPicker({
   queued,
   onChoose,
   onSelectPersona,
+  onCreateAccount,
+  onChooseCountry,
   onRetry,
 }: ScenarioPickerProps) {
   const t = useTranslations("entry");
+  const money = useMoney();
+  const country = useCountry();
   const { phase, demo, demoStatus, ended } = chat;
   const titleRef = useRef<HTMLHeadingElement>(null);
 
@@ -152,9 +239,8 @@ export function ScenarioPicker({
     if (id !== queued) return undefined;
     // Com o servidor acordado a entrada já começou, ou acabou de terminar. Olhar só para a espera em
     // curso fazia o leitor de tela dizer "Começa assim que o servidor responder" depois da entrada.
-    return isAwake
-      ? t("signing_in", { name: SCENARIOS[id].persona.first_name })
-      : t("queued");
+    const name = personaFor(id, demo.personas)?.primeiro_nome;
+    return isAwake && name ? t("signing_in", { name }) : t("queued");
   };
 
   // Um roteiro sem o seu cliente terminaria em nada: ele some, em vez de falhar no clique.
@@ -163,51 +249,58 @@ export function ScenarioPicker({
   );
 
   return (
-    <div className="flex flex-col md:h-full md:short:h-auto">
+    <div>
       {/* Existe desde o início, vazia: uma região criada já com texto costuma não ser anunciada. */}
       <p role="status" className="sr-only">
         {queued ? statusOf(queued) : waited && isAwake && t("wake.ready")}
       </p>
-      <div className="min-h-0 flex-1 md:overflow-y-auto md:short:overflow-visible">
-        <div className="mx-auto max-w-2xl px-4 py-6 md:px-6">
-          <h2
-            ref={titleRef}
-            tabIndex={-1}
-            className="text-balance text-xl font-semibold leading-snug tracking-tight text-ink focus:outline-none md:text-2xl"
-          >
-            {t("title")}
-          </h2>
-          <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-muted md:text-[0.9375rem]">
-            {t("intro")}
-          </p>
-          <ProjectByline withPages className="mt-3 text-sm leading-relaxed md:hidden" />
+      <div className="column pb-3 pt-2.5 md:pt-1.5">
+        <h2
+          ref={titleRef}
+          tabIndex={-1}
+          className="text-[2.125rem] font-bold leading-[1.12] tracking-[-0.024em] [word-spacing:0] min-[1200px]:text-6xl md:short:text-3xl"
+        >
+          <Sentences>{t("title")}</Sentences>
+        </h2>
+        <p className="mt-3 max-w-[36em] text-pretty">{t("intro")}</p>
+        {/* Em tela larga isto e os clientes ficam na coluna ao lado (ver EntryPanel). */}
+        <ProjectByline className="mt-2.5 text-md md:hidden" />
 
-          <ul
-            aria-label={t("scenes")}
-            className="mt-5 divide-y divide-line overflow-hidden rounded border border-line bg-surface md:mt-6"
-          >
-            {rows.map((id) => (
-              <Row
-                key={id}
-                title={t(`scene.${id}.title`)}
-                text={t(`scene.${id}.text`)}
-                // Com um roteiro já escolhido, o convite para começar outro só confundiria.
-                featured={id === rows[0] && queued === null}
-                {...(id === "guard"
-                  ? { href: "/how-it-works#lab" }
-                  : {
-                      href: scenePath(id),
-                      onClick: () => onChoose(id),
-                      disabled: signingIn,
-                      status: statusOf(id),
-                    })}
-              />
-            ))}
-          </ul>
+        <ul
+          aria-label={t("scenes")}
+          className="mt-[22px] md:mt-5 md:short:mt-3 [&>.paper+li]:mt-2.5 md:[&>.paper+li]:mt-3"
+        >
+          {rows.map((id) => {
+            const copy = { title: t(`scene.${id}.title`), text: t(`scene.${id}.text`) };
+            if (id === "guard") {
+              const figure = t("figure.attacks", { count: ATTACKS.length });
+              return <Row key={id} {...copy} href="/how-it-works#lab" figure={figure} />;
+            }
+            const scene: SceneProps = {
+              ...copy,
+              href: scenePath(id),
+              onClick: () => onChoose(id),
+              // O escolhido não se apaga: é dele que a tela fala enquanto entra.
+              disabled: signingIn && id !== queued,
+              status: statusOf(id),
+            };
+            if (id === "denial") return <Slip key={id} {...scene} />;
+            const figure =
+              id === "review"
+                ? money(REVIEW_REQUEST[country].amount)
+                : t("figure.questions", { count: SCENARIOS[country][id].steps.length });
+            return <Row key={id} {...scene} figure={figure} />;
+          })}
+        </ul>
+      </div>
 
-          {/* Em tela larga esta lista fica na coluna ao lado (ver EntryPanel). */}
-          <Explore chat={chat} onSelect={onSelectPersona} className="mt-7 md:hidden" />
-        </div>
+      <div className="column pb-[30px] pt-3.5 md:hidden">
+        <Explore
+          chat={chat}
+          onSelect={onSelectPersona}
+          onCreateAccount={onCreateAccount}
+          onChooseCountry={onChooseCountry}
+        />
       </div>
       <WakeNotice chat={chat} queued={queued !== null} onRetry={onRetry} />
     </div>

@@ -141,7 +141,8 @@ test("encerrar com uma resposta a caminho não traz o cliente anterior de volta"
 
   await expect(page.getByRole("banner")).not.toContainText("Maria");
   await expect(page.getByRole("log")).toHaveCount(0);
-  expect(await page.evaluate(() => ({ ...sessionStorage }))).toEqual({});
+  // Só o país escolhido na tela continua, que não diz nada de quem saiu.
+  expect(await page.evaluate(() => ({ ...sessionStorage }))).toEqual({ chat_country: "BR" });
   // O servidor também fica sabendo que a sessão acabou.
   const farewell = api.callsTo("unified/chat").at(-1)!.body;
   expect(farewell).toMatchObject({

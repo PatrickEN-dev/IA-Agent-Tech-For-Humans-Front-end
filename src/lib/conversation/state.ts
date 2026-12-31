@@ -6,7 +6,8 @@ import type { Failure } from "./failure";
 
 export interface DemoOptions {
   personas: DemoPersona[];
-  notice: string | null;
+  /** Os dados são fictícios. Só deixa de valer quando a API responde que não é uma demonstração. */
+  enabled: boolean;
   signupEnabled: boolean;
 }
 
@@ -65,7 +66,7 @@ export const INITIAL_STATE: ConversationState = {
   session: NO_SESSION,
   messages: [],
   failure: null,
-  demo: { personas: [], notice: null, signupEnabled: false },
+  demo: { personas: [], enabled: true, signupEnabled: false },
   demoStatus: "loading",
   resuming: false,
   ended: 0,

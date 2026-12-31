@@ -101,11 +101,13 @@ describe("acesso de um agente", () => {
       scopes: ["read", "approve"],
       max_amount: 5000,
       expires_at: "2026-12-30T18:00:00Z",
+      country: "US",
+      currency: "USD",
     });
     const access = await accountApi.createAgentAccess("S1", { max_amount: 5000 }, context);
     expect(lastRequest().body).toEqual({ session_id: "S1", max_amount: 5000, locale: "en" });
     // Um escopo que a tela não sabe explicar não aparece com um nome inventado.
-    expect(access).toMatchObject({ token: "t0k", scopes: ["read"], calls: [] });
+    expect(access).toMatchObject({ token: "t0k", scopes: ["read"], calls: [], country: "US" });
   });
 
   it("sem acesso ativo vem sem validade; sem o recurso vem nulo", async () => {

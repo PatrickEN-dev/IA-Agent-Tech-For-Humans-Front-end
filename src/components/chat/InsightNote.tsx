@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/Button";
 import { keepMoneyTogether } from "@/lib/format";
 import type { Insight, Locale } from "@/types/api";
 import type { ChipKey } from "./chips";
@@ -18,25 +17,19 @@ interface InsightNoteProps {
 /**
  * Uma observação sobre a situação do cliente, calculada pelo back-end a partir dos dados dele.
  *
- * Uma faixa à esquerda, e não uma lâmpada: ela diria "dica de IA", e aqui não há IA. É uma conta.
+ * É mais um parágrafo da resposta, e não uma lâmpada ou uma caixa: elas diriam "dica de IA", e aqui não
+ * há IA. É uma conta.
  */
 export function InsightNote({ insight, locale, service, disabled, onChip }: InsightNoteProps) {
   const t = useTranslations("chips");
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded border border-l-4 border-accent/50 border-l-accent bg-accent/5 px-3 py-2.5 text-sm leading-relaxed">
-      <p className="min-w-0 flex-1 basis-48 text-ink" lang={locale}>
-        {keepMoneyTogether(insight.message)}
-      </p>
+    // Sobe o que a lista de cartões desce: a distância é a de um parágrafo para o outro.
+    <div className="-mt-2 max-w-[35em] md:-mt-2.5">
+      <p lang={locale}>{keepMoneyTogether(insight.message)}</p>
       {service && (
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={disabled}
-          onClick={() => onChip(service)}
-          className="max-md:h-11"
-        >
+        <button type="button" disabled={disabled} onClick={() => onChip(service)} className="link">
           {t(`${service}.label`)}
-        </Button>
+        </button>
       )}
     </div>
   );

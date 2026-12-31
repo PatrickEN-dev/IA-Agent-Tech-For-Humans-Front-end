@@ -3,11 +3,13 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { DemoOptions, SessionView } from "@/lib/conversation/state";
+import { cn } from "@/lib/utils";
 import { ChatInput } from "./ChatInput";
-import type { ChipKey } from "./chips";
+import { chipsFor, type ChipKey } from "./chips";
 import { EndOfService } from "./EndOfService";
 import { FlowProgress } from "./FlowProgress";
 import { QuickReplies } from "./QuickReplies";
+import { STATEMENT_INDENT } from "./StatementEntry";
 
 interface ChatFooterProps {
   session: SessionView;
@@ -73,53 +75,75 @@ export function ChatFooter({
   onCreateAccount,
 }: ChatFooterProps) {
   const t = useTranslations();
-  // Uma proposta respondida, ou um roteiro fechado, leva embora os botões dela sem que o estado mude.
-  const stage = `${session.state} ${session.proposed_action?.id} ${Boolean(guide)}`;
+  // Uma proposta respondida, um roteiro fechado ou uma resposta nova leva embora os botões dela sem que o
+  // estado mude. E os botões podem sair um instante depois do fim da espera, quando ninguém mais olhava.
+  const replies = chipsFor(session, demo.signupEnabled).map(({ key }) => key);
+  const stage = `${session.state} ${session.proposed_action?.id} ${Boolean(guide)} ${replies}`;
   const { inputRef, regionRef } = useFocusFallback(!pending && !atTheDoor, stage);
 
   return (
-    <div
-      ref={regionRef}
-      tabIndex={-1}
-      // No celular o foco vem parar aqui. Sem um nome, o leitor de tela lia todos os botões de uma vez.
-      role="group"
-      aria-label={t(session.state === "goodbye" ? "end.title" : "composer.region")}
-      // relative: um texto só para leitor de tela, que é absoluto, esticaria a página por fora daqui.
-      // Celular deitado: com a letra em 200%, 60% deixavam 112 px de conversa. O resto do rodapé rola.
-      className="relative max-h-[60%] shrink-0 short:max-h-[50%] overflow-y-auto border-t border-line bg-surface focus:outline-none"
-    >
-      {session.state === "goodbye" ? (
-        <EndOfService
-          signupEnabled={demo.signupEnabled}
-          pending={pending}
-          onRestart={onRestart}
-          onCreateAccount={onCreateAccount}
-        />
-      ) : (
-        <>
-          {guide}
-          {!atTheDoor && <FlowProgress state={session.state} className="px-4 pt-3 md:px-6" />}
-          <QuickReplies
-            session={session}
-            demo={demo}
-            disabled={pending}
-            onChip={onChip}
-            onSelectPersona={onSelectPersona}
-          />
-          <ChatInput
-            key={ended}
-            inputRef={inputRef}
-            state={session.state}
-            expects={session.expects}
+    <>
+      {/* Daqui para baixo é o cliente quem preenche. Fora da parte que rola, para a linha não sair com ela. O
+          aviso da tela inicial já traz uma igual. */}
+      <div className="column shrink-0 [main:has([data-notice])_&]:hidden">
+        <div className="hang border-t-2 border-ink" />
+      </div>
+      <div
+        ref={regionRef}
+        tabIndex={-1}
+        // No celular o foco vem parar aqui. Sem um nome, o leitor de tela lia todos os botões de uma vez.
+        role="group"
+        aria-label={t(session.state === "goodbye" ? "end.title" : "composer.region")}
+        // relative: um texto só para leitor de tela, que é absoluto, esticaria a página por fora daqui.
+        // Celular deitado: com a letra em 200%, 60% deixavam 112 px de conversa. O resto do rodapé rola.
+        // Sem contorno de foco: ela só o recebe do código, e nada nela se aperta. No fim da conversa ele era uma
+        // moldura azul em volta do rodapé inteiro. O próximo Tab mostra o foco no botão.
+        className="relative max-h-[60%] shrink-0 overflow-y-auto focus-visible:outline-none short:max-h-[50%]"
+      >
+        {session.state === "goodbye" ? (
+          <EndOfService
+            signupEnabled={demo.signupEnabled}
             pending={pending}
-            quiet={atTheDoor}
-            notice={session.authenticated ? null : demo.notice}
-            savedDraft={savedDraft}
-            onDraft={onDraft}
-            onSend={onSend}
+            onRestart={onRestart}
+            onCreateAccount={onCreateAccount}
           />
-        </>
-      )}
-    </div>
+        ) : (
+          <>
+            {guide}
+            {!atTheDoor && (
+              <div className="column">
+                <div className="[container-type:inline-size]">
+                  <FlowProgress
+                    state={session.state}
+                    className={cn("pt-3.5 short:pt-2", session.authenticated && STATEMENT_INDENT)}
+                  />
+                </div>
+              </div>
+            )}
+            <ChatInput
+              key={ended}
+              inputRef={inputRef}
+              session={session}
+              pending={pending}
+              // Um botão cheio por vez: com um roteiro aberto, ele é o do próximo passo.
+              quiet={atTheDoor || Boolean(guide)}
+              isDemo={demo.enabled}
+              replies={
+                <QuickReplies
+                  session={session}
+                  demo={demo}
+                  disabled={pending}
+                  onChip={onChip}
+                  onSelectPersona={onSelectPersona}
+                />
+              }
+              savedDraft={savedDraft}
+              onDraft={onDraft}
+              onSend={onSend}
+            />
+          </>
+        )}
+      </div>
+    </>
   );
 }

@@ -69,7 +69,7 @@ test.describe("em pé, com o dedo", SAFARI, () => {
     answer.open();
 
     await expect(page.getByText("Linha 1 da resposta.", { exact: true })).toBeInViewport({ ratio: 1 });
-    // A linha com o nome e a hora fica inteira acima do balão.
+    // A linha com o símbolo e a hora fica inteira acima do texto.
     await expect.poll(() => topInLog(page, copy.conversation.assistant)).toBeGreaterThanOrEqual(0);
     await page.waitForTimeout(400);
     expect(await topInLog(page, copy.conversation.assistant)).toBeGreaterThanOrEqual(0);
@@ -242,8 +242,6 @@ test.describe("deitado", SAFARI, () => {
     const log = (await page.getByRole("log").boundingBox())!;
     expect(log.height).toBeGreaterThan(170);
     await expectNoPageScroll(page);
-    // Quem digita na tela não tem uma tecla Enter para apertar.
-    await expect(page.getByText(copy.composer.enter_to_send)).toBeHidden();
   });
 });
 

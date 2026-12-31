@@ -1,0 +1,51 @@
+{
+  "chips": {
+    "employment_none": {
+      "label": "Sem renda",
+      "message": "sem renda"
+    },
+    "limit_5k": {
+      "label": "US$ 5 mil",
+      "message": "5 mil"
+    },
+    "limit_10k": {
+      "label": "US$ 10 mil",
+      "message": "10 mil"
+    },
+    "limit_20k": {
+      "label": "US$ 20 mil",
+      "message": "20 mil"
+    }
+  },
+  "composer": {
+    "notice": "Demonstração com dados inventados. Nunca digite seu Social Security aqui.",
+    "placeholder": {
+      "cep": "Estado",
+      "amount": "Valor em dólares",
+      "income": "Renda antes dos impostos",
+      "signup_cep": "Estado"
+    },
+    "hint": {
+      "cpf": "Começa com AG, como AG-4827-1936.",
+      "date": "Dia, mês e ano. Exemplo: 15/05/1990.",
+      "limit": "Em dólares. Exemplos: 5 mil, 5k ou 5.000.",
+      "income": "Por ano ou por mês, em dólares. Você pode deixar de fora pensão alimentícia.",
+      "expenses": "Um total aproximado por mês, em dólares, contando a moradia. Exemplo: 2 mil.",
+      "currency": "Exemplos: euro, libra ou EUR.",
+      "currency_to": "Exemplos: dólar ou USD.",
+      "signup_cpf": "O banco dá um para você.",
+      "signup_cep": "O nome ou as duas letras, como Oregon ou OR. Você pode pular.",
+      "employment": "Escolha a opção que melhor descreve você."
+    }
+  },
+  "errors": {
+    "ssn_next": "Escolha um cliente de demonstração ou escreva “criar conta” para receber um ID de teste."
+  },
+  "flow": {
+    "step": {
+      "cpf": "ID do cliente",
+      "cep": "Estado",
+      "income": "Renda antes dos impostos"
+    }
+  }
+}

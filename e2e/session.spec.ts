@@ -84,7 +84,7 @@ test("depois de confirmar, a conversa recarregada é a mesma que estava na tela"
   expect(await texts()).toEqual(before);
 
   const stored = await page.evaluate(() => Object.keys({ ...sessionStorage, ...localStorage }).sort());
-  expect(stored).toEqual(["chat_clicks", "chat_session_id"]);
+  expect(stored).toEqual(["chat_clicks", "chat_country", "chat_session_id"]);
 });
 
 test("uma falha passageira na recarga não descarta a sessão", async ({ page, api, home }) => {
@@ -133,14 +133,17 @@ test("uma conversa retomada sem mensagens ainda tem onde escrever", async ({ pag
   await expect(page.getByRole("textbox", { name: copy.composer.label })).toBeEditable();
 });
 
-test("só o id da sessão fica no navegador, nunca o token", async ({ page, api, home }) => {
+test("só o id da sessão e o país ficam no navegador, nunca o token", async ({ page, api, home }) => {
   await api.reply("unified/demo-login", { ...api.signedIn(), token: "jwt-secreto" });
   await page.goto(home);
   await page.getByRole("button", { name: /Maria Helena Santos/ }).click();
   await expect(page.getByRole("banner")).toContainText("Maria");
 
   const stored = await page.evaluate(() => JSON.stringify([{ ...sessionStorage }, { ...localStorage }]));
-  expect(JSON.parse(stored)).toEqual([{ chat_session_id: "sessao-de-maria" }, {}]);
+  expect(JSON.parse(stored)).toEqual([
+    { chat_session_id: "sessao-de-maria", chat_country: "BR" },
+    {},
+  ]);
   expect(api.calls.every((call) => !call.headers.authorization)).toBe(true);
 });
 
@@ -178,7 +181,7 @@ test("uma ação proposta é confirmada pelo id dela, mesmo depois de recarregar
   await page.getByRole("button", { name: copy.credit.confirm.confirm }).click();
   await expect(page.getByRole("log")).toContainText("Maria Helena Santos (");
   expect(api.callsTo("unified/actions/acao-1").map((call) => call.body)).toEqual([
-    { session_id: "sessao-de-maria", decision: "confirm", locale: api.locale },
+    { session_id: "sessao-de-maria", decision: "confirm", locale: api.locale, country: "BR" },
   ]);
   expect(api.callsTo("unified/chat")).toHaveLength(0);
 });

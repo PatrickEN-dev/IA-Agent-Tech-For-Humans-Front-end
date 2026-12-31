@@ -85,19 +85,20 @@ export function Dialog({
         if (isOutside && event.detail <= 1) event.currentTarget.close();
       }}
       className={cn(
-        "m-0 mt-auto w-full max-w-none animate-fade-in flex-col overflow-hidden rounded-t-lg border-t border-line bg-surface p-0 text-ink backdrop:bg-black/50 open:flex",
+        // panel: a janela pode ter sido aberta de dentro de uma folha, e herdaria as tintas dela.
+        "panel m-0 mt-auto w-full max-w-none animate-fade-in flex-col overflow-hidden border-0 p-0 backdrop:bg-[rgb(10_12_11/0.5)] open:flex forced-colors:border-2",
         className
       )}
     >
-      <header className="flex shrink-0 items-start justify-between gap-3 border-b border-line py-1.5 pl-4 pr-1.5">
-        <div className="min-w-0 self-center py-1">
-          <h2 id={headingId} className="text-base font-semibold">
+      <header className="flex shrink-0 items-start justify-between gap-3 pb-3 pl-5 pr-2 pt-2 md:pl-8 md:pr-3.5 md:pt-3">
+        <div className="min-w-0 pt-2">
+          <h2 id={headingId} className="text-2xl font-bold [word-spacing:0]">
             {title}
           </h2>
           {subtitle && (
             <p
               id={`${headingId}-more`}
-              className="mt-0.5 text-xs leading-relaxed tabular-nums text-ink-muted"
+              className="text-sm tabular-nums text-ink-2"
             >
               {subtitle}
             </p>
@@ -107,9 +108,9 @@ export function Dialog({
           type="button"
           onClick={() => ref.current?.close()}
           aria-label={t("close")}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy-ink"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded hover:bg-quiet focus-visible:outline-offset-[-3px]"
         >
-          <X size={18} aria-hidden="true" />
+          <X size={20} aria-hidden="true" />
         </button>
       </header>
       <div

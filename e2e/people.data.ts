@@ -1,3 +1,4 @@
+import { BRAZIL } from "../src/test/builders";
 import type {
   AgentAccess,
   ChatResponse,
@@ -15,7 +16,7 @@ import type { MockApi } from "./fixtures";
 const TEXT = {
   "pt-BR": {
     signedIn:
-      "Você entrou como Fernanda Rodrigues Silva (cliente de demonstração).\nScore 720 · limite R$ 8.000,00\n\nComo posso ajudar?\n- Consultar limite de crédito\n- Solicitar aumento de limite\n- Cotação de moedas\n- Atualizar perfil financeiro",
+      "Você entrou como Fernanda Rodrigues Silva (cliente de demonstração).\nScore 720, limite R$ 8.000,00\n\nComo posso ajudar?\n- Consultar limite de crédito\n- Solicitar aumento de limite\n- Cotação de moedas\n- Atualizar perfil financeiro",
     asked:
       "Seu pedido de R$ 20.000,00 precisa da análise de uma pessoa, porque passa do que aprovo sozinho. Ele já está na fila do time de crédito, com o protocolo BA-2026-4T8MZP. Seu limite segue em R$ 8.000,00 até a resposta.\n\nPosso ajudar com mais alguma coisa?",
     approved:
@@ -64,7 +65,7 @@ const TEXT = {
   },
   en: {
     signedIn:
-      "You're signed in as Fernanda Rodrigues Silva (demo customer).\nScore 720 · limit R$ 8,000.00\n\nHow can I help?\n- Check your credit limit\n- Request a limit increase\n- Exchange rates\n- Update your financial profile",
+      "You're signed in as Fernanda Rodrigues Silva (demo customer).\nScore 720, limit R$ 8,000.00\n\nHow can I help?\n- Check your credit limit\n- Request a limit increase\n- Exchange rates\n- Update your financial profile",
     asked:
       "Your request for R$ 20,000.00 needs a person to look at it, because it is above what I can approve on my own. It is now in the credit team's queue, reference BA-2026-4T8MZP. Your limit stays at R$ 8,000.00 until they answer.\n\nCan I help with anything else?",
     approved:
@@ -130,6 +131,7 @@ export class Fernanda {
   constructor(private readonly api: MockApi) {
     this.text = TEXT[api.locale];
     this.pending = {
+      ...BRAZIL,
       protocol: PROTOCOL,
       kind: "limit_increase",
       outcome: "pending_review",
@@ -147,6 +149,7 @@ export class Fernanda {
       origin: "chat",
       created_at: "2026-12-30T17:05:00Z",
       reasons: this.text.reasons,
+      principal_reasons: [],
       factors: [],
       counterfactuals: this.text.counterfactuals,
       can_request_review: false,
@@ -235,6 +238,7 @@ export class Fernanda {
 
   access(overrides: Partial<AgentAccess> = {}): AgentAccess {
     return {
+      ...BRAZIL,
       url: "https://banco-agil.example/mcp",
       scopes: ["read", "propose"],
       max_amount: 5000,

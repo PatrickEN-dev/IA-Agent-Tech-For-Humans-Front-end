@@ -1,3 +1,4 @@
+import { fromCountry } from "@/lib/country/parse";
 import { isFields, isNumber, numberOrNull, textOrNull } from "@/lib/fields";
 import type {
   Counterfactual,
@@ -65,6 +66,7 @@ export function parseProposedAction(value: unknown): ProposedAction | null {
   if (!type || (type !== "profile_update" && proposed === null)) return null;
 
   return {
+    ...fromCountry(value),
     id: value.id,
     type,
     current: numberOrNull(value.current),
@@ -92,6 +94,10 @@ export function parseDecision(value: unknown): Decision | null {
     analyst_reason: textOrNull(value.analyst_reason),
     created_at: textOrEmpty(value.created_at),
     reasons: itemsWith<Decision["reasons"][number]>(value.reasons, "text"),
+    principal_reasons: itemsWith<NonNullable<Decision["principal_reasons"]>[number]>(
+      value.principal_reasons,
+      "label"
+    ),
     factors: parseFactors(value.factors),
     counterfactuals: parseCounterfactuals(value.counterfactuals),
     can_request_review: value.can_request_review === true,

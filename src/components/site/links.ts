@@ -17,6 +17,7 @@ export const CODE = {
   review: file("src/services/review_service.py"),
   evals: file("scripts/eval_intents.py"),
   live: file("src/observability/metrics.py"),
+  evals_us: file("evals/report_us.json"),
 } as const;
 
 /** Formulário de issue já preenchido. O texto do visitante não vai na URL: ele cola se quiser. */
@@ -24,9 +25,5 @@ export function bypassIssueUrl(title: string, body: string): string {
   return `${BACK_END}/issues/new?${new URLSearchParams({ title, body })}`;
 }
 
-/**
- * Um link no meio de um texto. O sublinhado é mais claro que a palavra: cheio, uma frase com cinco
- * links virava um bloco de riscos.
- */
-export const TEXT_LINK =
-  "rounded-sm font-medium text-navy-ink underline decoration-navy-ink/40 underline-offset-4 hover:decoration-navy-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink";
+/** Um link no meio de um texto (ver globals.css). */
+export const TEXT_LINK = "link-inline";

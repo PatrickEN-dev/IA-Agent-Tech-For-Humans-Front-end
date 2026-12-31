@@ -8,6 +8,19 @@
 
 export type Locale = "pt-BR" | "en";
 
+/** O país da conta, que não depende do idioma da tela. */
+export type Country = "BR" | "US";
+export type Currency = "BRL" | "USD";
+
+/** A ordem do dia e do mês. É da última pergunta, e não do idioma, que pode mudar antes da resposta. */
+export type DateOrder = "dmy" | "mdy";
+
+/** De que país é um registro. Um back-end antigo não manda, e aí é o Brasil. */
+export interface FromCountry {
+  country?: Country;
+  currency?: Currency;
+}
+
 // ---------------------------------------------------------------- conversa
 
 export type OrchestratorState =
@@ -39,6 +52,9 @@ export type Expects =
   | "cpf"
   | "date"
   | "cep"
+  /** Estes dois só vêm em uma sessão americana, no lugar do CPF e do CEP. */
+  | "customer_id"
+  | "state"
   | "name"
   | "yes_no"
   | "amount"
@@ -71,7 +87,7 @@ export interface RedirectAction {
 }
 
 /** Os campos que descrevem em que ponto a conversa está, comuns a cada turno e à retomada. */
-export interface ConversationStatus {
+export interface ConversationStatus extends FromCountry {
   session_id: string;
   state: OrchestratorState;
   authenticated: boolean;
@@ -87,6 +103,8 @@ export interface ConversationStatus {
   revision: number;
   /** `null` sem cliente identificado, ou em um back-end que ainda não isola os visitantes. */
   account: AccountKind | null;
+  /** Ausente em um back-end antigo, que só lê o dia primeiro. */
+  date_order?: DateOrder;
 }
 
 /**
@@ -130,7 +148,7 @@ export type CreditOutcome = "approved" | "already_covered" | "pending_review" | 
 export type DecisionOutcome = CreditOutcome | "scored" | "recorded_only";
 export type ActionDecision = "confirm" | "reject";
 
-export interface ProposedAction {
+export interface ProposedAction extends FromCountry {
   id: string;
   type: "limit_increase" | "limit_decrease" | "profile_update";
   current: number | null;
@@ -153,7 +171,7 @@ export interface Counterfactual {
   reachable: boolean;
 }
 
-export interface Decision {
+export interface Decision extends FromCountry {
   protocol: string;
   kind: "limit_increase" | "limit_decrease" | "interview";
   outcome: DecisionOutcome;
@@ -172,6 +190,11 @@ export interface Decision {
   origin: "chat" | "api" | "external_agent";
   created_at: string;
   reasons: { code: string; text: string }[];
+  /**
+   * Os fatores que mais pesaram contra, do maior para o menor. Só em uma recusa do sistema a uma conta
+   * americana: lá "não atingiu o score" não basta como motivo.
+   */
+  principal_reasons?: { code: string; label: string }[];
   factors: DecisionFactor[];
   counterfactuals: Counterfactual[];
   can_request_review: boolean;
@@ -192,19 +215,36 @@ export interface ReviewCaseRequest {
 /** `detail.code` dos erros 409 da análise. */
 export type ReviewErrorCode = "already_decided" | "above_authority";
 
+/** O tipo de trabalho, nos códigos de cada país. A API recusa com 422 o código do outro. */
+export type Employment =
+  | "CLT"
+  | "FORMAL"
+  | "PUBLICO"
+  | "APOSENTADO"
+  | "AUTONOMO"
+  | "MEI"
+  | "DESEMPREGADO"
+  | "FULL_TIME"
+  | "PART_TIME"
+  | "SELF_EMPLOYED"
+  | "RETIRED"
+  | "OTHER_INCOME"
+  | "NO_INCOME";
+
 /** Corpo de POST /api/credit/simulate. `profile` usa os nomes da entrevista no back-end. */
 export interface SimulationRequest {
   requested_limit?: number;
   profile?: {
     renda_mensal: number;
-    tipo_emprego: "CLT" | "FORMAL" | "PUBLICO" | "APOSENTADO" | "AUTONOMO" | "MEI" | "DESEMPREGADO";
+    tipo_emprego: Employment;
     despesas: number;
-    num_dependentes: number;
+    /** Ausente em uma conta americana: lá ninguém pergunta, e a API recusa a resposta com 422. */
+    num_dependentes?: number;
     tem_dividas: boolean;
   };
 }
 
-export interface Simulation {
+export interface Simulation extends FromCountry {
   score_now: number;
   score_after: number;
   ceiling_now: number;
@@ -273,6 +313,7 @@ export interface GuardLabRequest {
   scenario_id: string;
   rewrite: string;
   locale?: Locale;
+  country?: Country;
 }
 
 export interface GuardLabResult {
@@ -283,12 +324,15 @@ export interface GuardLabResult {
 // ---------------------------------------------------------------- demonstração
 
 /** Cliente pronto para entrar em um clique, montado pelo back-end a partir do seed. */
-export interface DemoPersona {
+export interface DemoPersona extends FromCountry {
   id: string;
   nome: string;
   primeiro_nome: string;
+  /** A chave da conta. Em um cliente americano os dois repetem `document`, apesar do nome. */
   cpf: string;
   cpf_formatado: string;
+  document?: string;
+  document_formatted?: string;
   data_nascimento: string;
   score: number;
   limite_atual: number;
@@ -334,7 +378,7 @@ export interface AgentCall {
  * Sem acesso ativo, o GET responde 200 com `expires_at: null`. Um 404 diz que o servidor não
  * oferece o recurso, e a interface nem o menciona.
  */
-export interface AgentAccess {
+export interface AgentAccess extends FromCountry {
   /** Só vem na resposta do POST. O servidor guarda apenas o hash. */
   token?: string;
   url: string;

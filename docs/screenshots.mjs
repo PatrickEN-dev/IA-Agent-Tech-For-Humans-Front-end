@@ -1,24 +1,41 @@
 /**
  * Refaz as imagens do README com o site ligado à API de verdade.
  *
- *   node docs/screenshots.mjs http://localhost:3000
+ *   node docs/screenshots.mjs http://localhost:3000 [outra pasta, para só experimentar]
+ *
+ * As imagens em inglês são de clientes americanos, em dólares, e as em português, de brasileiros. A API
+ * precisa conhecer os dois países: sem isso, a espera pelo cliente americano termina em erro.
  *
  * Existe para que as imagens não envelheçam: um print tirado à mão mostra a tela do dia em que foi
  * tirado, e ninguém lembra como repetir. Aqui o roteiro da demonstração é percorrido inteiro, então
  * uma imagem só sai se o caminho que ela ilustra ainda funciona.
  */
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 
 const site = (process.argv[2] ?? "http://localhost:3000").replace(/\/+$/, "");
-const output = fileURLToPath(new URL("./screenshots/", import.meta.url));
+const output = process.argv[3] ? resolve(process.argv[3]) : fileURLToPath(new URL("./screenshots/", import.meta.url));
+mkdirSync(output, { recursive: true });
 
 const catalogue = (locale) =>
   JSON.parse(readFileSync(new URL(`../messages/${locale}.json`, import.meta.url), "utf-8"));
 const LANGUAGES = [
-  { path: "en", locale: "en-US", copy: catalogue("en"), reason: "Score of 720, no other open request, and an amount within my authority." },
-  { path: "pt", locale: "pt-BR", copy: catalogue("pt-BR"), reason: "Score de 720, nenhum outro pedido em aberto e um valor dentro da minha alçada." },
+  {
+    path: "en",
+    locale: "en-US",
+    copy: catalogue("en"),
+    customer: /Grace/,
+    reason: "Score of 722, no other open request, and an amount within my authority.",
+  },
+  {
+    path: "pt",
+    locale: "pt-BR",
+    copy: catalogue("pt-BR"),
+    customer: /Fernanda/,
+    reason: "Score de 720, nenhum outro pedido em aberto e um valor dentro da minha alçada.",
+  },
 ];
 // A decisão pede uma janela mais alta: nela cabem o resultado, o motivo e a linha dos bastidores.
 const WIDTHS = [
@@ -27,7 +44,7 @@ const WIDTHS = [
 ];
 
 async function photograph(browser, language, size) {
-  const { path, locale, copy, reason } = language;
+  const { path, locale, copy, customer, reason } = language;
   const { width, height, decisionHeight, deviceScaleFactor } = size;
   const context = await browser.newContext({
     locale,
@@ -44,7 +61,7 @@ async function photograph(browser, language, size) {
   const shoot = async (name) => {
     // O anel de foco é de quem está usando o teclado, e não da tela.
     await page.evaluate(() => document.activeElement?.blur());
-    await page.screenshot({ path: `${output}${name}-${width}-${path}.png` });
+    await page.screenshot({ path: join(output, `${name}-${width}-${path}.png`) });
   };
   const guide = page.getByRole("region", { name: copy.entry.guide.region });
   const sendStep = async () => {
@@ -53,7 +70,7 @@ async function photograph(browser, language, size) {
   };
 
   await page.goto(`${site}/${path}`);
-  await page.getByRole("button", { name: /Fernanda/ }).first().waitFor({ state: "attached" });
+  await page.getByRole("button", { name: customer }).first().waitFor({ state: "attached" });
   await settle();
   await shoot("first-screen");
 
@@ -61,17 +78,18 @@ async function photograph(browser, language, size) {
   await page.goto(`${site}/${path}?scene=denial`);
   await guide.waitFor();
   await sendStep();
-  // Do resultado para baixo: o que vem antes repete em texto o que o card mostra.
+  // Da folha do resultado para baixo: o que vem antes repete em texto o que ela mostra.
   const outcome = page.getByText(copy.credit.outcome.denied, { exact: true });
   await outcome.evaluate((node) => {
-    const log = node.closest("[role=log]");
-    log.scrollBy(0, node.getBoundingClientRect().top - log.getBoundingClientRect().top - 50);
+    const [log, sheet] = [node.closest("[role=log]"), node.closest(".paper")];
+    log.scrollBy(0, sheet.getBoundingClientRect().top - log.getBoundingClientRect().top);
   });
   await page.waitForTimeout(200);
   await shoot("decision");
 
   await page.setViewportSize({ width, height });
-  await page.getByRole("log").getByRole("button", { name: copy.trace.prefix }).last().click();
+  // Pelo que o botão abre: o texto dele muda com quem decidiu a resposta e com o tempo que ela levou.
+  await page.getByRole("log").locator("button[aria-haspopup=dialog]").last().click();
   await page.getByRole("dialog").waitFor();
   await shoot("trace");
 

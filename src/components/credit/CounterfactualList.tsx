@@ -30,25 +30,16 @@ export function CounterfactualList({ items, lang }: CounterfactualListProps) {
       {groups.map(
         ({ key, icon: Icon, items: found }) =>
           found.length > 0 && (
-            <div key={key}>
-              <p className="text-xs font-medium text-ink-muted">{t(key)}</p>
-              <ul className="mt-1 space-y-1.5">
+            <div key={key} className={cn(key === "unreachable" && "text-ink-2")}>
+              <h4 className="flex items-center gap-2 font-semibold">
+                <Icon size={18} strokeWidth={2.8} className="shrink-0" aria-hidden="true" />
+                {t(key)}
+              </h4>
+              {/* role: o Safari deixa de anunciar como lista a que não tem o marcador do navegador. */}
+              <ul role="list" className="space-y-1.5">
                 {found.map((item) => (
-                  <li key={item.code + item.text} className="flex gap-2">
-                    <Icon
-                      size={15}
-                      className={cn(
-                        "mt-[3px] shrink-0",
-                        key === "reachable" ? "text-success" : "text-ink-muted"
-                      )}
-                      aria-hidden="true"
-                    />
-                    <span
-                      lang={lang}
-                      className={cn("min-w-0", key === "reachable" ? "text-ink" : "text-ink-muted")}
-                    >
-                      {keepMoneyTogether(item.text)}
-                    </span>
+                  <li key={item.code + item.text} lang={lang}>
+                    {keepMoneyTogether(item.text)}
                   </li>
                 ))}
               </ul>

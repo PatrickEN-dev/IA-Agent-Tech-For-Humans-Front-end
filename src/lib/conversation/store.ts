@@ -1,19 +1,22 @@
+import { CountryStore, NO_CHOICE } from "@/lib/country/store";
 import { HttpError } from "@/lib/http";
-import type { ChatApi } from "@/services/api.service";
+import type { ChatApi, SessionContext } from "@/services/api.service";
 import type {
   ActionDecision,
   ChatResponse,
+  ConversationStatus,
+  Country,
   Decision,
   DemoPersonasResponse,
   Locale,
   SessionSnapshot,
 } from "@/types/api";
-import type { UserMessage } from "@/types/chat";
+import type { ChatMessage, UserMessage } from "@/types/chat";
 import { NO_CLICKS, withClicks, type Click, type ClickStorage } from "./clicks";
 import { describeFailure, isUnreachable, type Failure } from "./failure";
 import { insist } from "./insist";
 import { mergeSnapshot } from "./merge";
-import { isAtTheDoor } from "./selectors";
+import { hasBegun, isAtTheDoor } from "./selectors";
 import { INITIAL_STATE, NO_SESSION, type ConversationState } from "./state";
 import { answerFrom, messagesFrom, newId, sessionFrom } from "./turns";
 
@@ -55,14 +58,18 @@ export class ConversationStore {
   private requests = 0;
   private abort = new AbortController();
   private opening = false;
-  private demoLocale: Locale | null = null;
+  /** O país da conversa aberta ou, enquanto ela não responde, o que foi pedido para ela. */
+  private openedIn: Country | null = null;
+  /** De que idioma e de que país é a lista de clientes que está na tela, ou a caminho. */
+  private demoFor: { locale: Locale; country: Country } | null = null;
   /** Até quando o servidor pediu para não perguntar de novo (Retry-After). */
   private quietUntil = 0;
 
   constructor(
     private readonly api: ChatApi,
     private readonly storage: SessionIdStorage,
-    private readonly clicks: ClickStorage = NO_CLICKS
+    private readonly clicks: ClickStorage = NO_CLICKS,
+    private readonly countries: CountryStore = new CountryStore(NO_CHOICE)
   ) {}
 
   readonly getState = (): ConversationState => this.state;
@@ -74,13 +81,26 @@ export class ConversationStore {
 
   // ------------------------------------------------------------ abrir e encerrar
 
-  /** Retoma a conversa guardada ou abre uma nova. Chamar de novo não abre outra. */
+  /**
+   * Retoma a conversa guardada ou abre uma nova. Chamar de novo não abre outra, a não ser que ela
+   * ainda não seja de ninguém e a tela agora peça outro país.
+   */
   async start(locale: Locale): Promise<void> {
-    if (this.opening || this.state.phase === "ready") return;
+    const { slow, waitingSince } = this.state;
+    const wasOpening = this.opening;
+    if (this.opening || this.state.phase === "ready") {
+      if (this.isTaken() || this.openedIn === this.countries.wanted(locale)) return;
+      // Sem despedida, que não houve atendimento. O que já foi escrito no campo continua lá.
+      this.close();
+    }
     this.opening = true;
+    this.openedIn = this.countries.current(locale);
     this.update({ phase: "connecting", resuming: this.storage.get() !== null });
 
-    const opened = await this.request((signal) => this.open(locale, signal));
+    const opening = this.request((signal) => this.open(this.contextFor(locale, signal)));
+    // O servidor que está acordando é o mesmo: a espera de quem trocou de país não volta ao zero.
+    if (wasOpening) this.update({ slow, waitingSince });
+    const opened = await opening;
     if (!opened) return;
     this.opening = false;
 
@@ -104,29 +124,29 @@ export class ConversationStore {
    */
   restart(locale: Locale, farewell?: string): Promise<void> {
     const { session_id: sessionId, state } = this.state.session;
-
-    this.epoch += 1;
-    this.abort.abort();
-    this.abort = new AbortController();
-    this.opening = false;
-    this.storage.set(null);
-    this.clicks.set([]);
+    const context = this.contextFor(locale);
+    this.close();
 
     if (farewell && sessionId && state !== "goodbye") {
       this.api
         .sendMessage(
           { sessionId, message: farewell, clientMessageId: newId(), keepalive: true },
-          { locale }
+          context
         )
         .catch(() => {
           // Sem rede não há a quem avisar: a sessão expira sozinha no servidor.
         });
     }
 
-    const { demo, demoStatus, browserOnline, ended } = this.state;
-    this.update({ ...INITIAL_STATE, demo, demoStatus, browserOnline, ended });
     this.discardDraft();
     return this.start(locale);
+  }
+
+  /** O controle da primeira tela. Com alguém já dentro, ou entrando, o país é o da conta. */
+  async chooseCountry(country: Country, locale: Locale): Promise<void> {
+    if (this.isTaken()) return;
+    this.countries.pick(country);
+    await this.start(locale);
   }
 
   // ------------------------------------------------------------ turnos
@@ -160,7 +180,9 @@ export class ConversationStore {
   /** Devolve se entrou, para quem quer continuar já como a persona. */
   loginAsPersona(personaId: string, locale: Locale): Promise<boolean> {
     const { session_id: sessionId } = this.state.session;
-    return this.enter((signal) => this.api.demoLogin({ sessionId, personaId }, { locale, signal }));
+    return this.enter((signal) =>
+      this.api.demoLogin({ sessionId, personaId }, this.contextFor(locale, signal))
+    );
   }
 
   /** Volta a cópia da persona ao começo: limite, score e decisões. */
@@ -196,41 +218,59 @@ export class ConversationStore {
     if (!snapshot) return false;
 
     const messages = mergeSnapshot(this.state, snapshot, messagesFrom(snapshot));
-    if (messages) this.update({ session: sessionFrom(snapshot), messages });
+    if (messages) this.settle(snapshot, messages);
     return true;
   }
 
   // ------------------------------------------------------------ arredores
 
   /**
-   * Clientes de demonstração, com o aviso no idioma da interface.
+   * Clientes de demonstração do país da tela, com os textos no idioma dela.
    *
    * Falhar aqui não atrapalha o chat, mas esconde a entrada de quem não tem CPF: vale insistir.
    */
   async loadDemo(locale: Locale): Promise<void> {
-    if (this.demoLocale === locale) return;
-    this.demoLocale = locale;
-    // Trocar de idioma busca a lista de novo, mas a que já está na tela continua valendo.
-    if (this.state.demoStatus === "failed") this.update({ demoStatus: "loading" });
+    const asked = { locale, country: this.countries.current(locale) };
+    const { demo, demoStatus, session } = this.state;
+    // Um back-end antigo só tem a lista brasileira. Se a API voltou a ele com a tela aberta, a que está
+    // aqui ainda pode ser a americana, e nenhum cliente dela existe mais.
+    const isOldList =
+      this.countries.getState().supported === false &&
+      demo.personas.every(({ country }) => country !== "US");
+    // Com alguém dentro a lista não está na tela.
+    const isSameCountry =
+      this.demoFor?.country === asked.country || session.authenticated || isOldList;
+    if (this.demoFor?.locale === locale && isSameCountry) return;
+    this.demoFor = asked;
+    // Trocar de idioma busca a lista de novo, mas a que já está na tela continua valendo. A de outro
+    // país não: um clique nela abriria uma conta que a tela acabou de dizer que não é daqui.
+    if (demoStatus === "failed") this.update({ demoStatus: "loading" });
+    else if (demoStatus === "ready" && !isSameCountry) {
+      this.update({ demoStatus: "loading", demo: { ...demo, personas: [] } });
+    }
 
-    const changed = () => this.demoLocale !== locale;
+    const changed = () => this.demoFor !== asked;
     let data: DemoPersonasResponse | null;
     try {
-      data = await insist(() => this.api.getPersonas({ locale }), changed);
+      data = await insist(() => this.api.getPersonas(asked), changed);
     } catch {
       if (changed()) return;
-      this.demoLocale = null;
+      this.demoFor = null;
       if (this.state.demoStatus === "loading") this.update({ demoStatus: "failed" });
       return;
     }
     if (changed()) return;
     if (!data) {
-      this.update({ demoStatus: "off" });
+      this.update({ demoStatus: "off", demo: { ...INITIAL_STATE.demo, enabled: false } });
       return;
     }
+    // Esta lista pode chegar antes da primeira resposta da conversa. Sem o país em nenhum cliente o
+    // back-end é antigo, e os valores deles são em reais também na tela em inglês.
+    const isOld = data.personas.length > 0 && data.personas.every(({ country }) => !country);
+    if (isOld && this.countries.getState().supported === null) this.countries.hear(undefined);
     this.update({
       demoStatus: "ready",
-      demo: { personas: data.personas, notice: data.aviso, signupEnabled: data.signup_enabled },
+      demo: { personas: data.personas, enabled: true, signupEnabled: data.signup_enabled },
     });
   }
 
@@ -256,6 +296,39 @@ export class ConversationStore {
   private update(changes: Partial<ConversationState>): void {
     this.state = { ...this.state, ...changes };
     this.listeners.forEach((listener) => listener());
+  }
+
+  private contextFor(locale: Locale, signal?: AbortSignal): SessionContext {
+    return { locale, country: this.countries.current(locale), signal };
+  }
+
+  /** A conversa já é de alguém, ou está para ser: a partir daí a tela não troca mais o país dela. */
+  private isTaken(): boolean {
+    if (this.opening) return this.state.resuming;
+    return hasBegun(this.state) || (this.state.phase === "ready" && this.state.pending);
+  }
+
+  /** Solta o atendimento atual. O que ainda chegar dele não toca em mais nada. */
+  private close(): void {
+    this.epoch += 1;
+    this.abort.abort();
+    this.abort = new AbortController();
+    this.opening = false;
+    this.storage.set(null);
+    this.clicks.set([]);
+    this.countries.forget();
+    const { demo, demoStatus, browserOnline, ended } = this.state;
+    this.update({ ...INITIAL_STATE, demo, demoStatus, browserOnline, ended });
+  }
+
+  /** O ponto em que o servidor diz que a conversa está, e o país dela, que a tela inteira segue. */
+  private settle(status: ConversationStatus, messages: ChatMessage[]): void {
+    this.openedIn = status.country ?? "BR";
+    this.countries.hear(status.country);
+    this.update({ session: sessionFrom(status), messages });
+    // Uma lista pedida antes de se saber o país da conta fica como está enquanto alguém está dentro.
+    // Se a API reinicia, a conversa segue naquele país, e a tela volta a mostrar os clientes.
+    if (!status.authenticated && this.demoFor) void this.loadDemo(this.demoFor.locale);
   }
 
   /** Entrar começa uma conversa limpa: o que outro cliente leu aqui não é deste. */
@@ -303,15 +376,14 @@ export class ConversationStore {
     // Sempre o id da resposta: ele muda no login e quando a sessão anterior expirou. Uma sessão em
     // que ninguém entrou nem escreveu não tem o que retomar: guardá-la faria a recarga esperar pelo
     // servidor no lugar de mostrar a tela inicial.
-    const hasBegun = response.authenticated || messages.some(({ role }) => role === "user");
-    this.storage.set(hasBegun ? response.session_id : null);
-    this.update({ session: sessionFrom(response), messages: [...messages, answer] });
+    const isWorthKeeping = response.authenticated || messages.some(({ role }) => role === "user");
+    this.storage.set(isWorthKeeping ? response.session_id : null);
+    this.settle(response, [...messages, answer]);
   }
 
   private applySnapshot(snapshot: SessionSnapshot): void {
     this.storage.set(snapshot.session_id);
-    const messages = withClicks(messagesFrom(snapshot), this.clicks.get());
-    this.update({ session: sessionFrom(snapshot), messages });
+    this.settle(snapshot, withClicks(messagesFrom(snapshot), this.clicks.get()));
   }
 
   /** O servidor não guarda um clique como fala do cliente, e a recarga o perderia (ver clicks.ts). */
@@ -353,11 +425,11 @@ export class ConversationStore {
       action
         ? this.api.resolveAction(
             { sessionId, actionId: action.id, decision: action.decision },
-            { locale, signal }
+            this.contextFor(locale, signal)
           )
         : this.api.sendMessage(
             { sessionId, message: content, clientMessageId: id },
-            { locale, signal }
+            this.contextFor(locale, signal)
           )
     );
     if (!result) return;
@@ -384,13 +456,13 @@ export class ConversationStore {
     this.update({ ended: this.state.ended + 1 });
   }
 
-  private open(locale: Locale, signal: AbortSignal): Promise<ChatResponse | SessionSnapshot> {
+  private open(context: SessionContext): Promise<ChatResponse | SessionSnapshot> {
     const openOnce = async () => {
       const savedId = this.storage.get();
-      const snapshot = savedId && (await this.api.resume(savedId, { locale, signal }));
-      return snapshot || this.api.init({ locale, signal });
+      const snapshot = savedId && (await this.api.resume(savedId, context));
+      return snapshot || this.api.init(context);
     };
-    return insist(openOnce, () => signal.aborted);
+    return insist(openOnce, () => context.signal?.aborted === true);
   }
 
   /** Executa uma chamada do atendimento atual. Devolve `null` se ele acabou no meio do caminho. */

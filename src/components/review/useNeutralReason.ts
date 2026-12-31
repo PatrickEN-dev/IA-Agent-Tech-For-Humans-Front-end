@@ -1,6 +1,6 @@
 import type { Messages } from "next-intl";
-import { useLocale, useTranslations } from "next-intl";
-import { formatMoney } from "@/lib/format";
+import { useTranslations } from "next-intl";
+import { useMoney } from "@/lib/country/CountryProvider";
 import type { Decision } from "@/types/api";
 
 type ReasonCode = keyof Messages["review"]["case"]["reason"];
@@ -15,15 +15,15 @@ type ReasonCode = keyof Messages["review"]["case"]["reason"];
  */
 export function useNeutralReason(decision: Decision): (code: string) => string | null {
   const t = useTranslations("review.case.reason");
-  const locale = useLocale();
+  const money = useMoney(decision.country);
 
   return (code) => {
     if (!t.has(code as ReasonCode)) return null;
     if (code === "WITHIN_REVIEW_BAND" && decision.review_limit == null) return null;
     return t(code as ReasonCode, {
-      limit: formatMoney(decision.limit_before, locale),
-      ceiling: formatMoney(decision.ceiling, locale),
-      review_limit: formatMoney(decision.review_limit ?? 0, locale),
+      limit: money(decision.limit_before),
+      ceiling: money(decision.ceiling),
+      review_limit: money(decision.review_limit ?? 0),
       score: decision.score_before,
     });
   };

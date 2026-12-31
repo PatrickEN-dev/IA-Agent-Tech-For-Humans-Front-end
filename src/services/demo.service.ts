@@ -1,5 +1,5 @@
 import { parseEvals, parseGuardResult, parseMetrics, parseScenarios } from "@/lib/demo/wire";
-import type { GuardLabRequest, GuardLabResult, GuardLabScenarios, Metrics } from "@/types/api";
+import type { Country, GuardLabRequest, GuardLabResult, GuardLabScenarios, Metrics } from "@/types/api";
 import type { EvalReport } from "@/types/evals";
 import { call, orNull, type CallContext } from "./api.service";
 
@@ -15,8 +15,11 @@ export const demoApi = {
   getEvals: (context: CallContext): Promise<EvalReport | null> =>
     orNull(call("/demo/evals", context).then(parseEvals)),
 
-  getScenarios: (context: CallContext): Promise<GuardLabScenarios["scenarios"] | null> =>
-    orNull(call("/demo/guard-lab", context).then(parseScenarios)),
+  /** As respostas de um país, com os valores dele. Um back-end antigo ignora o pedido e manda as brasileiras. */
+  getScenarios: (
+    context: CallContext & { country: Country }
+  ): Promise<GuardLabScenarios["scenarios"] | null> =>
+    orNull(call(`/demo/guard-lab?country=${context.country}`, context).then(parseScenarios)),
 
   async checkRewrite(
     rewrite: Omit<GuardLabRequest, "locale">,

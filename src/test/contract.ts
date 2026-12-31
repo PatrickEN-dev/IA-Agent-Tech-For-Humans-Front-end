@@ -81,7 +81,8 @@ export function unlikeReal(mock: unknown, real: unknown[], path = "", name = "")
     const objects = real.filter(isFields);
     if (objects.length === 0) return [`${path}: a API não manda um objeto`];
     const missing = Object.keys(objects[0]).filter(
-      (key) => mock[key] === undefined && objects.every((object) => key in object),
+      // Uma chave vazia é um campo que a API gravada ainda não manda (ver lib/country/parse.ts).
+      (key) => mock[key] === undefined && objects.every((object) => object[key] !== undefined),
     );
     const present = Object.keys(mock).filter((key) => mock[key] !== undefined);
     return [

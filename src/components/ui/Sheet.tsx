@@ -28,7 +28,7 @@ export function Sheet({ title, onClose, children, narrowOnly }: SheetProps) {
     <Dialog
       title={title}
       onClose={onClose}
-      className="max-h-[88dvh] md:ml-auto md:mt-0 md:h-dvh md:max-h-none md:w-[460px] md:rounded-none md:border-l md:border-t-0"
+      className="max-h-[88dvh] md:ml-auto md:mt-0 md:h-dvh md:max-h-none md:w-[460px]"
     >
       {children}
     </Dialog>

@@ -4,6 +4,7 @@ import { CLIENT_TIMEOUT_MS } from "@/lib/proxy/timeouts";
 import type {
   ActionDecision,
   ChatResponse,
+  Country,
   DemoPersonasResponse,
   Locale,
   SessionSnapshot,
@@ -16,6 +17,14 @@ const API_BASE_URL = "/api";
 export interface CallContext {
   locale: Locale;
   signal?: AbortSignal;
+}
+
+/**
+ * O das chamadas que podem abrir uma sessão. O país vai em todas, e nunca é deduzido do idioma: sem ele
+ * a API abre uma sessão brasileira, também para quem lê em inglês.
+ */
+export interface SessionContext extends CallContext {
+  country: Country;
 }
 
 type Call = Pick<RequestOptions, "method" | "body" | "keepalive"> & { sessionId?: string };
@@ -59,8 +68,8 @@ export async function orNull<T>(
  * a resposta atrasada de um atendimento encerrado trazia o cliente anterior de volta.
  */
 export const chatApi = {
-  async init(context: CallContext): Promise<ChatResponse> {
-    const body = { locale: context.locale };
+  async init(context: SessionContext): Promise<ChatResponse> {
+    const body = { locale: context.locale, country: context.country };
     return parseChatResponse(await call("/unified/init", context, { method: "POST", body }));
   },
 
@@ -72,13 +81,14 @@ export const chatApi = {
   /** Repetir o mesmo `clientMessageId` devolve a resposta já dada, sem executar de novo. */
   async sendMessage(
     turn: { sessionId: string; message: string; clientMessageId: string; keepalive?: boolean },
-    context: CallContext
+    context: SessionContext
   ): Promise<ChatResponse> {
     const body = {
       session_id: turn.sessionId,
       message: turn.message,
       client_message_id: turn.clientMessageId,
       locale: context.locale,
+      country: context.country,
     };
     return parseChatResponse(
       await call("/unified/chat", context, { method: "POST", body, keepalive: turn.keepalive })
@@ -88,10 +98,11 @@ export const chatApi = {
   /** Confirma ou recusa uma ação proposta. O id da ação é a chave de idempotência. */
   async resolveAction(
     turn: { sessionId: string; actionId: string; decision: ActionDecision },
-    context: CallContext
+    context: SessionContext
   ): Promise<ChatResponse> {
     const path = `/unified/actions/${encodeURIComponent(turn.actionId)}`;
-    const body = { session_id: turn.sessionId, decision: turn.decision, locale: context.locale };
+    const { locale, country } = context;
+    const body = { session_id: turn.sessionId, decision: turn.decision, locale, country };
     return parseChatResponse(await call(path, context, { method: "POST", body }));
   },
 
@@ -103,12 +114,13 @@ export const chatApi = {
    */
   async demoLogin(
     login: { sessionId: string | null; personaId: string },
-    context: CallContext
+    context: SessionContext
   ): Promise<ChatResponse> {
     const body = {
       ...(login.sessionId ? { session_id: login.sessionId } : {}),
       persona_id: login.personaId,
       locale: context.locale,
+      country: context.country,
     };
     return parseChatResponse(await call("/unified/demo-login", context, { method: "POST", body }));
   },
@@ -119,9 +131,13 @@ export const chatApi = {
     return parseChatResponse(await call("/unified/demo-reset", context, { method: "POST", body }));
   },
 
-  /** Devolve `null` fora do modo demo, em que o back-end responde 404. O resto das falhas é erro. */
-  getPersonas(context: CallContext): Promise<DemoPersonasResponse | null> {
-    return orNull(call("/demo/personas", context).then(parsePersonas));
+  /**
+   * Os clientes de um país. Um back-end antigo ignora o pedido e manda os brasileiros. Devolve `null`
+   * fora do modo demo, em que a API responde 404. O resto das falhas é erro.
+   */
+  getPersonas(context: SessionContext): Promise<DemoPersonasResponse | null> {
+    const path = `/demo/personas?country=${context.country}`;
+    return orNull(call(path, context).then(parsePersonas));
   },
 };
 

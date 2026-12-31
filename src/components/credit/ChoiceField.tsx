@@ -19,12 +19,13 @@ export function ChoiceField<T extends string | number | boolean>({
   const name = useId();
   return (
     <fieldset>
-      <legend className="font-medium text-ink">{label}</legend>
-      <div className="mt-2 flex flex-wrap">
+      <legend className="font-semibold">{label}</legend>
+      <div className="mt-1.5 grid grid-cols-2 gap-2">
         {options.map((option) => (
           <label
             key={String(option.value)}
-            className="relative -ml-px flex min-h-11 flex-1 cursor-pointer items-center justify-center border border-line-control px-3 text-center text-ink transition-colors first:ml-0 first:rounded-l last:rounded-r hover:bg-surface-muted has-[:checked]:forced-fill has-[:checked]:z-10 has-[:checked]:border-navy-ink has-[:checked]:bg-navy has-[:checked]:font-medium has-[:checked]:text-white has-[:focus-visible]:z-20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-navy-ink has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface"
+            // Marcada, a borda engrossa e a letra também: a cor não é o único sinal.
+            className="relative flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded border-[1.5px] border-control px-3 py-2 text-center font-semibold leading-tight [overflow-wrap:anywhere] hover:bg-quiet has-[:checked]:forced-fill has-[:checked]:border-2 has-[:checked]:border-pen has-[:checked]:font-bold has-[:checked]:text-pen has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-[3px] has-[:focus-visible]:outline-pen"
           >
             <input
               type="radio"

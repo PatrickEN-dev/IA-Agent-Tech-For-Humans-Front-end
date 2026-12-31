@@ -75,6 +75,12 @@ describe.each(LOCALES)("card de confirmação (%s)", (locale) => {
     expect(screen.getByRole("group")).toHaveTextContent(copy.confirm.external_agent);
   });
 
+  it("em uma conta americana, o valor vem em dólares", () => {
+    show(locale, { country: "US" });
+    const change = locale === "en" ? "$3,000.00 to $4,500.00" : "US$ 3.000,00 para US$ 4.500,00";
+    expect(screen.getByRole("group")).toHaveTextContent(change);
+  });
+
   it("a atualização de perfil não fala em valores", () => {
     show(locale, { type: "profile_update", current: null, proposed: null, expected_outcome: null });
     expect(screen.getByRole("group", { name: copy.confirm.profile_title })).toHaveTextContent(

@@ -1,9 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { INITIAL_STATE, NO_SESSION } from "@/lib/conversation/state";
 import { ConversationStore } from "@/lib/conversation/store";
 import { HttpError } from "@/lib/http";
 import { chatResponse, persona, snapshot } from "@/test/builders";
 import { fakeChatApi, memoryStorage } from "@/test/chat";
-import type { ChatResponse, Decision, DemoPersonasResponse, ProposedAction } from "@/types/api";
+import type {
+  ChatResponse,
+  Country,
+  Decision,
+  DemoPersonasResponse,
+  ProposedAction,
+} from "@/types/api";
 import { parseSavedScene, progressOf, SceneRunner, type SavedScene, type SceneStorage } from "./runner";
 
 const PEOPLE: DemoPersonasResponse = {
@@ -205,6 +212,21 @@ describe("recarregar no meio", () => {
 });
 
 describe("os passos", () => {
+  it("as frases são as do país da conta, em qualquer idioma da tela", () => {
+    const first = (country?: Country) => {
+      const chat = { ...INITIAL_STATE, session: { ...NO_SESSION, country } };
+      const step = progressOf({ queued: null, active: "denial", sent: null }, chat)?.step;
+      return step?.kind === "message" ? step.text : null;
+    };
+    expect(first("US")).toEqual({
+      en: "I want to raise my limit to $5,000",
+      "pt-BR": "quero aumentar meu limite para 5 mil dólares",
+    });
+    // Um back-end antigo não diz o país, e só tem os clientes brasileiros.
+    expect(first(undefined)).toEqual(first("BR"));
+    expect(first("BR")?.["pt-BR"]).toBe("quero aumentar meu limite para 15 mil");
+  });
+
   async function started(id: "denial" | "review") {
     const all = setup();
     await all.open();

@@ -35,14 +35,19 @@ export function lastProtocolOf(messages: ChatMessage[]): string | null {
   return lastDecisionOf(messages)?.protocol ?? null;
 }
 
+/** Alguém já escreveu ou entrou. Antes disso a conversa não é de ninguém, e pode trocar de país. */
+export function hasBegun({ session, messages }: ConversationState): boolean {
+  return session.authenticated || messages.some((message) => message.role === "user");
+}
+
 /**
  * Ninguém se identificou nem escreveu nada ainda: é a vez da tela inicial, e não da conversa.
  *
  * Sem o modo demo não há o que escolher, e quem recarrega no meio de uma conversa espera por ela.
  */
-export function isAtTheDoor({ phase, session, messages, ...state }: ConversationState): boolean {
-  if (state.demoStatus === "off") return false;
-  if (phase !== "ready") return !state.resuming;
-  if (session.authenticated || messages.some((message) => message.role === "user")) return false;
-  return session.state === "welcome" || session.state === "collecting_cpf";
+export function isAtTheDoor(chat: ConversationState): boolean {
+  if (chat.demoStatus === "off") return false;
+  if (chat.phase !== "ready") return !chat.resuming;
+  if (hasBegun(chat)) return false;
+  return chat.session.state === "welcome" || chat.session.state === "collecting_cpf";
 }

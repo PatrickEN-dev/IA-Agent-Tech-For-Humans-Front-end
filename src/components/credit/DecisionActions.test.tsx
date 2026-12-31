@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "@/lib/http";
 import { creditApi } from "@/services/credit.service";
 import { decision } from "@/test/builders";
-import { LOCALES, MESSAGES, renderIn } from "@/test/render";
-import type { Decision, Locale, Simulation } from "@/types/api";
+import { LOCALES, MESSAGES, renderIn, US_MESSAGES } from "@/test/render";
+import type { Country, Decision, Locale, Simulation } from "@/types/api";
 import { DecisionCard } from "./DecisionCard";
 
 const SIMULATION: Simulation = {
@@ -56,7 +56,8 @@ function show(
   locale: Locale,
   overrides: Partial<Decision> = {},
   limitToday = 500,
-  hasOpenCase = false
+  hasOpenCase = false,
+  country: Country = "BR"
 ) {
   const onChange = vi.fn();
   renderIn(
@@ -66,7 +67,8 @@ function show(
       limitToday={limitToday}
       hasOpenCase={hasOpenCase}
       onChange={onChange}
-    />
+    />,
+    country
   );
   return onChange;
 }
@@ -114,6 +116,27 @@ describe.each(LOCALES)("pedir revisão humana (%s)", (locale) => {
     expect(button(copy.send)).toHaveAttribute("aria-disabled", "false");
     expect(onChange).not.toHaveBeenCalled();
   });
+});
+
+it.each(LOCALES)("um número de Social Security no motivo não sai do navegador (%s)", async (locale) => {
+  const copy = MESSAGES[locale];
+  const onChange = show(locale, { country: "US" }, 300, false, "US");
+  fireEvent.click(button(copy.credit.review.open));
+  const field = screen.getByRole("textbox", { name: copy.credit.review.reason });
+  const written = "My SSN is 000-12-3456, please check again.";
+  fireEvent.change(field, { target: { value: written } });
+  fireEvent.click(button(copy.credit.review.send));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(copy.errors.ssn_in_text);
+  expect(field).toHaveValue(written);
+  expect(field).toBeInvalid();
+  expect(field).toHaveAccessibleDescription(copy.errors.ssn_in_text);
+  expect(requestReview).not.toHaveBeenCalled();
+
+  requestReview.mockResolvedValue(decision({ outcome: "pending_review" }));
+  fireEvent.change(field, { target: { value: "Please check again." } });
+  fireEvent.click(button(copy.credit.review.send));
+  await waitFor(() => expect(onChange).toHaveBeenCalled());
 });
 
 describe("quando pedir revisão não dá certo", () => {
@@ -170,7 +193,7 @@ it("depois que alguém decide, o aviso de que falta decidir sai da tela", async 
 });
 
 describe("quais botões aparecem", () => {
-  const { review, simulator } = MESSAGES["pt-BR"].credit;
+  const { review, simulator, decision: receipt } = MESSAGES["pt-BR"].credit;
   const names = () => within(screen.getByRole("article"))
       .queryAllByRole("button")
       .map((found) => found.textContent);
@@ -189,12 +212,12 @@ describe("quais botões aparecem", () => {
 
   it("em modo de leitura não há botão de cliente", () => {
     renderIn("pt-BR", <DecisionCard decision={decision()} readOnly />);
-    expect(names()).toEqual([MESSAGES["pt-BR"].credit.decision.copy]);
+    expect(names()).toEqual([receipt.about_policy, receipt.copy]);
   });
 
   it("uma redução de limite não tem o que simular", () => {
     show("pt-BR", { kind: "limit_decrease", can_request_review: false });
-    expect(names()).toEqual([MESSAGES["pt-BR"].credit.decision.copy]);
+    expect(names()).toEqual([receipt.about_policy, receipt.copy]);
   });
 });
 
@@ -333,5 +356,43 @@ describe.each(LOCALES)("simulador (%s)", (locale) => {
     await open();
     fireEvent.click(button(MESSAGES[locale].sheet.close));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+});
+
+describe.each(LOCALES)("simulador em uma conta americana (%s)", (locale) => {
+  const copy = MESSAGES[locale].credit.simulator;
+  const us = US_MESSAGES[locale].credit!.simulator!;
+
+  it("não pergunta por dependentes, e tem os seis tipos de trabalho de lá", async () => {
+    show(locale, { country: "US" }, 300, false, "US");
+    fireEvent.click(button(copy.open));
+    await screen.findByText(copy.outcome.denied);
+    fireEvent.click(screen.getByRole("checkbox", { name: copy.with_interview }));
+
+    expect(screen.queryByRole("group", { name: copy.dependents })).toBeNull();
+    const work = within(screen.getByRole("group", { name: copy.employment }));
+    expect(work.getAllByRole("radio")).toHaveLength(6);
+    const partTime = MESSAGES[locale].chips.employment_part_time.label;
+    fireEvent.click(work.getByRole("radio", { name: partTime }));
+    await waitFor(() =>
+      expect(simulate.mock.lastCall![1].profile).toEqual({
+        renda_mensal: 4000,
+        tipo_emprego: "PART_TIME",
+        despesas: 1500,
+        tem_dividas: false,
+      })
+    );
+  });
+
+  it("um valor escrito em reais é perguntado de novo, e não convertido", async () => {
+    show(locale, { country: "US" }, 300, false, "US");
+    fireEvent.click(button(copy.open));
+    await screen.findByText(copy.outcome.denied);
+    const asked = simulate.mock.calls.length;
+    const field = screen.getByRole("textbox", { name: copy.amount });
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: "R$ 4.000" } });
+    expect(field).toHaveAccessibleDescription(us.not_a_number);
+    expect(simulate).toHaveBeenCalledTimes(asked);
   });
 });
