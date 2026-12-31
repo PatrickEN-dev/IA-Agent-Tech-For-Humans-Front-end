@@ -112,7 +112,7 @@ export function WhatIf({ decision, sessionId, limitToday }: WhatIfProps) {
       <div
         aria-live="polite"
         aria-busy={loading}
-        className="bottom-0 z-10 border-t border-line bg-page py-3 [@container_(min-width:18rem)]:sticky"
+        className="bottom-0 z-10 border-t border-line bg-page py-3 [@container_(min-width:17rem)]:sticky"
       >
         {failure ? (
           <SimulationFailure failure={failure} onRetry={retry} />

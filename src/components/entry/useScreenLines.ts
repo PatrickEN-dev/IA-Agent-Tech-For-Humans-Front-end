@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useTranslations, type Messages } from "next-intl";
+import { useLocale, useTranslations, type Locale, type Messages } from "next-intl";
 import { isAtTheDoor, lastDecisionOf } from "@/lib/conversation/selectors";
 import type { ConversationState } from "@/lib/conversation/state";
 import { useMoney } from "@/lib/country/CountryProvider";
@@ -21,6 +21,8 @@ const NOTES: Record<SceneId, readonly (Note | null)[]> = {
 export interface FirstWords {
   text: string;
   at: string;
+  /** Em que idioma foi dita: ela não muda quando o visitante troca o da tela. */
+  locale: Locale;
 }
 
 export interface PlacedNote {
@@ -28,6 +30,7 @@ export interface PlacedNote {
   /** Id da resposta que vem logo antes. */
   after: string;
   text: string;
+  locale: Locale;
 }
 
 interface SavedLines {
@@ -39,11 +42,12 @@ interface SavedLines {
 const LINES_KEY = "chat_lines";
 
 const isFirstWords = (value: unknown): value is FirstWords =>
-  isFields(value) && typeof value.text === "string" && typeof value.at === "string";
+  isFields(value) &&
+  [value.text, value.at, value.locale].every((field) => typeof field === "string");
 
 const isPlacedNote = (value: unknown): value is PlacedNote =>
   isFields(value) &&
-  [value.key, value.after, value.text].every((field) => typeof field === "string");
+  [value.key, value.after, value.text, value.locale].every((field) => typeof field === "string");
 
 /** O que está guardado no navegador pode ser de outra versão do app. */
 function readLines(): SavedLines | null {
@@ -80,6 +84,7 @@ export function useScreenLines(
   startingLimit: number | null
 ) {
   const t = useTranslations("entry.note");
+  const locale = useLocale();
   const money = useMoney();
   const { phase, session, messages, ended, failure } = chat;
   const { session_id: sessionId, authenticated, user_name: name } = session;
@@ -112,15 +117,17 @@ export function useScreenLines(
     const text = t(note, { name, limit: money(limit ?? 0) });
     setNotes([
       ...notes.filter((other) => other.key !== key),
-      { key, after: messages[place].id, text },
+      { key, after: messages[place].id, text, locale },
     ]);
   }
 
   useEffect(() => {
     if (phase !== "ready") return;
-    const lines = { session: sessionId ?? "", first, notes };
+    // As notas do cliente anterior não vão para os dados do próximo.
+    const own = notes.filter(({ after }) => messages.some(({ id }) => id === after));
+    const lines = { session: sessionId ?? "", first, notes: own };
     writeLines(authenticated && sessionId ? lines : null);
-  }, [phase, authenticated, sessionId, first, notes]);
+  }, [phase, authenticated, sessionId, first, notes, messages]);
 
   return {
     first,
@@ -128,10 +135,15 @@ export function useScreenLines(
     say(text: string) {
       // Entrar com outra conversa aberta encerra a de agora.
       const conversation = ended + (isAtTheDoor(chat) ? 0 : 1);
-      const line = { text, at: new Date().toISOString(), ended: conversation };
+      const line = { text, at: new Date().toISOString(), locale, ended: conversation };
       setSpoken([...spoken.filter((other) => other.ended !== conversation), line]);
     },
     /** O visitante seguiu por outro caminho antes de a escolha dele valer. */
-    forget: () => setSpoken([]),
+    forget() {
+      setSpoken([]);
+      setNotes([]);
+      // Já, e não quando a próxima conversa abrir: com o servidor dormindo isso demora.
+      writeLines(null);
+    },
   };
 }

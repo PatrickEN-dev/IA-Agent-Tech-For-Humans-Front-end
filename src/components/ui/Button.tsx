@@ -19,7 +19,7 @@ export const buttonVariants = cva(
         secondary:
           "rounded-full border border-control bg-transparent px-[18px] text-center text-md font-semibold text-ink hover:bg-pen/10",
         reply:
-          "rounded-bubble rounded-br-tail border-[1.5px] border-pen bg-page px-4 text-left text-base text-pen hover:bg-pen/10 active:bg-sent active:text-sent-ink",
+          "rounded-bubble rounded-br-tail border-[1.5px] border-pen bg-page px-4 text-left text-base text-pen hover:bg-pen/10 active:bg-sent active:text-sent-ink short:min-h-[44px]",
       },
     },
     defaultVariants: {

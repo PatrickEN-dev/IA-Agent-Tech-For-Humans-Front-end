@@ -157,8 +157,6 @@ export function ChatInput({
     if (refused) errorRef.current?.scrollIntoView({ block: "nearest" });
   }, [refused]);
 
-  const ids = (...parts: (string | false | null | undefined)[]) =>
-    parts.filter(Boolean).map((part) => `${id}-${part}`).join(" ") || undefined;
   const label = isDocument(prompt) ? t(`field.${document}`) : null;
   const error = tooLong
     ? t("too_long", { max: MAX_MESSAGE_LENGTH })
@@ -173,15 +171,6 @@ export function ChatInput({
 
   return (
     <div>
-      {/* O campo é o mesmo a conversa inteira, e nele cabe qualquer mensagem: o nome dele diz as duas coisas. */}
-      <span id={`${id}-name`} hidden>
-        {t("label")}
-      </span>
-      {label && (
-        <span id={`${id}-label`} hidden>
-          {label}
-        </span>
-      )}
       <LiveLimit text={value} session={session} limitToday={limitToday} />
       <form
         onSubmit={handleSubmit}
@@ -202,11 +191,12 @@ export function ChatInput({
           inputMode={expects && !atTheDoor && DIGITS_ONLY.includes(expects) ? "numeric" : "text"}
           enterKeyHint="send"
           autoComplete="off"
-          aria-labelledby={ids(label && "label", "name")}
-          aria-describedby={ids((error || hint || notice) && "note")}
+          // O campo é o mesmo a conversa inteira, e nele cabe qualquer mensagem: o nome dele diz as duas coisas.
+          aria-label={[label, t("label")].filter(Boolean).join(" ")}
+          aria-describedby={error || hint || notice ? `${id}-note` : undefined}
           aria-invalid={Boolean(error)}
           className={cn(
-            "h-11 min-w-0 flex-1 text-ellipsis bg-transparent text-base text-ink placeholder:text-ink-2 placeholder:opacity-100 focus-visible:outline-none",
+            "h-11 min-w-0 flex-1 text-ellipsis short:h-[44px] bg-transparent text-base text-ink placeholder:text-ink-2 placeholder:opacity-100 focus-visible:outline-none",
             mask && "tabular-nums"
           )}
         />
@@ -215,7 +205,7 @@ export function ChatInput({
           aria-label={t("send")}
           disabled={!isAppReady}
           aria-disabled={pending || tooLong || isEmpty}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-action text-action-ink transition-opacity disabled:opacity-35 aria-disabled:cursor-default aria-disabled:opacity-35 forced-colors:border"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full short:h-[44px] short:w-[44px] bg-action text-action-ink transition-opacity disabled:opacity-35 aria-disabled:cursor-default aria-disabled:opacity-35 forced-colors:border"
         >
           <ArrowUp size={22} aria-hidden="true" />
         </button>

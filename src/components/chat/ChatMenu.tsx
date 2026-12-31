@@ -10,6 +10,8 @@ import { toggleTheme } from "@/lib/theme";
 interface ChatMenuProps {
   /** Há alguém dentro: dá para trocar de cliente, ver os dados dele e encerrar. */
   hasCustomer: boolean;
+  /** Os dados são deste visitante, e dá para baixar ou apagar. */
+  hasData: boolean;
   /** Abre outra janela no lugar desta. Aqui e em `onEnd`, quem chama fecha o menu. */
   onOpen: (sheet: "pick" | "data" | "about") => void;
   onEnd: () => void;
@@ -20,7 +22,7 @@ interface ChatMenuProps {
  * O menu ⋮ da conversa. No celular é uma folha que sobe do rodapé. Em tela larga é pequeno e fica sob o botão, no
  * canto da janela da conversa (ver ChatContainer): as medidas são as dela, e o título só o leitor de tela ouve.
  */
-export function ChatMenu({ hasCustomer, onOpen, onEnd, onClose }: ChatMenuProps) {
+export function ChatMenu({ hasCustomer, hasData, onOpen, onEnd, onClose }: ChatMenuProps) {
   const t = useTranslations("menu");
   const locale = useLocale();
   const pathname = usePathname();
@@ -51,7 +53,7 @@ export function ChatMenu({ hasCustomer, onOpen, onEnd, onClose }: ChatMenuProps)
             {t("theme")}
           </SheetRow>
         </li>
-        {hasCustomer && (
+        {hasData && (
           <li>
             <SheetRow
               aria-haspopup="dialog"

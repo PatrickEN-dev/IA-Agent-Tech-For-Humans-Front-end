@@ -210,8 +210,8 @@ export function ChatMessages({
                           />
                         )}
                       </div>
-                      {said.map(({ key, text }) => (
-                        <Bubble key={key} className="animate-rise">
+                      {said.map(({ key, text, locale }) => (
+                        <Bubble key={key} lang={locale} className="animate-rise">
                           <p>{text}</p>
                         </Bubble>
                       ))}

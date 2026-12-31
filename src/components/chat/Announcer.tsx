@@ -37,8 +37,10 @@ export function Announcer({ answers, notes, connecting, slow }: AnnouncerProps) 
         return (
           <Fragment key={id}>
             <p lang={locale}>{plainText(content)}</p>
-            {said.map(({ key, text }) => (
-              <p key={key}>{text}</p>
+            {said.map(({ key, text, locale: spokenIn }) => (
+              <p key={key} lang={spokenIn}>
+                {text}
+              </p>
             ))}
             {said.length === 0 && hasTip(insight) && <p lang={locale}>{insight.message}</p>}
           </Fragment>

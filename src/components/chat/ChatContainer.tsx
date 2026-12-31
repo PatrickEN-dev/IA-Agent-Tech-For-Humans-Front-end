@@ -178,6 +178,7 @@ export function ChatContainer() {
                   atTheDoor={atTheDoor}
                   said={said}
                   saidAt={lines.first && new Date(lines.first.at)}
+                  saidIn={lines.first?.locale}
                   onScene={startScene}
                   onPick={() => setSheet("pick")}
                   onRetry={retry}
@@ -199,7 +200,8 @@ export function ChatContainer() {
                   onResolve: chat.resolveAction,
                   customer,
                 }}
-                openCase={hasDesk ? openCase : null}
+                // Depois da despedida a mesa está vazia, e nenhuma resposta chega.
+                openCase={hasDesk && customer ? openCase : null}
               />
             )}
           />
@@ -250,11 +252,14 @@ export function ChatContainer() {
           )}
         </main>
       </div>
-      <ProjectCredits className="hidden shrink-0 md:block md:short:hidden" />
+      <footer className="hidden shrink-0 md:block md:short:hidden">
+        <ProjectCredits />
+      </footer>
 
       {sheet === "menu" && (
         <ChatMenu
           hasCustomer={customer !== null}
+          hasData={customer !== null && session.account !== null}
           onOpen={setSheet}
           onEnd={() => {
             close();
@@ -299,6 +304,7 @@ export function ChatContainer() {
       {sheet === "about" && (
         <AboutSheet
           hasTrace={hasTrace}
+          hasConversation={!atTheDoor}
           agent={agent}
           onOpenAgent={() => setSheet("agent")}
           onStartCost={() => {

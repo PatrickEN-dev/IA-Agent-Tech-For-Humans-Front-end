@@ -109,7 +109,7 @@ export function PersonaSheet({
           <ContactRow
             mark={<Plus size={20} />}
             name={t("persona.create_account")}
-            disabled={pending}
+            disabled={disabled}
             onClick={onCreateAccount}
           />
         </div>
