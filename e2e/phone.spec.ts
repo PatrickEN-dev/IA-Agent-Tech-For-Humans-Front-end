@@ -2,8 +2,7 @@ import type { Page } from "@playwright/test";
 import { decision } from "../src/test/builders";
 import type { Simulation } from "../src/types/api";
 import { expectNoPageScroll, expectNoSidewaysScroll } from "./checks";
-import { expect, gate, SAFARI, test, type MockApi } from "./fixtures";
-import { Fernanda } from "./people.data";
+import { expect, SAFARI, test, type MockApi } from "./fixtures";
 
 /** O que só aparece em um celular de verdade: dedo, teclado na tela, aparelho deitado, letra grande. */
 
@@ -50,31 +49,6 @@ const topInLog = (page: Page, text: string) =>
 test.describe("em pé, com o dedo", SAFARI, () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test("uma resposta longa começa à vista, com o nome de quem fala, e ninguém parece ter subido", async ({
-    page,
-    api,
-    copy,
-    home,
-  }) => {
-    await resume(page, api, home, history(12));
-    const answer = gate();
-    await api.on("unified/chat", async (route) => {
-      await answer.opened;
-      await route.fulfill({ json: api.signedIn({ message: LONG }) });
-    });
-    const field = page.getByRole("textbox", { name: copy.composer.label });
-    await field.fill("oi");
-    await field.press("Enter");
-    await expect(page.getByRole("log")).toContainText(copy.conversation.typing);
-    answer.open();
-
-    await expect(page.getByText("Linha 1 da resposta.", { exact: true })).toBeInViewport({ ratio: 1 });
-    // A linha com o símbolo e a hora fica inteira acima do texto.
-    await expect.poll(() => topInLog(page, copy.conversation.assistant)).toBeGreaterThanOrEqual(0);
-    await page.waitForTimeout(400);
-    expect(await topInLog(page, copy.conversation.assistant)).toBeGreaterThanOrEqual(0);
-  });
-
   test("quem volta encontra o começo da última resposta, e não o rodapé dela", async ({
     page,
     api,
@@ -102,39 +76,6 @@ test.describe("em pé, com o dedo", SAFARI, () => {
     await expectNoPageScroll(page);
     const main = page.getByRole("main");
     expect(await main.evaluate((box) => box.scrollHeight - box.clientHeight)).toBe(0);
-  });
-
-  test("pedir revisão deixa à vista o que mudou, e não o começo da resposta", async ({
-    page,
-    api,
-    copy,
-    home,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 560 });
-    await resume(page, api, home, [{ role: "assistant", content: LONG, decision: decision() }]);
-    await api.reply(
-      "decisions/BA-2026-7F3K9Q/review",
-      decision({ outcome: "pending_review", can_request_review: false })
-    );
-    await page.getByRole("button", { name: copy.credit.review.open }).click();
-    await page.getByRole("button", { name: copy.credit.review.send }).click();
-    const sent = page.getByText(copy.credit.review.sent);
-    await expect(sent).toBeFocused();
-    await page.waitForTimeout(400);
-    await expect(sent).toBeInViewport({ ratio: 1 });
-  });
-
-  test("tocar em um botão não o deixa pintado como se o mouse estivesse em cima", async ({
-    page,
-    home,
-  }) => {
-    await page.goto(home);
-    const persona = page.getByRole("button", { name: /Camila/ }).locator("visible=true");
-    const color = () => persona.evaluate((button) => getComputedStyle(button).backgroundColor);
-    const before = await color();
-    await persona.hover();
-    await page.waitForTimeout(300);
-    expect(await color()).toBe(before);
   });
 
   test("com o teclado do iPhone por cima, a conversa cabe no que sobrou", async ({
@@ -180,53 +121,10 @@ test.describe("em pé, com o dedo", SAFARI, () => {
       /interactive-widget=resizes-content/
     );
   });
-
-  test("a folha do acesso volta ao começo, onde está o token que só aparece uma vez", async ({
-    page,
-    api,
-    copy,
-    home,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 500 });
-    const fernanda = new Fernanda(api);
-    await fernanda.resume(page);
-    const token = "ba_demo_token-que-so-aparece-uma-vez";
-    await api.on("agent-access", (route) =>
-      route.fulfill({
-        json:
-          route.request().method() === "POST"
-            ? fernanda.access({ token })
-            : fernanda.access({ expires_at: null, max_amount: null }),
-      })
-    );
-    await page.goto(home);
-    const t = copy.agent_access;
-    await page.getByRole("button", { name: copy.header.open_menu }).click();
-    await page.getByRole("button", { name: copy.about.agent }).click();
-    const sheet = page.getByRole("dialog", { name: t.title });
-    await sheet.getByRole("button", { name: t.create }).click();
-    await expect(sheet.getByRole("group", { name: t.active })).toBeFocused();
-    await expect(sheet.getByRole("heading", { name: t.active })).toBeInViewport({ ratio: 1 });
-  });
 });
 
 test.describe("deitado", SAFARI, () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
-
-  test("a primeira tela mostra um roteiro inteiro, e tudo se alcança rolando", async ({
-    page,
-    copy,
-    home,
-  }) => {
-    await page.goto(home);
-    await expect(page.getByRole("link", { name: copy.entry.scene.denial.title })).toBeInViewport({
-      ratio: 1,
-    });
-    const field = page.getByRole("textbox", { name: copy.composer.label });
-    await field.scrollIntoViewIfNeeded();
-    await expect(field).toBeInViewport({ ratio: 1 });
-    await expectNoSidewaysScroll(page);
-  });
 
   test("a conversa fica com quase metade da altura, e os atalhos em uma linha só", async ({
     page,
@@ -248,40 +146,6 @@ test.describe("deitado", SAFARI, () => {
 test.describe("com a letra em 200%", SAFARI, () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("com o aparelho deitado, a barra de cada página também cabe", async ({ page, api, home }) => {
-    await page.setViewportSize({ width: 844, height: 390 });
-    for (const path of [home, `${home}/how-it-works`, `${home}/review`]) {
-      await page.goto(path);
-      await page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
-      await expectNoSidewaysScroll(page);
-    }
-    // O pior caso é o da conversa: a barra tem mais botões, e o rodapé disputa a altura com ela.
-    const denied = { ...history(2)[1], decision: decision() };
-    await resume(page, api, home, [...history(4), denied]);
-    await page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
-    await expectNoSidewaysScroll(page);
-    // Eram 112 px, menos que três linhas de texto.
-    expect((await page.getByRole("log").boundingBox())!.height).toBeGreaterThan(150);
-    // O protocolo do painel ao lado se partia em qualquer letra. Agora só depois de um hífen, se preciso.
-    const lines = await page
-      .getByRole("complementary")
-      .getByText(denied.decision.protocol)
-      .evaluate((element) => {
-        const text = element.firstChild as Text;
-        const tops = [...text.data].map((_, index) => {
-          const range = document.createRange();
-          range.setStart(text, index);
-          range.setEnd(text, index + 1);
-          return range.getBoundingClientRect().top;
-        });
-        return [...text.data].reduce(
-          (all, letter, index) => all + (index > 0 && tops[index] > tops[index - 1] + 4 ? "\n" : "") + letter,
-          ""
-        );
-      });
-    for (const line of lines.split("\n").slice(0, -1)) expect(line).toMatch(/-$/);
-  });
-
   test("a barra, a conversa e o simulador quebram linha, e nada sai da tela", async ({
     page,
     api,
@@ -302,42 +166,6 @@ test.describe("com a letra em 200%", SAFARI, () => {
     await expect(sheet).toContainText(copy.credit.simulator.outcome.denied);
     await expectNoSidewaysScroll(page);
   });
-});
-
-test("com cores forçadas, o idioma em uso ainda se distingue do outro", async ({ page, home }) => {
-  await page.emulateMedia({ forcedColors: "active" });
-  await page.goto(home);
-  const active = page.getByRole("banner").locator('a[aria-current="true"]');
-  await expect(active).toHaveText(home === "/en" ? "EN" : "PT");
-  // O navegador pinta todo fundo com a mesma cor. Só uma cor do sistema separa o que está escolhido.
-  const [fill, highlight, canvas] = await active.evaluate((link) => {
-    const sample = document.createElement("i");
-    link.after(sample);
-    const read = (color: string) => {
-      sample.style.cssText = `forced-color-adjust: none; background-color: ${color}`;
-      return getComputedStyle(sample).backgroundColor;
-    };
-    return [getComputedStyle(link).backgroundColor, read("Highlight"), read("Canvas")];
-  });
-  expect(fill).toBe(highlight);
-  expect(fill).not.toBe(canvas);
-});
-
-test("a lista de clientes é pedida junto com a sessão, sem esperar por ela", SAFARI, async ({
-  page,
-  api,
-  home,
-}) => {
-  const server = gate();
-  await api.on("unified/init", async (route) => {
-    await server.opened;
-    await route.fulfill({ json: api.response() });
-  });
-  await page.goto(home);
-  await expect.poll(() => api.callsTo("demo/personas").length).toBe(1);
-  server.open();
-  await expect(page.getByRole("button", { name: /Maria/ }).locator("visible=true")).toBeVisible();
-  expect(api.callsTo("demo/personas")).toHaveLength(1);
 });
 
 test("o rodapé da conversa tem nome para quem navega por regiões", SAFARI, async ({ page, api, copy, home }) => {

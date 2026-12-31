@@ -17,7 +17,16 @@ const message: AssistantMessage = {
 };
 
 const card = (props: Partial<AnswerCardsProps> = {}) => (
-  <AnswerCards message={message} isLatest disabled={false} onChip={vi.fn()} {...props} />
+  <AnswerCards
+    message={message}
+    isLatest
+    first
+    animate={false}
+    noted={false}
+    disabled={false}
+    onChip={vi.fn()}
+    {...props}
+  />
 );
 
 afterEach(cleanup);
@@ -44,32 +53,5 @@ describe.each(LOCALES)("aviso abaixo da resposta (%s)", (locale) => {
     const insight = { ...message.insight!, action: "acao_do_futuro" };
     renderIn(locale, card({ message: { ...message, insight } }));
     expect(screen.queryByRole("button")).toBeNull();
-  });
-
-  it("sem nada além do texto, não desenha nada", () => {
-    const { container } = renderIn(locale, card({ message: { ...message, insight: null } }));
-    expect(container).toBeEmptyDOMElement();
-  });
-});
-
-describe.each(LOCALES)("quando outra pessoa entra na conversa (%s)", (locale) => {
-  const { handoff } = MESSAGES[locale].review;
-  const plain = { ...message, insight: null };
-
-  it("o pedido em aberto leva à mesa do analista, e os outros não", () => {
-    renderIn(locale, card({ message: plain, openCase: "m1" }));
-    expect(screen.getByRole("link", { name: handoff.action })).toHaveAttribute(
-      "href",
-      expect.stringMatching(/\/review$/)
-    );
-    cleanup();
-    renderIn(locale, card({ message: plain, openCase: "m2" }));
-    expect(screen.queryByRole("link")).toBeNull();
-  });
-
-  it("um caso de segurança não ganha uma dica nem um segundo aviso: o texto já diz o que fazer", () => {
-    const insight = { code: "urgent_security", message: "Anotado.", action: "solicitar_aumento" };
-    const { container } = renderIn(locale, card({ message: { ...message, insight } }));
-    expect(container).toBeEmptyDOMElement();
   });
 });

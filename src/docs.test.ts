@@ -80,8 +80,8 @@ describe.each(READMES)("$file", ({ file, locale, prefix }) => {
     expect(text).toContain(`Node ${read(".nvmrc").trim()}:`);
 
     const [, widths, last] = text.match(/((?:\d+, )+\d+) (?:and|e) (\d+) px/)!;
-    const tested = [...read("e2e/layout.spec.ts").matchAll(/\{ width: (\d+), height/g)];
-    expect([...widths.split(", "), last]).toEqual(tested.slice(0, 4).map(([, width]) => width));
+    const [, tested] = read("e2e/review.spec.ts").match(/width of \[(\d+(?:, \d+){3})\]/)!;
+    expect([...widths.split(", "), last]).toEqual(tested.split(", "));
   });
 
   it("explica as mesmas variáveis que o .env.example", () => {

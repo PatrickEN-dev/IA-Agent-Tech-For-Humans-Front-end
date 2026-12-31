@@ -26,7 +26,12 @@ const message = (id: string, role: "user" | "assistant") =>
   ({ id, role, content: id }) as unknown as ChatMessage;
 
 function List({ messages, pending = false }: { messages: ChatMessage[]; pending?: boolean }) {
-  const { listRef, handleScroll, isAway } = useFollowConversation({ messages, pending, slow: false });
+  const { listRef, handleScroll, isAway } = useFollowConversation({
+    messages,
+    pending,
+    slow: false,
+    isEntering: false,
+  });
   return (
     <>
       <div ref={listRef} role="log" onScroll={handleScroll} />
@@ -43,19 +48,6 @@ const scrolled = (top: number) => {
 
 describe("quem acompanha a conversa", () => {
   const before = [message("a1", "assistant"), message("u1", "user")];
-
-  it("não passa por quem subiu quando a lista encolhe junto com a resposta que chega", () => {
-    box.scrollHeight = 1500;
-    const { rerender } = render(<List messages={before} pending />);
-    scrolled(1000);
-
-    // O "Digitando" saiu e puxou a rolagem para 900. A resposta longa já entrou quando o aviso chega.
-    box.scrollTop = 900;
-    box.scrollHeight = 2600;
-    rerender(<List messages={[...before, message("a2", "assistant")]} />);
-    scrolled(900);
-    expect(screen.queryByRole("button")).toBeNull();
-  });
 
   it("passa a estar longe quando sobe de verdade, e a resposta seguinte não o puxa", () => {
     box.scrollHeight = 2600;

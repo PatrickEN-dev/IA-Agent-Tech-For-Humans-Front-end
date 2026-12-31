@@ -76,13 +76,13 @@ Passe o mouse sobre o link de um teste para ver o nome dele.
 3. **A conversa mora fora do React, e encerrar é definitivo.** Trocar de idioma desmonta a página sem perder
    nenhuma mensagem, e uma resposta que chega depois do fim não traz de volta os dados do cliente anterior.
    [store.ts](src/lib/conversation/store.ts),
-   [teste do idioma](e2e/languages.spec.ts "trocar de idioma mantém a conversa, e o próximo turno já vai no idioma novo"),
-   [teste do fim](e2e/failures.spec.ts "encerrar com uma resposta a caminho não traz o cliente anterior de volta")
+   [teste do idioma](src/lib/conversation/store.turns.test.ts "manda o idioma atual da interface em cada turno"),
+   [teste do fim](src/lib/conversation/store.test.ts "cancela a chamada em andamento")
 4. **API dormindo é um caso normal.** As páginas saem prontas do build, um roteiro escolhido cedo demais
    começa sozinho, e os prazos crescem de dentro para fora (50 s no proxy, 60 s na função, 65 s no
    navegador), para o visitante receber a explicação, e não uma falha qualquer.
    [timeouts.ts](src/lib/proxy/timeouts.ts),
-   [teste do roteiro](e2e/entry.spec.ts "um roteiro escolhido com o servidor dormindo começa sozinho quando ele acorda"),
+   [teste do roteiro](src/lib/scenes/runner.test.ts "com o servidor dormindo, espera e entra sozinho, no idioma que a tela tiver"),
    [teste dos prazos](src/lib/proxy/headers.test.ts "cada camada espera mais que a de dentro, e todas mais que o servidor leva para acordar")
 5. **A API sabe qual visitante está chamando, e o navegador não consegue forjar isso.** O `/api` passa por
    uma rota no servidor que descarta todo cabeçalho fora de uma lista curta e acrescenta um segredo
@@ -151,9 +151,9 @@ npx playwright install chromium webkit   # só na primeira vez
 npm run test:e2e                         # testes de tela (Playwright)
 ```
 
-São mais de 900 testes unitários e 500 de tela, e cada comando mostra a contagem do dia. Todo teste de tela
-roda no Chromium uma vez em cada idioma, e os de celular, janelas, foco, primeira tela e um roteiro inteiro
-rodam de novo no WebKit, o motor do Safari. As telas principais são conferidas em 320, 375, 768 e 1280 px, no
+São mais de 800 testes unitários e perto de 200 execuções de testes de tela, e cada comando mostra a contagem
+do dia. Todo teste de tela roda no Chromium uma vez em cada idioma, e os de celular, folhas e foco rodam de novo
+no WebKit, o motor do Safari. A mesa de crédito e o Como funciona são conferidos em 320, 375, 768 e 1280 px, no
 claro e no escuro, para ver se algo fica cortado e com o axe (WCAG 2.2 AA). O CI roda tudo isso em cada pull
 request, dividido em cinco máquinas, junto com auditoria de dependências, lint, tipos e build.
 
@@ -166,6 +166,8 @@ arquivos para onde o site aponta.
 
 Os limites:
 
+- O chat foi redesenhado, e os testes de tela da versão antiga saíram. A primeira tela nova, os exemplos guiados
+  e a decisão dentro da conversa foram conferidos à mão, e nenhum teste de tela os cobre.
 - Os testes de tela usam uma API simulada, conferida com as respostas gravadas. Nenhum deles fala com o
   back-end de verdade.
 - O WebKit dos testes é o motor do Safari, e não o Safari de um iPhone. Nenhum iPhone, Android ou leitor de

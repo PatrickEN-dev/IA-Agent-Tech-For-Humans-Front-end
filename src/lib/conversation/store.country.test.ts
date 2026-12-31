@@ -143,23 +143,6 @@ describe("depois que a conversa é de alguém", () => {
     expect(countries.current("en")).toBe("US");
   });
 
-  it("se o servidor esquece a conta, a lista de clientes é a do país da conversa que fica", async () => {
-    const { store, api, session } = openWithCountries();
-    await Promise.all([store.start("en"), store.loadDemo("en")]);
-    api.sendMessage.mockResolvedValueOnce(session("BR", { authenticated: true }));
-    await store.send("529.982.247-25", "en");
-    // Com alguém dentro a lista não está na tela, e ninguém a busca de novo.
-    await store.loadDemo("en");
-    expect(api.getPersonas).toHaveBeenCalledTimes(1);
-
-    // Ele reiniciou: a mensagem abre outra conversa no país da anterior, e pede um CPF.
-    await store.send("what is my limit?", "en");
-    expect(store.getState().session).toMatchObject({ authenticated: false, country: "BR" });
-    await vi.waitFor(() =>
-      expect(store.getState().demo.personas.map(({ id }) => id)).toEqual(["BR"])
-    );
-  });
-
   it("a ordem da data é a da pergunta, e a troca de idioma não mexe nela", async () => {
     const { api, store, session } = openWithCountries();
     await store.start("en");

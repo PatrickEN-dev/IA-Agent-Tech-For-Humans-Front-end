@@ -22,7 +22,6 @@ import type {
 import { MESSAGES } from "@/test/render";
 import { chatResponse, decision, persona, proposal, snapshot, turnTrace } from "./builders";
 import { unlikeReal } from "./contract";
-import { evalReport, metrics, rejection, scenarios } from "./demo";
 import { CODES, REAL } from "./realAnswers";
 
 /** A emenda com o back-end: o que ele manda de verdade, contra o que o app espera e os mocks. */
@@ -121,25 +120,6 @@ describe("todo mock poderia ter vindo de uma API de verdade", () => {
         answers.map((answer) => answer.trace),
       ),
     ).toEqual([]);
-  });
-
-  it("os da página Como funciona", () => {
-    // Só entram ali os que já decidiram algum turno, então a lista muda de uma API para outra.
-    const { decided_by, ...numbers } = metrics();
-    const { decided_by: real, ...rest } = demo.metrics;
-    expect(
-      unlikeReal(numbers, [{ ...rest, breaker: numbers.breaker, commit: "", model: "" }]),
-    ).toEqual([]);
-    expect(CODES["MetricsView.decided_by"]).toEqual(
-      expect.arrayContaining(Object.keys(decided_by)),
-    );
-    expect(CODES["MetricsView.decided_by"]).toEqual(expect.arrayContaining(Object.keys(real)));
-
-    expect(unlikeReal(evalReport(), [demo.evals])).toEqual([]);
-    const rejected = rejection("texto", [{ rule: "decision", excerpt: "Aprovado" }]);
-    expect(unlikeReal(rejected, [demo.guard_rejected])).toEqual([]);
-    // Estes são cópia literal: o laboratório mostra a frase que o servidor montou.
-    expect({ scenarios: scenarios("pt-BR") }).toEqual(demo.scenarios);
   });
 
   it.each(["pt-BR", "en"] as const)("os dos testes de navegador (%s)", (locale) => {

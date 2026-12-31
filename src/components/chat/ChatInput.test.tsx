@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen } from "@testing-library/react";
-import { createRef, type ReactNode } from "react";
+import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NO_SESSION, type SessionView } from "@/lib/conversation/state";
 import { LOCALES, MESSAGES, renderIn, US_MESSAGES } from "@/test/render";
@@ -15,14 +15,13 @@ const ASKS_ID: Partial<SessionView> = { state: "collecting_cpf", expects: "custo
 interface Options {
   country?: Country;
   savedDraft?: string;
-  replies?: ReactNode;
   pending?: boolean;
 }
 
 function setup(
   locale: Locale,
   session: Partial<SessionView> = SIGNED_IN,
-  { country = "BR", savedDraft = "", replies, pending = false }: Options = {}
+  { country = "BR", savedDraft = "", pending = false }: Options = {}
 ) {
   const onSend = vi.fn();
   const onDraft = vi.fn();
@@ -32,8 +31,9 @@ function setup(
       inputRef={createRef<HTMLInputElement>()}
       session={{ ...NO_SESSION, country, ...session }}
       pending={pending}
+      atTheDoor={false}
       isDemo
-      replies={replies}
+      limitToday={null}
       savedDraft={savedDraft}
       onDraft={onDraft}
       onSend={onSend}
@@ -79,27 +79,6 @@ describe.each(LOCALES)("campo de mensagem (%s)", (locale) => {
     submit();
     expect(onDraft).toHaveBeenLastCalledWith("");
     expect(field).toHaveAccessibleName(composer.label);
-  });
-
-  it("a pergunta do documento tem o nome dele à vista, a ajuda e o aviso", () => {
-    const { field } = setup(locale, ASKS_CPF);
-    expect(screen.getByText(composer.field.cpf)).toBeVisible();
-    // O campo também aceita uma mensagem qualquer, e quem ouve a tela sabe disso.
-    expect(field).toHaveAccessibleName(`${composer.field.cpf} ${composer.label}`);
-    expect(field).toHaveAccessibleDescription(`${composer.hint.cpf} ${composer.notice}`);
-    expect(field).not.toHaveAttribute("placeholder");
-    cleanup();
-
-    // Antes da primeira resposta a tela supõe um CPF, que nos Estados Unidos é o ID do cliente.
-    for (const session of [ASKS_ID, ASKS_CPF]) {
-      const { field: american, type } = setup(locale, session, { country: "US" });
-      const us = US_MESSAGES[locale].composer!;
-      expect(american).toHaveAccessibleName(`${composer.field.customer_id} ${composer.label}`);
-      expect(american).toHaveAccessibleDescription(`${us.hint!.cpf} ${us.notice}`);
-      type("48271936");
-      expect(american).toHaveValue("AG-4827-1936");
-      cleanup();
-    }
   });
 
   it("quem entrou não vê mais o aviso, e a ajuda é a da pergunta em aberto", () => {

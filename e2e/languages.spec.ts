@@ -13,55 +13,6 @@ test("um link com idioma vale mais que o navegador", async ({ page, home }) => {
   await expect(page.locator("html")).toHaveAttribute("lang", other.lang);
 });
 
-test("trocar de idioma mantém a conversa, e o próximo turno já vai no idioma novo", async ({
-  page,
-  api,
-  copy,
-  home,
-}) => {
-  const target =
-    home === "/en"
-      ? { path: "/pt", locale: "pt-BR", link: /^PT/, end: "Encerrar atendimento" }
-      : { path: "/en", locale: "en", link: /^EN/, end: "End conversation" };
-
-  await page.goto(home);
-  await page.getByRole("button", { name: /Maria Helena Santos/ }).click();
-  await page.getByRole("button", { name: copy.chips.consultar_limite.label }).first().click();
-  const log = page.getByRole("log");
-  await expect(log).toContainText(/R\$\s500/);
-  const before = await log.locator("[data-message-id]").allInnerTexts();
-
-  await page.getByRole("banner").getByRole("link", { name: target.link }).click();
-  await expect(page).toHaveURL(new RegExp(`${target.path}$`));
-  await expect(page.locator("html")).toHaveAttribute("lang", target.locale);
-  await expect(page.getByRole("button", { name: target.end })).toBeVisible();
-
-  // As mensagens ficam como estavam, marcadas com o idioma em que foram escritas.
-  expect(await log.locator("[data-message-id]").allInnerTexts()).toEqual(before);
-  await expect(log.locator("[data-message-id] > [lang]").first()).toHaveAttribute("lang", api.locale);
-  // Sem sessão nova e sem consulta ao servidor: a conversa nem chegou a sair da memória.
-  expect(api.callsTo("unified/init")).toHaveLength(1);
-  expect(api.callsTo("unified/session")).toHaveLength(0);
-
-  const yes = target.locale === "en" ? "Yes" : "Sim";
-  await page.getByRole("button", { name: yes, exact: true }).click();
-  await expect.poll(() => api.callsTo("unified/chat").length).toBe(2);
-  expect(api.callsTo("unified/chat")[1].body).toMatchObject({
-    session_id: "sessao-de-maria",
-    message: yes.toLowerCase(),
-    locale: target.locale,
-  });
-});
-
-test("o que estava escrito e não foi enviado sobrevive à troca de idioma", async ({ page, home, copy }) => {
-  await page.goto(home);
-  await page.getByRole("textbox", { name: copy.composer.label }).fill("quero 10 mil");
-  const other = home === "/en" ? { path: "/pt", link: /^PT/ } : { path: "/en", link: /^EN/ };
-  await page.getByRole("banner").getByRole("link", { name: other.link }).click();
-  await expect(page).toHaveURL(new RegExp(`${other.path}$`));
-  await expect(page.getByRole("textbox")).toHaveValue("quero 10 mil");
-});
-
 test("cada idioma declara o seu par, o canônico e o cartão de compartilhamento", async ({
   page,
   copy,

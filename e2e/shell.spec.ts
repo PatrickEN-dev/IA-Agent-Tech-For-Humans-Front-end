@@ -37,27 +37,3 @@ test("um endereço fora dos idiomas também tem texto", async ({ request }) => {
   expect(response.status()).toBe(404);
   expect(await response.text()).toMatch(/<h1[^>]*>[^<]+<\/h1>/);
 });
-
-test("uma falha ao desenhar a tela mostra a saída, e recarregar resolve", async ({
-  page,
-  copy,
-  home,
-}) => {
-  // Só o que esta tela formata quebra, e só até a recarga.
-  await page.addInitScript(() => {
-    if (sessionStorage.getItem("quebrou")) return;
-    sessionStorage.setItem("quebrou", "sim");
-    Object.defineProperty(Intl.NumberFormat.prototype, "format", {
-      get() {
-        throw new Error("falha de propósito");
-      },
-    });
-  });
-  await page.goto(home);
-
-  const alert = page.getByRole("alert").filter({ hasText: copy.crash.title });
-  await expect(alert).toContainText(copy.crash.text);
-  await alert.getByRole("button", { name: copy.crash.retry }).click();
-  await expect(page.getByRole("heading", { name: copy.entry.title })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Maria Helena Santos/ })).toBeVisible();
-});
