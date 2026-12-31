@@ -22,7 +22,8 @@ export function LanguageSwitcher() {
   const pathname = usePathname();
 
   return (
-    <nav aria-label={t("language")} className="flex rounded border border-white/40">
+    // O alvo é medido em px: ele é do tamanho de um dedo, e o dedo não cresce com a letra.
+    <nav aria-label={t("language")} className="flex">
       {routing.locales.map((locale) => {
         const { short, name } = LANGUAGE[locale];
         const isActive = locale === active;
@@ -36,8 +37,10 @@ export function LanguageSwitcher() {
             aria-label={`${short}, ${name}`}
             aria-current={isActive ? "true" : undefined}
             className={cn(
-              "relative grid h-[30px] min-w-8 place-items-center px-2 text-xs font-semibold after:absolute after:-inset-y-[7px] after:inset-x-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-white",
-              isActive ? "forced-fill bg-white text-brand" : "text-white hover:bg-white/10"
+              "grid min-h-[44px] min-w-[44px] place-items-center px-1.5 text-md underline-offset-[0.4em]",
+              isActive
+                ? "forced-fill font-bold underline decoration-2"
+                : "hover:underline"
             )}
           >
             {short}

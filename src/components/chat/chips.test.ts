@@ -51,24 +51,15 @@ describe("menu e ofertas", () => {
   it.each<[string, Partial<ChatResponse>]>([
     ["há uma oferta em aberto", { pending_offer: { intent: "interview" } }],
     ["o servidor espera sim ou não", { expects: "yes_no" }],
-  ])("sim e não vêm antes do menu quando %s", (_when, extra) => {
-    expect(keys({ ...signedIn, ...extra }).slice(0, 2)).toEqual(["yes", "no"]);
-  });
-
-  it("com uma pergunta aberta, só as respostas dela ficam em destaque", () => {
-    const subtle = (extra: Partial<ChatResponse>) =>
-      chipsFor(chatResponse({ authenticated: true, expects: null, ...signedIn, ...extra }), false)
-        .filter((chip) => chip.subtle)
-        .map((chip) => chip.key);
-    expect(subtle({ expects: "yes_no" })).toEqual(MENU);
-    expect(subtle({})).toEqual([]);
+  ])("sim e não ficam no lugar do menu quando %s", (_when, extra) => {
+    expect(keys({ ...signedIn, ...extra })).toEqual(["yes", "no"]);
   });
 
   it("a pergunta repetida em inglês continua com sim e não", () => {
     // A frase exata que fazia os botões sumirem: a regra antiga procurava "deseja" no texto.
     const message =
       "I didn't quite get that. Would you like to request a limit increase? Please answer yes or no.";
-    expect(keys({ ...signedIn, message, locale: "en", expects: "yes_no" })).toContain("yes");
+    expect(keys({ ...signedIn, message, locale: "en", expects: "yes_no" })).toEqual(["yes", "no"]);
   });
 
   it("o texto da mensagem nunca cria botões", () => {
@@ -88,6 +79,21 @@ describe("dentro de um fluxo", () => {
     ["interview_income", "amount", ["cancel"]],
   ])("%s esperando %s", (state, expects, expected) => {
     expect(keys({ state, expects, available_actions: ["cancelar"] })).toEqual(expected);
+  });
+
+  it.each<[OrchestratorState, ChatResponse["expects"], string[]]>([
+    [
+      "interview_employment",
+      "employment",
+      ["full_time", "part_time", "self", "retired", "other_income", "none"].map((kind) => `employment_${kind}`),
+    ],
+    ["exchange_from", "currency", ["eur", "gbp", "mxn", "cad", "jpy"].map((code) => `currency_${code}`)],
+    ["exchange_to", "currency", ["usd", "eur", "gbp", "mxn", "cad", "jpy"].map((code) => `currency_${code}`)],
+    // O banco americano dá o ID: não há CPF para gerar.
+    ["signup_cpf", "customer_id", ["cancel"]],
+    ["signup_cep", "state", ["skip", "cancel"]],
+  ])("nos Estados Unidos, %s esperando %s", (state, expects, expected) => {
+    expect(keys({ state, expects, country: "US" })).toEqual(expected);
   });
 
   it("cancelar só aparece quando o back-end diz que há o que cancelar", () => {

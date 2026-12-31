@@ -16,7 +16,7 @@ interface PersonaPickerProps {
 /**
  * Seletor de clientes de demonstração.
  *
- * Existe porque o app pede um CPF que o visitante não tem como conhecer. Sem isto, quem abre a
+ * Existe porque o app pede um documento que o visitante não tem como conhecer. Sem isto, quem abre a
  * demo digita o próprio CPF, recebe "não encontrado" três vezes e vai embora. Cada persona
  * mostra score e limite justamente para o visitante escolher o cenário que quer ver: quem tem
  * aumento negado, quem cai em análise manual, quem é aprovado.
@@ -33,13 +33,9 @@ export function PersonaPicker({
 
   return (
     <section aria-label={t("region")}>
-      <h2 className="text-sm font-semibold text-ink">{t("title")}</h2>
-      <p className="mt-1 text-xs leading-relaxed text-ink-muted">{t("intro")}</p>
-
-      <div className="mt-2">
-        <PersonaList personas={personas} disabled={disabled} onSelect={onSelect} />
-      </div>
-
+      <h2 className="font-bold">{t("title")}</h2>
+      <p className="mb-3.5 mt-0.5 text-sm text-ink-2">{t("intro")}</p>
+      <PersonaList personas={personas} disabled={disabled} onSelect={onSelect} />
       {signupEnabled && <CreateAccountButton disabled={disabled} onClick={onCreateAccount} />}
     </section>
   );

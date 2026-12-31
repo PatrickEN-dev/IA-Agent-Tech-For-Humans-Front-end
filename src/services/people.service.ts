@@ -1,3 +1,4 @@
+import { fromCountry } from "@/lib/country/parse";
 import { parseDecision } from "@/lib/credit/parse";
 import { isFields, textOrNull } from "@/lib/fields";
 import { HttpError } from "@/lib/http";
@@ -66,6 +67,7 @@ function parseAgentAccess(fields: unknown): AgentAccess {
     suggested_max: typeof fields.suggested_max === "number" ? fields.suggested_max : null,
     expires_at: isDate(fields.expires_at) ? fields.expires_at : null,
     calls: Array.isArray(fields.calls) ? fields.calls.filter(isCall) : [],
+    ...fromCountry(fields),
   };
 }
 

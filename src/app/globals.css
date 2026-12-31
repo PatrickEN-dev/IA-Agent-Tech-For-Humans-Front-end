@@ -4,51 +4,74 @@
 
 /*
   Tokens de cor (RGB sem vírgulas, para o Tailwind aplicar opacidade).
-  Direção: portal bancário corporativo. Superfícies sólidas, bordas finas, um único
-  azul-marinho institucional, verde e vermelho apenas com significado funcional.
+  Direção: o papel do banco. A página é uma mesa cinza, sem caixas. Uma folha branca só aparece quando o banco
+  entrega um documento; a via amarela é a que fica com ele. O que o banco imprime é preto, e azul é o que o
+  cliente escreveu ou pode apertar. No tema escuro a sala escurece e o papel continua papel, só com menos luz.
 
-  O azul tem dois papéis: --navy preenche (barra, botão principal, sempre com texto branco) e
-  --navy-ink escreve e contorna. No tema escuro o segundo clareia, senão some no fundo.
+  Os nomes de papel (page, ink, quiet, action...) mudam de valor dentro de uma folha (`paper`, abaixo). Por isso
+  quem está nela usa as mesmas classes de quem está na mesa.
+
+  `panel` é a janela que abre por cima da página: uma ferramenta, e não um documento. Repete os valores da raiz
+  porque ela pode ser aberta de dentro de uma folha, e herdaria os dela.
 */
-:root {
+:root,
+.panel {
   color-scheme: light;
-  --canvas: 243 245 247;
-  --surface: 255 255 255;
-  --surface-muted: 247 248 250;
-  --line: 218 223 230;
-  --line-strong: 190 198 208;
-  --line-control: 124 136 150;
-  --ink: 27 36 48;
-  --ink-muted: 91 103 115;
-  --navy: 15 42 74;
-  --navy-hover: 20 56 98;
-  --navy-tint: 233 239 246;
-  --navy-ink: 15 42 74;
-  --accent: 184 134 46;
-  --success: 24 122 78;
-  --danger: 180 35 24;
-  --danger-tint: 253 236 234;
+  --page: 213 217 212;
+  --ink: 21 24 27;
+  --ink-2: 69 75 80;
+  --quiet: 198 203 198;
+  --line: 169 177 170;
+  --control: 98 106 111;
+  --field: 255 255 255;
+  --pen: 20 63 166;
+  --action: 20 63 166;
+  --action-hover: 14 48 133;
+  --action-ink: 255 255 255;
+  --band: 122 130 134;
+  --fail: 163 35 27;
+  --yes: 23 101 63;
+}
+
+.panel {
+  --page: 255 255 255;
+  --quiet: 236 238 234;
 }
 
 /* data-theme é posto por public/theme.js antes da primeira pintura. */
-:root[data-theme="dark"] {
+:root[data-theme="dark"],
+:root[data-theme="dark"] .panel {
   color-scheme: dark;
-  --canvas: 12 17 24;
-  --surface: 21 28 38;
-  --surface-muted: 16 22 31;
-  --line: 44 55 70;
-  --line-strong: 72 86 105;
-  --line-control: 112 128 148;
-  --ink: 229 234 240;
-  --ink-muted: 163 175 189;
-  --navy: 34 72 118;
-  --navy-hover: 44 90 146;
-  --navy-tint: 28 44 66;
-  --navy-ink: 152 190 236;
-  --accent: 214 168 84;
-  --success: 78 194 134;
-  --danger: 247 150 140;
-  --danger-tint: 56 28 29;
+  --page: 32 36 34;
+  --ink: 233 237 231;
+  --ink-2: 178 186 178;
+  --quiet: 47 53 50;
+  --line: 67 74 69;
+  --control: 143 152 145;
+  --field: 43 48 45;
+  --pen: 151 191 255;
+  --action: 58 111 224;
+  --action-hover: 47 99 210;
+  --band: 127 135 128;
+  --fail: 255 157 146;
+  --yes: 127 208 164;
+}
+
+:root[data-theme="dark"] .panel {
+  --page: 43 48 45;
+  --quiet: 58 65 61;
+}
+
+/* A margem da página: o texto cabe em 1120 px, no meio da tela. */
+:root {
+  --gutter: 20px;
+  scrollbar-color: rgb(var(--control)) transparent;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: max(40px, calc((100vw - 1120px) / 2));
+  }
 }
 
 /* data-resuming também vem do theme.js: há uma conversa a retomar, e não uma visita nova. */
@@ -56,25 +79,189 @@
   visibility: hidden;
 }
 
-body {
-  color: rgb(var(--ink));
-  background-color: rgb(var(--canvas));
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+@layer base {
+  * {
+    scrollbar-width: thin;
+  }
+
+  /* O espaço da Archivo é estreito no tamanho de texto, e certo no de título. */
+  body {
+    @apply bg-page text-base text-ink;
+    word-spacing: 0.04em;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  /* Nenhuma frase termina com uma palavra sozinha na última linha. */
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+
+  /* Um foco só para tudo. A folga o separa do contorno do botão. */
+  :focus-visible {
+    outline: 3px solid rgb(var(--pen));
+    outline-offset: 3px;
+  }
 }
 
-::-webkit-scrollbar {
-  width: 10px;
-}
+@layer components {
+  /* Um documento do banco. Traz as próprias tintas, quase as mesmas nos dois temas. */
+  .paper {
+    color-scheme: light;
+    --page: 255 255 255;
+    --ink: 21 24 27;
+    --ink-2: 69 75 80;
+    --quiet: 236 238 234;
+    --line: 195 201 196;
+    --control: 98 106 111;
+    --field: 255 255 255;
+    --pen: 20 63 166;
+    --action: 20 63 166;
+    --action-hover: 14 48 133;
+    --band: 122 130 134;
+    --fail: 163 35 27;
+    --yes: 23 101 63;
+  }
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
+  /* A via que fica com o banco, na mesa de crédito. */
+  .paper-copy {
+    --page: 248 236 166;
+    --quiet: 239 224 138;
+    --line: 207 195 124;
+  }
 
-::-webkit-scrollbar-thumb {
-  background: rgb(var(--line-strong));
-  border: 3px solid rgb(var(--surface));
-  border-radius: 6px;
+  :root[data-theme="dark"] .paper {
+    --page: 205 210 203;
+    --ink-2: 59 65 69;
+    --quiet: 191 197 189;
+    --line: 164 172 164;
+    --control: 86 93 98;
+    --field: 226 229 224;
+    --pen: 18 57 154;
+    --action: 18 57 154;
+    --band: 107 115 119;
+    --fail: 140 28 21;
+    --yes: 15 82 51;
+  }
+
+  :root[data-theme="dark"] .paper-copy {
+    --page: 217 203 132;
+    --quiet: 203 188 112;
+    --line: 179 166 98;
+    --field: 235 231 211;
+    --band: 102 110 114;
+  }
+
+  .paper,
+  .panel {
+    @apply bg-page text-ink;
+  }
+
+  @media (forced-colors: active) {
+    .paper {
+      border: 1px solid CanvasText;
+    }
+  }
+
+  /*
+    A coluna de texto. Tudo dentro dela começa na mesma borda esquerda, e uma folha (`hang`) sai 32 px para fora
+    dessa borda sem tirar dela o próprio texto. Em tela estreita a margem é menor que isso, e a folha vai de
+    ponta a ponta. As medidas são variáveis para o mesmo cartão servir na conversa e na mesa de crédito: quem
+    tem outra margem troca `--column-left` e `--column-right`.
+  */
+  .column {
+    --column-left: var(--gutter);
+    --column-right: 20px;
+    padding-left: var(--column-left);
+    padding-right: var(--column-right);
+  }
+
+  .hang {
+    --hang-left: min(var(--column-left, 0px), 32px);
+    --hang-right: min(var(--column-right, 0px), 32px);
+    margin-left: calc(-1 * var(--hang-left));
+    margin-right: calc(-1 * var(--hang-right));
+    padding-left: var(--hang-left);
+    padding-right: var(--hang-right);
+  }
+
+  @media (min-width: 768px) {
+    .column {
+      --column-right: 32px;
+    }
+  }
+
+  /* Lista de frases. O marcador do navegador fica solto antes do texto; este começa na borda da coluna. */
+  .marks > li {
+    position: relative;
+    padding-left: 1.1em;
+  }
+
+  .marks > li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.56em;
+    width: 6px;
+    height: 6px;
+    background: currentColor;
+    forced-color-adjust: none;
+  }
+
+  /* Com as cores do sistema, `currentColor` aqui seria a tinta da folha, invisível sobre o fundo delas. */
+  @media (forced-colors: active) {
+    .marks > li::before {
+      background: CanvasText;
+    }
+  }
+
+  /* O que a pessoa escreve é azul, como a caneta dela. */
+  .field {
+    @apply block min-h-11 w-full rounded border-[1.5px] border-control bg-field text-ellipsis px-3 py-2 text-base text-pen placeholder:text-ink-2 placeholder:opacity-100 focus-visible:border-pen focus-visible:outline-offset-0;
+  }
+
+  /* A borda cresce para dentro: o texto digitado não anda quando o erro aparece. */
+  .field[aria-invalid="true"] {
+    @apply border-2 border-fail px-[calc(0.75rem-0.5px)] py-[calc(0.5rem-0.5px)];
+  }
+
+  .field:disabled,
+  .field[aria-disabled="true"] {
+    @apply cursor-not-allowed border-dashed border-ink-2 text-ink-2;
+  }
+
+  /*
+    O que se aperta no meio de um texto ou de uma lista: azul E sublinhado. O valor que o cliente pediu também
+    é azul, mas nunca leva a linha. `link` é o que fica sozinho na linha, e tem a altura de um dedo.
+  */
+  .link {
+    @apply inline-flex min-h-11 items-center gap-1.5;
+  }
+
+  .link,
+  .link-inline {
+    @apply text-pen underline decoration-1 underline-offset-[0.22em];
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  }
+
+  .link:hover,
+  .link-inline:hover {
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 2px;
+  }
+
+  .link:disabled,
+  .link[aria-disabled="true"] {
+    @apply cursor-not-allowed text-ink-2 no-underline;
+  }
 }
 
 /*
@@ -93,7 +280,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-pulse,
   .animate-spin,
   .animate-fade-in {
     animation: none;

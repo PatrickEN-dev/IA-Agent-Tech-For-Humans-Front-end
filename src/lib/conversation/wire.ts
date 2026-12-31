@@ -1,3 +1,4 @@
+import { fromCountry } from "@/lib/country/parse";
 import { parseDecision, parseProposedAction } from "@/lib/credit/parse";
 import { isFields, textOrNull, type Fields } from "@/lib/fields";
 import { HttpError } from "@/lib/http";
@@ -5,6 +6,7 @@ import type {
   AgentType,
   ChatResponse,
   ConversationStatus,
+  DateOrder,
   DemoPersona,
   DemoPersonasResponse,
   Expects,
@@ -32,6 +34,8 @@ const EXPECTS: readonly Expects[] = [
   "cpf",
   "date",
   "cep",
+  "customer_id",
+  "state",
   "name",
   "yes_no",
   "amount",
@@ -40,6 +44,8 @@ const EXPECTS: readonly Expects[] = [
   "integer",
   "free_text",
 ];
+
+const DATE_ORDERS: readonly DateOrder[] = ["dmy", "mdy"];
 
 /**
  * Objeto do contrato, ou `null` se ausente.
@@ -82,6 +88,9 @@ function parseStatus(fields: Fields): ConversationStatus {
     state,
     authenticated: fields.authenticated === true,
     locale: parseLocale(fields.locale),
+    // Os três ficam vazios em um back-end antigo: é assim que se sabe que ele só conhece o Brasil.
+    ...fromCountry(fields),
+    date_order: DATE_ORDERS.find((known) => known === fields.date_order),
     user_name: textOrNull(fields.user_name),
     current_agent: (fields.current_agent as AgentType | undefined) ?? "triage",
     available_actions: actions.filter((action): action is string => typeof action === "string"),
@@ -131,7 +140,7 @@ function parsePersona(value: unknown): DemoPersona | null {
   const persona = objectOrNull<DemoPersona>(value, "id");
   if (!persona || !textOrNull(persona.nome) || !textOrNull(persona.primeiro_nome)) return null;
   const numbers = [persona.score, persona.limite_atual, persona.max_limit_for_score];
-  return numbers.every(Number.isFinite) ? persona : null;
+  return numbers.every(Number.isFinite) ? { ...persona, ...fromCountry(persona) } : null;
 }
 
 /** Os clientes de demonstração, ou `null` se o back-end não está no modo demo. */

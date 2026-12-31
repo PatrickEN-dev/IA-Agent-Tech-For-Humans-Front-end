@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Unbroken } from "@/components/ui/Unbroken";
 import { describeFailure } from "@/lib/conversation/failure";
 import type { SessionView } from "@/lib/conversation/state";
+import { exportFor } from "@/lib/country/export";
 import { saveJson } from "@/lib/download";
 import { accountApi } from "@/services/people.service";
 import type { SupportCase } from "@/types/api";
@@ -42,29 +43,17 @@ function ConfirmDelete({
       tabIndex={-1}
       role="group"
       aria-labelledby={titleId}
-      className="mt-1 scroll-mb-4 rounded border border-danger/40 bg-danger-tint px-3 py-2.5 focus:outline-none"
+      className="paper hang mt-3 scroll-mb-4 py-4"
     >
-      <p id={titleId} className="text-sm font-medium text-ink">
+      <p id={titleId} className="font-bold">
         {t("confirm_title")}
       </p>
-      <p className="mt-0.5 text-xs leading-relaxed text-ink">{t("confirm_text")}</p>
-      <div className="mt-2.5 flex gap-2">
-        <Button
-          variant="secondary"
-          size="sm"
-          aria-disabled={busy}
-          onClick={onConfirm}
-          className="border-danger text-danger max-md:h-11"
-        >
+      <p className="mt-1 text-sm">{t("confirm_text")}</p>
+      <div className="mt-4 flex flex-wrap gap-2.5">
+        <Button aria-disabled={busy} onClick={onConfirm}>
           {t("confirm")}
         </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          aria-disabled={busy}
-          onClick={onKeep}
-          className="max-md:h-11"
-        >
+        <Button variant="secondary" aria-disabled={busy} onClick={onKeep}>
           {t("keep")}
         </Button>
       </div>
@@ -106,13 +95,13 @@ function SupportCases({ cases }: { cases: SupportCase[] }) {
   const [latest] = cases;
   if (!latest) return null;
   return (
-    <p className="mt-1.5 text-xs leading-relaxed text-ink">
+    <p className="mt-1.5 text-sm">
       {t.rich("cases", {
         count: cases.length,
         kind: t(`case_kind.${latest.kind}`),
         status: t(`case_status.${latest.closed_at ? "closed" : "open"}`),
         number: () => (
-          <span className="font-medium">
+          <span className="font-semibold">
             <Unbroken>{latest.protocol}</Unbroken>
           </span>
         ),
@@ -154,7 +143,7 @@ export function YourData({ session, pending, onReset, onDeleted }: YourDataProps
     run(async () => {
       const data = await accountApi.exportData(sessionId, { locale });
       if (data === null) setNotice(t("not_found"));
-      else saveJson(data, t("file_name"));
+      else saveJson(exportFor(data), t("file_name"));
     });
 
   const erase = () =>
@@ -165,13 +154,13 @@ export function YourData({ session, pending, onReset, onDeleted }: YourDataProps
     });
 
   return (
-    <section className="border-b border-line px-4 py-3">
-      <h2 className="text-sm font-semibold text-ink">{t("title")}</h2>
-      <p className="mt-1 text-xs leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
-        {account === "sandbox" && name ? t("sandbox", { name }) : t("signup")} {t("contents")}
+    <section>
+      <h2 className="font-bold">{t("title")}</h2>
+      <p className="mt-0.5 text-sm text-ink-2 [overflow-wrap:anywhere]">
+        {account === "sandbox" && name ? t("sandbox", { name }) : t("signup")}
       </p>
       <SupportCases cases={cases} />
-      <ul className="-mx-2 mt-1">
+      <ul className="mt-1">
         {account === "sandbox" && (
           <li>
             <PanelAction aria-disabled={waiting} onClick={() => !waiting && onReset()}>
@@ -207,7 +196,7 @@ export function YourData({ session, pending, onReset, onDeleted }: YourDataProps
         />
       )}
       {notice && (
-        <p role="alert" className="mt-2 text-xs leading-relaxed text-danger">
+        <p role="alert" className="mt-2 text-sm font-semibold text-fail">
           {notice}
         </p>
       )}

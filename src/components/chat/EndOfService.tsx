@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
+import { STATEMENT_INDENT } from "./StatementEntry";
 
 interface EndOfServiceProps {
   signupEnabled: boolean;
@@ -27,26 +28,25 @@ export function EndOfService({
   const tPersona = useTranslations("persona");
 
   return (
-    <div className="flex flex-col gap-x-6 gap-y-3 px-4 py-4 md:px-6 lg:flex-row lg:items-center lg:justify-between">
-      <div>
-        <h2 className="text-sm font-semibold text-ink">{t("title")}</h2>
-        <p className="mt-0.5 text-sm leading-relaxed text-ink-muted">{t("next")}</p>
-      </div>
-      {/* No tablet o painel lateral estreita a conversa, e os dois botões não cabem em uma linha. */}
-      <div className="flex shrink-0 flex-col gap-2 sm:flex-row md:max-lg:flex-col">
-        <Button onClick={onRestart} disabled={pending} className="max-md:h-11">
-          {t("start_over")}
-        </Button>
-        {signupEnabled && (
-          <Button
-            variant="secondary"
-            onClick={onCreateAccount}
-            disabled={pending}
-            className="max-md:h-11"
-          >
-            {tPersona("create_account")}
+    <div className="column pb-[18px] pt-3.5 [container-type:inline-size] short:py-2">
+      <div className={STATEMENT_INDENT}>
+        <h2 className="text-xl font-bold [word-spacing:0]">{t("title")}</h2>
+        <p className="mt-0.5">{t("next")}</p>
+        <div className="mt-3 flex flex-wrap gap-2.5 short:mt-2">
+          <Button onClick={onRestart} disabled={pending} className="max-sm:grow">
+            {t("start_over")}
           </Button>
-        )}
+          {signupEnabled && (
+            <Button
+              variant="secondary"
+              onClick={onCreateAccount}
+              disabled={pending}
+              className="max-sm:grow"
+            >
+              {tPersona("create_account")}
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );

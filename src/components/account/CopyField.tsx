@@ -32,23 +32,20 @@ export function CopyField({ label, value, hint }: CopyFieldProps) {
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <h4 className="text-sm font-medium text-ink">{label}</h4>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={copy}
-          aria-label={t("copy_of", { what: label })}
-          className="max-md:h-11"
-        >
+        <h3 className="font-bold">{label}</h3>
+        <Button variant="secondary" onClick={copy} aria-label={t("copy_of", { what: label })}>
           {t(result?.ok ? "copied" : "copy")}
         </Button>
       </div>
-      <p role="status" className={cn("text-xs text-danger", !result || result.ok ? "sr-only" : "mt-0.5")}>
+      <p
+        role="status"
+        className={cn("font-semibold text-fail", !result || result.ok ? "sr-only" : "mt-1")}
+      >
         {result && t(result.ok ? "copied" : "copy_failed")}
       </p>
-      {hint && <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">{hint}</p>}
-      <pre className="mt-1.5 rounded border border-line bg-surface-muted px-3 py-2 font-mono text-xs leading-relaxed text-ink">
-        <code ref={textRef} className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+      {hint && <p className="mt-1 text-sm text-ink-2">{hint}</p>}
+      <pre className="mt-2 rounded border-[1.5px] border-control px-3 py-2 font-sans text-sm">
+        <code ref={textRef} className="whitespace-pre-wrap font-sans [overflow-wrap:anywhere]">
           {value}
         </code>
       </pre>

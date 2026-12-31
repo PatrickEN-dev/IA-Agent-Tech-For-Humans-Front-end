@@ -2,33 +2,31 @@ import type { ComponentProps } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
-/** Também para links que se comportam como botão. */
+/**
+ * Também para links que se comportam como botão.
+ *
+ * As cores são as do lugar em que o botão está: o mesmo serve na página e em cima de uma folha. O contorno do
+ * foco é o de globals.css. Indisponível é tracejado, e não apagado, para continuar legível.
+ */
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded border font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-default aria-disabled:opacity-60",
+  "inline-flex min-h-11 items-center justify-center gap-2 text-balance rounded border-[1.5px] px-[18px] py-2 text-center font-semibold leading-tight disabled:cursor-not-allowed disabled:border-dashed disabled:border-control disabled:bg-transparent disabled:text-ink-2 aria-disabled:cursor-default aria-disabled:border-dashed aria-disabled:border-control aria-disabled:bg-transparent aria-disabled:text-ink-2",
   {
     variants: {
       variant: {
-        primary: "border-navy bg-navy text-white hover:bg-navy-hover",
-        secondary: "border-line-strong bg-surface text-ink hover:bg-surface-muted",
-        inverse:
-          "border-white/40 bg-transparent text-white hover:bg-white/10 focus-visible:ring-white focus-visible:ring-offset-navy",
-      },
-      size: {
-        sm: "h-8 px-3 text-sm",
-        md: "h-10 px-4 text-sm",
+        /** Azul: um só em cada parte da tela, o que ela quer que se faça. */
+        primary:
+          "border-action bg-action text-action-ink hover:border-action-hover hover:bg-action-hover",
+        secondary: "border-control bg-transparent text-ink hover:border-ink hover:bg-quiet",
       },
     },
     defaultVariants: {
       variant: "primary",
-      size: "md",
     },
   }
 );
 
 type ButtonProps = ComponentProps<"button"> & VariantProps<typeof buttonVariants>;
 
-export function Button({ className, variant, size, type = "button", ...props }: ButtonProps) {
-  return (
-    <button type={type} className={cn(buttonVariants({ variant, size }), className)} {...props} />
-  );
+export function Button({ className, variant, type = "button", ...props }: ButtonProps) {
+  return <button type={type} className={cn(buttonVariants({ variant }), className)} {...props} />;
 }

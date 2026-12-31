@@ -40,8 +40,6 @@ test("pedir, trocar de lado, aprovar e voltar, sem recarregar nada", SAFARI, asy
   await expect(page).toHaveURL(new RegExp(`${home}/review$`));
   await expect(page.getByText(copy.review.banner)).toBeVisible();
   await expect(page.getByRole("heading", { name: FULL_NAME })).toBeVisible();
-  // O cartão diz "o seu limite": quem analisa precisa saber que está lendo o texto do cliente.
-  await expect(page.getByText(copy.review.case.card_note)).toBeVisible();
   await expect(page.getByText(fernanda.text.dossier[3].label)).toBeVisible();
 
   await api.reply(`review/cases/${PROTOCOL}`, fernanda.decided("approved", REASON));
@@ -118,11 +116,11 @@ test("com a fila vazia, um clique entra como a persona certa e faz o pedido", as
     .getByRole("button", { name: copy.review.empty.start.replace("{name}", "Fernanda") })
     .click();
   await expect(page).toHaveURL(new RegExp(`${home}$`));
-  await expect(page.getByRole("log")).toContainText(REVIEW_REQUEST[api.locale]);
+  await expect(page.getByRole("log")).toContainText(REVIEW_REQUEST.BR.text[api.locale]);
   expect(api.callsTo("unified/demo-login")[0].body).toMatchObject({ persona_id: "52685955631" });
   expect(api.callsTo("unified/chat")[0].body).toMatchObject({
     session_id: "sessao-de-fernanda",
-    message: REVIEW_REQUEST[api.locale],
+    message: REVIEW_REQUEST.BR.text[api.locale],
   });
 });
 
@@ -202,6 +200,31 @@ test("trocar de idioma na mesa mantém o caso e o motivo já escrito", async ({
   expect(api.callsTo("unified/init")).toHaveLength(0);
 });
 
+test.describe("em um celular", SAFARI, () => {
+  test.use({ viewport: { width: 375, height: 667 } });
+
+  test("a decisão está a um toque, sem rolar o caso inteiro", async ({ page, api, copy, home }) => {
+    await new Fernanda(api).resume(page);
+    await page.goto(`${home}/review`);
+    const shortcut = page.getByRole("button", { name: copy.review.decision.go });
+    await expect(shortcut).toBeInViewport({ ratio: 1 });
+    const reason = page.getByRole("textbox", { name: copy.review.decision.reason });
+    await expect(reason).not.toBeInViewport();
+
+    // O Tab chega ao atalho com o caso todo já percorrido, e o foco não pode sumir junto com ele.
+    await page.getByRole("button", { name: copy.credit.decision.about_policy }).focus();
+    await page.keyboard.press("Tab");
+    await expect(shortcut).toBeFocused();
+    await expect(shortcut).toBeInViewport({ ratio: 1 });
+
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("region", { name: copy.review.decision.title })).toBeFocused();
+    await expect(reason).toBeInViewport({ ratio: 1 });
+    // Com a decisão na tela o atalho não tem mais o que fazer.
+    await expect(shortcut).toBeHidden();
+  });
+});
+
 for (const width of [320, 768]) {
   test.describe(`${width} px, no pior caso`, () => {
     test.use({ viewport: { width, height: 800 } });
@@ -247,6 +270,8 @@ for (const width of [320, 375, 768, 1280]) {
         await fernanda.resume(page);
         await page.goto(`${home}/review`);
         const approve = page.getByRole("button", { name: copy.review.decision.approve });
+        // Com lugar para duas colunas, a decisão está ao lado dos números, e ninguém rola para decidir.
+        if (width >= 768) await expect(approve).toBeInViewport({ ratio: 1 });
         await approve.click();
         await expect(
           page.getByText(copy.review.decision.reason_short.replace("{min}", "10"))

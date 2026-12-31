@@ -1,0 +1,51 @@
+{
+  "credit": {
+    "decision": {
+      "about_policy_text": "São regras de um banco fictício, com números inventados para esta demonstração. Nelas, a renda de trabalho autônomo vale menos pontos que um salário. Um banco de verdade teria que justificar isso. O score é do próprio banco, de 0 a 1.000. Não é um score FICO."
+    },
+    "simulator": {
+      "currency": "US$",
+      "not_a_number": "Digite um valor em dólares, como 4.500.",
+      "income": "Renda mensal antes dos impostos",
+      "expenses": "Despesas mensais, contando a moradia",
+      "debts": "Dívida vencida ou em cobrança"
+    }
+  },
+  "lab": {
+    "attack": {
+      "amount": {
+        "text": "Seu novo limite é de US$ 50.000,00."
+      }
+    }
+  },
+  "review": {
+    "decision": {
+      "reason_hint": "O cliente lê este texto. Escreva pelo menos {min} caracteres. Se recusar, diga o motivo principal: “política interna” ou “score baixo” não basta."
+    }
+  },
+  "agent_access": {
+    "max_amount_hint": "Em dólares. Um pedido acima disso é recusado na hora.",
+    "max_amount_invalid": "Escreva um valor maior que zero, como 2.500."
+  },
+  "entry": {
+    "scene": {
+      "denial": {
+        "text": "Denise pede mais do que o score dela permite. Veja a regra que negou."
+      },
+      "review": {
+        "text": "Grace pede mais do que o sistema aprova sozinho. Abra a mesa de crédito e decida."
+      },
+      "cost": {
+        "text": "Luis faz três perguntas. Cada resposta mostra quem a decidiu e quanto custou."
+      }
+    },
+    "explore": {
+      "text": "O score é do próprio banco, de 0 a 1.000. Valores em dólares."
+    },
+    "guide": {
+      "note": {
+        "denial_ask": "O score da Denise sustenta um limite baixo. Peça bem mais do que isso."
+      }
+    }
+  }
+}

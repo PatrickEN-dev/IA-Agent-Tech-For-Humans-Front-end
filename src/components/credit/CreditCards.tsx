@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useLocale } from "next-intl";
 import type { Proposal } from "@/lib/credit/proposals";
 import { creditApi } from "@/services/credit.service";
 import type { ActionDecision, Decision, Locale } from "@/types/api";
 import type { AssistantMessage } from "@/types/chat";
-import { ChatCard } from "./ChatCard";
 import { ConfirmCard } from "./ConfirmCard";
 import type { CustomerActions } from "./DecisionActions";
 import { DecisionCard } from "./DecisionCard";
@@ -22,11 +21,14 @@ interface CreditCardsProps {
   message: AssistantMessage;
   disabled: boolean;
   context?: CreditCardsContext;
+  /** O que vai no pé da decisão: quem a tomou e em quanto tempo. */
+  foot?: ReactNode;
 }
 
 interface OwnDecisionProps extends CustomerActions {
   decision: Decision;
   lang: Locale;
+  foot?: ReactNode;
 }
 
 /**
@@ -35,7 +37,7 @@ interface OwnDecisionProps extends CustomerActions {
  * Elas vêm prontas, no idioma da resposta. Trocar o idioma da tela deixaria o card metade em cada
  * um; se a busca falhar é assim que ele fica, com as frases marcadas no idioma delas.
  */
-function OwnDecision({ decision, lang, ...customer }: OwnDecisionProps) {
+function OwnDecision({ decision, lang, foot, ...customer }: OwnDecisionProps) {
   const locale = useLocale();
   const { protocol } = decision;
   const { sessionId, onChange } = customer;
@@ -53,11 +55,11 @@ function OwnDecision({ decision, lang, ...customer }: OwnDecisionProps) {
     return () => controller.abort();
   }, [lang, locale, sessionId, protocol, onChange]);
 
-  return <DecisionCard decision={decision} lang={lang} {...customer} />;
+  return <DecisionCard decision={decision} lang={lang} foot={foot} {...customer} />;
 }
 
 /** Os cards de crédito de uma resposta: a proposta que ela fez e a decisão que ela trouxe. */
-export function CreditCards({ message, disabled, context }: CreditCardsProps) {
+export function CreditCards({ message, disabled, context, foot }: CreditCardsProps) {
   const { decision } = message;
   const lang = message.decisionLocale ?? message.locale;
   const { proposal, customer } = context ?? {};
@@ -65,24 +67,19 @@ export function CreditCards({ message, disabled, context }: CreditCardsProps) {
   return (
     <>
       {context && proposal && (
-        <ChatCard>
-          <ConfirmCard
-            key={proposal.action.id}
-            proposal={proposal}
-            disabled={disabled}
-            onResolve={context.onResolve}
-          />
-        </ChatCard>
+        <ConfirmCard
+          key={proposal.action.id}
+          proposal={proposal}
+          disabled={disabled}
+          onResolve={context.onResolve}
+        />
       )}
-      {decision && (
-        <ChatCard>
-          {customer ? (
-            <OwnDecision decision={decision} lang={lang} {...customer} />
-          ) : (
-            <DecisionCard decision={decision} lang={lang} readOnly />
-          )}
-        </ChatCard>
-      )}
+      {decision &&
+        (customer ? (
+          <OwnDecision decision={decision} lang={lang} foot={foot} {...customer} />
+        ) : (
+          <DecisionCard decision={decision} lang={lang} foot={foot} readOnly />
+        ))}
     </>
   );
 }

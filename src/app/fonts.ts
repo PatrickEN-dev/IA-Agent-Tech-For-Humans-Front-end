@@ -1,26 +1,27 @@
 import localFont from "next/font/local";
 
-// Tipografia escolhida de propósito: Plex tem números tabulares e tom institucional.
+// Archivo é larga e firme, com o mesmo peso do símbolo, e os números dela se alinham em coluna.
 // Os arquivos vêm do npm, e não de `next/font/google`: com ele o build baixa a fonte do
 // Google toda vez, e quebra quando o Google não responde.
-export const plexSans = localFont({
+export const archivo = localFont({
   src: [
     {
-      path: "../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2",
+      path: "../../node_modules/@fontsource/archivo/files/archivo-latin-400-normal.woff2",
       weight: "400",
       style: "normal",
     },
     {
-      path: "../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2",
-      weight: "500",
+      path: "../../node_modules/@fontsource/archivo/files/archivo-latin-600-normal.woff2",
+      weight: "600",
       style: "normal",
     },
     {
-      path: "../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2",
-      weight: "600",
+      path: "../../node_modules/@fontsource/archivo/files/archivo-latin-700-normal.woff2",
+      weight: "700",
       style: "normal",
     },
   ],
   variable: "--font-sans",
   display: "swap",
+  fallback: ["Arial", "sans-serif"],
 });

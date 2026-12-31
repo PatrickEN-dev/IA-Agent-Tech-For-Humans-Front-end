@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { buttonVariants } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
-import { formatMoney } from "@/lib/format";
+import { useMoney } from "@/lib/country/CountryProvider";
 import { cn } from "@/lib/utils";
 import type { ReviewCase } from "@/types/api";
 import { statusOf } from "./caseStatus";
@@ -12,7 +12,7 @@ import { statusOf } from "./caseStatus";
 /** O que a decisão mudou, e a volta para ver o cliente recebê-la. */
 export function CaseResult({ item }: { item: ReviewCase }) {
   const t = useTranslations("review");
-  const locale = useLocale();
+  const money = useMoney(item.country);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { limit_before: before, limit_after: after } = item;
 
@@ -21,23 +21,16 @@ export function CaseResult({ item }: { item: ReviewCase }) {
 
   return (
     <div>
-      <h3
-        ref={headingRef}
-        tabIndex={-1}
-        className="text-base font-semibold text-ink focus:outline-none"
-      >
+      <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-bold">
         {t(statusOf(item) === "approved" ? "done.approved" : "done.rejected")}
-      </h3>
-      <p className="mt-1 text-sm leading-relaxed text-ink">
+      </h2>
+      <p className="mt-2">
         {after === before
-          ? t("done.limit_kept", { limit: formatMoney(after, locale) })
-          : t("done.limit_changed", {
-              before: formatMoney(before, locale),
-              after: formatMoney(after, locale),
-            })}{" "}
+          ? t("done.limit_kept", { limit: money(after) })
+          : t("done.limit_changed", { before: money(before), after: money(after) })}{" "}
         {t("done.told")}
       </p>
-      <Link href="/" className={cn(buttonVariants(), "mt-4 h-11 w-full")}>
+      <Link href="/" className={cn(buttonVariants(), "mt-4 w-full")}>
         {t("back")}
       </Link>
     </div>

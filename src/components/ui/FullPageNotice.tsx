@@ -19,18 +19,19 @@ interface FullPageNoticeProps {
 export function FullPageNotice({ title, text, role, children }: FullPageNoticeProps) {
   return (
     <>
-      <header>
+      {/* Nas outras páginas são os botões, mais altos, que descem a marca até aqui. Sozinha, ela encostava na borda
+          do celular deitado. */}
+      <header className="max-md:pt-1.5 short:pt-1.5">
         <SiteBar>
-          <Wordmark tone="light" />
+          <Wordmark />
         </SiteBar>
       </header>
-      <main className="px-4 py-10 md:py-20">
-        <div
-          className="mx-auto max-w-md rounded border border-line bg-surface p-5 md:p-6"
-          role={role}
-        >
-          <h1 className="text-xl font-semibold tracking-tight text-ink">{title}</h1>
-          <p className="mb-5 mt-1.5 text-sm leading-relaxed text-ink-muted">{text}</p>
+      <main className="px-gutter py-16">
+        <div role={role}>
+          <h1 className="text-[2rem] font-bold leading-[1.12] tracking-[-0.024em] [word-spacing:0] md:text-6xl">
+            {title}
+          </h1>
+          <p className="mb-[22px] mt-2.5 max-w-[34em]">{text}</p>
           {children}
         </div>
       </main>

@@ -1,13 +1,14 @@
 import { useTranslations } from "next-intl";
 import { GuardLab } from "@/components/lab/GuardLab";
-import { GITHUB, TEXT_LINK } from "@/components/site/links";
+import { GITHUB } from "@/components/site/links";
 import { ExternalLink, PageLink } from "@/components/site/ProjectLinks";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
+import { ApprovedIcon, DeniedIcon, HumanReviewIcon } from "@/components/ui/OutcomeIcons";
 import { Link } from "@/i18n/navigation";
 import { EvalResults } from "./EvalResults";
 import { LiveNumbers } from "./LiveNumbers";
-import { Section, SECTIONS, Text } from "./Section";
+import { Bullets, PAGE_COLUMN, Section, SECTIONS, Text } from "./Section";
 
 function WhoDoesWhat() {
   const t = useTranslations("how.rules");
@@ -16,13 +17,13 @@ function WhoDoesWhat() {
     { title: t("model_title"), items: [t("model_1"), t("model_2"), t("model_3")] },
   ];
   return (
-    <div className="grid gap-x-8 gap-y-5 text-sm leading-relaxed sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-x-10 gap-y-5 md:grid-cols-2">
       {columns.map(({ title, items }) => (
         <div key={title}>
-          <h3 className="font-semibold">{title}</h3>
-          <ul className="mt-2 divide-y divide-line border-y border-line">
+          <h3 className="border-b-2 border-ink pb-1.5 font-bold">{title}</h3>
+          <ul className="pt-1.5">
             {items.map((item) => (
-              <li key={item} className="py-2">
+              <li key={item} className="py-[5px]">
                 {item}
               </li>
             ))}
@@ -33,19 +34,24 @@ function WhoDoesWhat() {
   );
 }
 
+const OUTCOMES = [
+  { outcome: "approved", Icon: ApprovedIcon },
+  { outcome: "review", Icon: HumanReviewIcon },
+  { outcome: "denied", Icon: DeniedIcon },
+] as const;
+
+/** As três respostas que a política pode dar, com o mesmo desenho que elas têm na conversa. */
 function PolicyOutcomes() {
   const t = useTranslations("how.policy");
-  const rows = (["approved", "review", "denied"] as const).map((outcome) => ({
-    outcome,
-    when: t(`${outcome}.when`),
-    then: t(`${outcome}.then`),
-  }));
   return (
-    <dl className="divide-y divide-line border-y border-line text-sm leading-relaxed">
-      {rows.map(({ outcome, when, then }) => (
-        <div key={outcome} className="grid gap-x-8 gap-y-0.5 py-2.5 sm:grid-cols-2">
-          <dt className="text-ink-muted">{when}</dt>
-          <dd className="font-medium">{then}</dd>
+    <dl className="space-y-3 sm:space-y-2">
+      {OUTCOMES.map(({ outcome, Icon }) => (
+        <div key={outcome} className="sm:grid sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-x-6">
+          <dt className="flex items-center gap-2.5 font-bold">
+            <Icon />
+            {t(`${outcome}.then`)}
+          </dt>
+          <dd className="max-sm:pl-[1.875rem]">{t(`${outcome}.when`)}</dd>
         </div>
       ))}
     </dl>
@@ -56,11 +62,11 @@ function PolicyOutcomes() {
 function Omitted() {
   const t = useTranslations("how.omitted");
   return (
-    <dl className="max-w-[68ch] divide-y divide-line border-y border-line">
+    <dl className="grid grid-cols-1 gap-x-10 gap-y-5 md:grid-cols-2">
       {(["agents", "vectors", "streaming", "insights"] as const).map((idea) => (
-        <div key={idea} className="py-3">
-          <dt className="font-medium">{t(`${idea}.what`)}</dt>
-          <dd className="mt-0.5 text-ink-muted">{t(`${idea}.why`)}</dd>
+        <div key={idea}>
+          <dt className="font-bold">{t(`${idea}.what`)}</dt>
+          <dd className="mt-0.5">{t(`${idea}.why`)}</dd>
         </div>
       ))}
     </dl>
@@ -70,14 +76,14 @@ function Omitted() {
 function Contents() {
   const t = useTranslations("how");
   return (
-    <nav aria-label={t("contents")} className="sticky top-6 text-sm">
-      <p className="px-3 font-semibold text-ink">{t("contents")}</p>
-      <ul className="mt-2 border-l border-line-strong">
+    <nav aria-label={t("contents")} className="sticky top-5 pt-2.5 text-md leading-[1.35] short:static">
+      <p className="font-bold">{t("contents")}</p>
+      <ul className="mt-1">
         {SECTIONS.map((id) => (
           <li key={id}>
             <a
               href={`#${id}`}
-              className="block px-3 py-1.5 leading-snug text-ink-muted transition-colors hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink"
+              className="block py-1.5 text-ink-2 underline-offset-[0.22em] hover:text-ink hover:underline touch:py-3"
             >
               {t(`${id}.title`)}
             </a>
@@ -103,70 +109,87 @@ export function HowItWorks() {
   return (
     <>
       <SiteHeader current="how" />
-      <div className="mx-auto w-full max-w-6xl gap-8 md:p-4 lg:grid lg:grid-cols-[210px_minmax(0,1fr)] lg:py-8">
-        <div className="hidden lg:block">
+      <div className="pt-1.5 min-[1100px]:grid min-[1100px]:grid-cols-[calc(var(--gutter)+13rem)_minmax(0,1fr)]">
+        <div className="hidden pl-gutter min-[1100px]:block">
           <Contents />
         </div>
-        <main className="min-w-0 bg-surface md:rounded md:border md:border-line">
-          <div className="px-4 py-8 md:px-8 md:py-10">
-            <h1 className="text-2xl font-semibold tracking-tight text-ink md:text-3xl">
+        <main className="min-w-0 pb-8 md:pb-16">
+          <div className={PAGE_COLUMN}>
+            <h1 className="text-[2rem] font-bold leading-[1.12] tracking-[-0.024em] md:text-6xl">
               {t("title")}
             </h1>
-            <p className="mt-3 max-w-[60ch] text-lg leading-relaxed text-ink">{t("thesis")}</p>
-            <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-ink-muted">
-              {t("fictional")}
+            <p className="mt-3.5 max-w-[33em] text-pretty text-[1.125rem] leading-[1.45] md:text-[1.25rem]">
+              {t("thesis")}
             </p>
+            <p className="mt-2.5 max-w-[44em] text-sm text-ink-2">{t("fictional")}</p>
             {/* Na barra do topo este link só cabe a partir de 768 px. */}
-            <Link href="/" className={`${TEXT_LINK} mt-2 inline-block py-3 text-sm md:hidden`}>
+            <Link href="/" className="link mt-1 md:hidden">
               {t("open_assistant")}
             </Link>
           </div>
 
-          <Section id="rules">
-            <Text>{t("rules.text")}</Text>
-            <Text>{t("rules.fallback")}</Text>
-            <WhoDoesWhat />
-          </Section>
-
-          <Section id="guard">
-            <Text>{t("guard.text")}</Text>
-            <Text>{t("guard.claim")}</Text>
+          <Section
+            id="guard"
+            intro={
+              <>
+                <Text>{t("guard.text")}</Text>
+                <Text>{t("guard.claim")}</Text>
+              </>
+            }
+          >
             <GuardLab />
           </Section>
 
-          <Section id="policy">
-            <Text>{t("policy.text")}</Text>
+          <Section
+            id="rules"
+            intro={
+              <>
+                <Text>{t("rules.text")}</Text>
+                <Text>{t("rules.fallback")}</Text>
+              </>
+            }
+          >
+            <WhoDoesWhat />
+          </Section>
+
+          <Section id="policy" intro={<Text>{t("policy.text")}</Text>}>
             <PolicyOutcomes />
             <Text>{t("policy.interview")}</Text>
           </Section>
 
-          <Section id="review">
-            <Text>{t("review.text")}</Text>
-            <Text>{t("review.authority")}</Text>
-            <Text>
-              {t.rich("review.try", {
-                desk: (text) => <PageLink href="/review">{text}</PageLink>,
-              })}
-            </Text>
-          </Section>
+          <Section
+            id="review"
+            intro={
+              <>
+                <Text>{t("review.text")}</Text>
+                <Text>{t("review.authority")}</Text>
+                <Text>
+                  {t.rich("review.try", {
+                    desk: (text) => <PageLink href="/review">{text}</PageLink>,
+                  })}
+                </Text>
+              </>
+            }
+          />
 
-          <Section id="evals">
-            <Text>{t("evals.text")}</Text>
-            <Text>{t("evals.authorship")}</Text>
+          <Section
+            id="evals"
+            intro={
+              <>
+                <Text>{t("evals.text")}</Text>
+                <Text>{t("evals.authorship")}</Text>
+              </>
+            }
+          >
             <EvalResults />
           </Section>
 
-          <Section id="live">
-            <Text>{t("live.text")}</Text>
+          <Section id="live" intro={<Text>{t("live.text")}</Text>}>
             <LiveNumbers />
           </Section>
 
           <Section id="limits">
-            <ul className="max-w-[68ch] list-disc space-y-2 pl-5 marker:text-ink-muted">
-              {limits.map((limit) => (
-                <li key={limit}>{limit}</li>
-              ))}
-            </ul>
+            <Bullets items={limits} />
           </Section>
 
           <Section id="omitted">
@@ -174,13 +197,13 @@ export function HowItWorks() {
           </Section>
 
           <Section id="code">
-            <ul className="space-y-1">
+            <ul className="grid grid-cols-1 gap-x-10 gap-y-3 md:grid-cols-2">
               {(["back", "front"] as const).map((repository) => (
-                <li key={repository} className="flex flex-wrap items-baseline gap-x-3">
-                  <ExternalLink href={GITHUB[repository]} className={`${TEXT_LINK} py-2`}>
+                <li key={repository}>
+                  <ExternalLink href={GITHUB[repository]} className="link">
                     {t(`code.${repository}.name`)}
                   </ExternalLink>
-                  <span className="text-sm text-ink-muted">{t(`code.${repository}.stack`)}</span>
+                  <p className="text-sm text-ink-2">{t(`code.${repository}.stack`)}</p>
                 </li>
               ))}
             </ul>

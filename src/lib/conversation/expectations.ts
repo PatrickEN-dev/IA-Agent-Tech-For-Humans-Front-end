@@ -1,8 +1,9 @@
-import type { Expects, OrchestratorState } from "@/types/api";
+import type { DateOrder, Expects, OrchestratorState } from "@/types/api";
 
 /** Chave do texto de ajuda do campo: mais específica que `expects` ("renda", e não só "valor"). */
 export type PromptKey =
   | Expects
+  | "date_mdy"
   | "limit"
   | "income"
   | "expenses"
@@ -42,8 +43,18 @@ export function expectsFromState(state: OrchestratorState): Expects | null {
   return STATE_QUESTIONS[state]?.expects ?? null;
 }
 
-/** O texto de ajuda do campo. Se o servidor espera algo diferente do habitual, ele manda. */
-export function promptFor(state: OrchestratorState, expects: Expects | null): PromptKey {
+/**
+ * O texto de ajuda do campo. Se o servidor espera algo diferente do habitual, ele manda.
+ *
+ * A ordem da data é a da pergunta que ele fez, e não a do idioma da tela: "05/04/1990" mudaria de dia
+ * se alguém trocasse de idioma entre a pergunta e a resposta.
+ */
+export function promptFor(
+  state: OrchestratorState,
+  expects: Expects | null,
+  dateOrder?: DateOrder
+): PromptKey {
+  if (expects === "date" && dateOrder === "mdy") return "date_mdy";
   const question = STATE_QUESTIONS[state];
   if (question && question.expects === expects) return question.prompt;
   return expects ?? "free_text";

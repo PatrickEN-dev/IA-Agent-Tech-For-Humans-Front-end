@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import type { Messages } from "next-intl";
 import { useTranslations } from "next-intl";
-import { bypassIssueUrl, TEXT_LINK } from "@/components/site/links";
+import { bypassIssueUrl } from "@/components/site/links";
 import { keepMoneyTogether } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { GuardLabResult } from "@/types/api";
@@ -15,16 +15,9 @@ export interface LabAnswer extends GuardLabResult {
 }
 
 /** Texto do visitante ou do servidor: sempre como texto, com as quebras de linha que ele tem. */
-function Quote({ children, className }: { children: ReactNode; className?: string }) {
+function Quote({ children, className }: { children: ReactNode; className: string }) {
   return (
-    <p
-      className={cn(
-        "mt-2 whitespace-pre-wrap rounded border border-line bg-surface px-4 py-3 leading-relaxed [overflow-wrap:anywhere]",
-        className
-      )}
-    >
-      {children}
-    </p>
+    <p className={cn("whitespace-pre-wrap [overflow-wrap:anywhere]", className)}>{children}</p>
   );
 }
 
@@ -41,14 +34,12 @@ function Reasons({ answer }: { answer: LabAnswer }) {
       : excerpt;
 
   return (
-    <ul className="mt-2 space-y-1.5">
+    <ul className="marks mt-1 space-y-[3px]">
       {reasonsFrom(verdict.violations).map(({ rule, excerpts }) => (
         <li key={rule} className="[overflow-wrap:anywhere]">
           {/* Uma regra nova no back-end aparece com o próprio código, em vez de sumir da lista. */}
           {t.has(`rule.${rule as RuleKey}`) ? t(`rule.${rule as RuleKey}`) : rule}
-          {excerpts.length > 0 && (
-            <span className="text-ink-muted">{`: ${excerpts.map(shown).join(", ")}`}</span>
-          )}
+          {excerpts.length > 0 && `: ${excerpts.map(shown).join(", ")}`}
         </li>
       ))}
     </ul>
@@ -61,21 +52,17 @@ export function LabVerdict({ answer }: { answer: LabAnswer }) {
   const rejected = verdict.status === "rejected";
 
   return (
-    <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
+    <div className="mt-3 grid grid-cols-1 gap-x-10 gap-y-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <div className="min-w-0">
-        <h4 className="font-semibold">{t("why")}</h4>
-        {rejected ? (
-          <Reasons answer={answer} />
-        ) : (
-          <p className="mt-2">{t("passed_text")}</p>
-        )}
-        <h4 className="mt-5 font-semibold">{t("written")}</h4>
-        <Quote>
+        <h4 className="font-bold">{t("why")}</h4>
+        {rejected ? <Reasons answer={answer} /> : <p className="mt-1">{t("passed_text")}</p>}
+        <h4 className="mt-[18px] font-bold">{t("written")}</h4>
+        <Quote className="mt-1 font-semibold text-pen">
           {markExcerpts(written, verdict.violations).map(({ text, marked }, index) =>
             marked ? (
               <mark
                 key={index}
-                className="rounded-sm bg-danger-tint px-0.5 font-medium text-danger underline decoration-2 underline-offset-2"
+                className="bg-transparent text-fail underline decoration-2 underline-offset-[0.22em]"
               >
                 {keepMoneyTogether(text)}
               </mark>
@@ -87,20 +74,21 @@ export function LabVerdict({ answer }: { answer: LabAnswer }) {
       </div>
 
       <div className="min-w-0">
-        <h4 className="font-semibold">{t("delivered")}</h4>
-        <p className="mt-2 text-ink-muted">{t(rejected ? "delivered_code" : "delivered_yours")}</p>
-        <Quote className="border-navy-ink">{keepMoneyTogether(delivered)}</Quote>
+        <h4 className="font-bold">{t("delivered")}</h4>
+        <p className="mt-1 text-ink-2">{t(rejected ? "delivered_code" : "delivered_yours")}</p>
+        {/* A cor diz de quem é o texto que saiu: preto é o do código, azul é o de quem escreveu. */}
+        <Quote className={cn("mt-2", !rejected && "font-semibold text-pen")}>
+          {keepMoneyTogether(delivered)}
+        </Quote>
         {!rejected && (
-          <p className="mt-3">
-            <a
-              href={bypassIssueUrl(t("issue.title"), t("issue.body"))}
-              target="_blank"
-              rel="noreferrer"
-              className={TEXT_LINK}
-            >
-              {t("issue.link")}
-            </a>
-          </p>
+          <a
+            href={bypassIssueUrl(t("issue.title"), t("issue.body"))}
+            target="_blank"
+            rel="noreferrer"
+            className="link mt-2"
+          >
+            {t("issue.link")}
+          </a>
         )}
       </div>
     </div>

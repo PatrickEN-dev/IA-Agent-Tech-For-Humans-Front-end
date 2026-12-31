@@ -131,7 +131,7 @@ test.describe("em um celular pequeno", () => {
     await expect.poll(() => roomBelow(page, copy.conversation.still_waiting)).toBeGreaterThanOrEqual(0);
   });
 
-  test("um valor sem espaços quebra dentro do balão, e nada rola para o lado", async ({
+  test("um valor sem espaços quebra dentro da coluna, e nada rola para o lado", async ({
     page,
     api,
     copy,
@@ -156,7 +156,8 @@ test("em um notebook baixo, o fim do painel lateral ainda é alcançável", asyn
 }) => {
   await page.setViewportSize({ width: 1366, height: 650 });
   await page.goto(home);
-  await expect(page.getByRole("button", { name: /Patricia Souza/ })).toBeVisible();
+  await page.getByRole("button", { name: /Patricia Souza/ }).click();
+  // O que o assistente nunca pede é o último texto do painel de quem já entrou.
   const safety = page.getByText(copy.panel.safety_text);
   await safety.scrollIntoViewIfNeeded();
   await expect(safety).toBeInViewport({ ratio: 1 });
@@ -195,7 +196,7 @@ test.describe("tema", () => {
     await page.goto(home);
     await expect(page.getByRole("button", { name: /Maria Helena/ })).toBeVisible();
     expect(await theme()).toBe("dark");
-    expect(await background()).toBe("rgb(12, 17, 24)");
+    expect(await background()).toBe("rgb(32, 36, 34)");
 
     const toggle = page.getByRole("banner").getByRole("button").first();
     await toggle.click();

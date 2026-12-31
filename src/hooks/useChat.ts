@@ -6,8 +6,10 @@ import type { ChipKey } from "@/components/chat/chips";
 import { parseClicks, type ClickStorage } from "@/lib/conversation/clicks";
 import { INITIAL_STATE } from "@/lib/conversation/state";
 import { ConversationStore, type SessionIdStorage } from "@/lib/conversation/store";
+import { useCountry } from "@/lib/country/CountryProvider";
+import { countryStore } from "@/lib/country/store";
 import { chatApi } from "@/services/api.service";
-import type { ActionDecision } from "@/types/api";
+import type { ActionDecision, Country } from "@/types/api";
 
 const SESSION_KEY = "chat_session_id";
 const CLICKS_KEY = "chat_clicks";
@@ -51,16 +53,23 @@ const clickStorage: ClickStorage = {
 
 // Um por aba, fora de qualquer componente: ver ConversationStore. No servidor ele nunca muda,
 // porque só efeitos o acionam.
-export const store = new ConversationStore(chatApi, sessionIdStorage, clickStorage);
+export const store = new ConversationStore(
+  chatApi,
+  sessionIdStorage,
+  clickStorage,
+  countryStore
+);
 
 /** Liga a conversa aos componentes e leva junto o idioma da interface em cada chamada. */
 export function useChat() {
   const locale = useLocale();
+  const country = useCountry();
   const t = useTranslations("chips");
   const tConfirm = useTranslations("credit.confirm");
   const state = useSyncExternalStore(store.subscribe, store.getState, () => INITIAL_STATE);
   const { phase, session } = state;
 
+  // Trocar de idioma antes de escrever ou entrar pode trocar também de país: quem decide é o store.
   useEffect(() => {
     void store.start(locale);
     // A partir daqui é o estado que diz o que mostrar (ver public/theme.js).
@@ -72,7 +81,7 @@ export function useChat() {
   // tentativa.
   useEffect(() => {
     if (phase !== "failed") void store.loadDemo(locale);
-  }, [phase, locale]);
+  }, [phase, locale, country]);
 
   useEffect(() => {
     const sync = () => store.setBrowserOnline(navigator.onLine);
@@ -98,6 +107,8 @@ export function useChat() {
     updateDecision: store.updateDecision,
     retryMessage: (messageId: string) => void store.retry(messageId, locale),
     retryOpening: () => void store.start(locale),
+    /** O controle da primeira tela: abre outra conversa, com os clientes do outro país. */
+    chooseCountry: (choice: Country) => void store.chooseCountry(choice, locale),
     retryDemo: () => void store.loadDemo(locale),
     restart: () => void restart(),
     loginAsPersona: (personaId: string) => void store.loginAsPersona(personaId, locale),

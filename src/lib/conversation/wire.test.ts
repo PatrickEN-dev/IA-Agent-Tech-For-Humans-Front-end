@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { HttpError } from "@/lib/http";
 import type { OrchestratorState } from "@/types/api";
-import { chatResponse, persona, snapshot } from "@/test/builders";
-import { messagesFrom } from "./turns";
+import { OLD_API, chatResponse, persona, snapshot } from "@/test/builders";
+import { messagesFrom, sessionFrom } from "./turns";
 import { parseChatResponse, parsePersonas, parseSnapshot } from "./wire";
 
 /** O que o back-end anterior a este contrato devolve: nenhum dos campos novos. */
@@ -41,6 +41,27 @@ describe("resposta do contrato atual", () => {
 
   it("um valor de `expects` que esta versão não conhece vira resposta livre", () => {
     expect(parseChatResponse({ ...chatResponse(), expects: "iris_scan" }).expects).toBeNull();
+  });
+});
+
+describe("o país", () => {
+  const american = { country: "US", currency: "USD" } as const;
+
+  it("vem com a ordem da data, na resposta, na retomada e em cada cliente", () => {
+    const status = { ...american, date_order: "mdy", expects: "customer_id" } as const;
+    expect(parseChatResponse(chatResponse(status))).toMatchObject(status);
+    expect(parseSnapshot(snapshot(status))).toMatchObject(status);
+    expect(sessionFrom(parseSnapshot(snapshot(status)))).toMatchObject(status);
+    expect(parseChatResponse(chatResponse({ expects: "state" })).expects).toBe("state");
+    const list = { demo_mode: true, personas: [persona(american)] };
+    expect(parsePersonas(list)!.personas[0]).toMatchObject(american);
+  });
+
+  it("fica vazio em um back-end antigo, e em um código que esta tela não sabe escrever", () => {
+    for (const strange of [OLD_API, { country: "FR", currency: "EUR", date_order: "ymd" }]) {
+      const { country, currency, date_order } = parseChatResponse({ ...chatResponse(), ...strange });
+      expect([country, currency, date_order]).toEqual([undefined, undefined, undefined]);
+    }
   });
 });
 

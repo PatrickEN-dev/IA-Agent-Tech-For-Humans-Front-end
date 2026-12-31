@@ -23,20 +23,30 @@ interface SessionPanelProps {
   onChip: (chip: ChipKey) => void;
   onSelectPersona: (personaId: string) => void;
   onCreateAccount: () => void;
-  /** Dentro da janela do celular, que já tem o título e a borda. */
+  /** Dentro da janela do celular, que já tem o título. */
   embedded?: boolean;
   /** Seções da conta, entre os serviços e o projeto. */
   children?: ReactNode;
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function Row({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     // Com a letra em 200% os dois lados não cabem em uma linha, e o protocolo se partia letra por letra: o
     // valor desce inteiro para a linha de baixo.
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5 text-sm">
-      <dt className="text-ink-muted">{label}</dt>
+    <div
+      className={cn("flex flex-wrap items-baseline justify-between gap-x-3 text-sm", className)}
+    >
+      <dt className="text-ink-2">{label}</dt>
       {/* Um nome sem espaços quebra dentro da coluna, em vez de alargar o painel. */}
-      <dd className="ml-auto min-w-0 text-right font-medium text-ink [overflow-wrap:anywhere]">{children}</dd>
+      <dd className="ml-auto min-w-0 text-balance text-right font-semibold [overflow-wrap:anywhere]">{children}</dd>
     </div>
   );
 }
@@ -67,17 +77,17 @@ export function SessionPanel({
     !session.authenticated && !ended && (demo.personas.length > 0 || demo.signupEnabled);
 
   return (
-    <aside
-      className={cn("flex flex-col bg-surface", !embedded && "rounded border border-line")}
-      aria-label={t("region")}
-    >
-      <section className="border-b border-line px-4 py-3">
-        {!embedded && <h2 className="text-sm font-semibold text-ink">{t("title")}</h2>}
-        <dl className="mt-1 divide-y divide-line">
-          <Row label={t("status")}>
-            <ConnectionBadge connection={connection} />
-          </Row>
-          <Row label={t("customer")}>
+    <aside className="space-y-7" aria-label={t("region")}>
+      <section>
+        {!embedded && <h2 className="font-bold">{t("title")}</h2>}
+        <dl className="mt-1 space-y-1">
+          {/* Em tela larga a barra do topo já diz os dois. */}
+          {embedded && (
+            <Row label={t("status")}>
+              <ConnectionBadge connection={connection} />
+            </Row>
+          )}
+          <Row label={t("customer")} className={cn(!embedded && "min-[900px]:hidden min-[900px]:short:flex")}>
             {session.authenticated && session.user_name ? session.user_name : t("not_identified")}
           </Row>
           <Row label={t("stage")}>{stage}</Row>
@@ -90,25 +100,23 @@ export function SessionPanel({
       </section>
 
       {showPersonas && (
-        <div className="border-b border-line px-4 py-3">
-          <PersonaPicker
-            personas={demo.personas}
-            signupEnabled={demo.signupEnabled}
-            disabled={pending}
-            onSelect={onSelectPersona}
-            onCreateAccount={onCreateAccount}
-          />
-        </div>
+        <PersonaPicker
+          personas={demo.personas}
+          signupEnabled={demo.signupEnabled}
+          disabled={pending}
+          onSelect={onSelectPersona}
+          onCreateAccount={onCreateAccount}
+        />
       )}
 
-      <section className="border-b border-line px-4 py-3">
-        <h2 className="text-sm font-semibold text-ink">{t("services")}</h2>
+      <section>
+        <h2 className="font-bold">{t("services")}</h2>
         {!ended && (!session.authenticated || flowOpen) && (
-          <p className="mt-1 text-xs text-ink-muted">
+          <p className="mt-0.5 text-sm text-ink-2">
             {t(session.authenticated ? "services_during_flow" : "services_after_sign_in")}
           </p>
         )}
-        <ul className="-mx-2 mt-1">
+        <ul className="mt-1">
           {SERVICES.map((service) => (
             <li key={service}>
               <PanelAction
@@ -125,10 +133,8 @@ export function SessionPanel({
       {children}
 
       {/* A mesma ordem da tela inicial (ver EntryPanel). */}
-      <div className="border-b border-line">
-        <ProjectSection embedded={embedded} />
-      </div>
-      <SafetyNote embedded={embedded} />
+      <ProjectSection embedded={embedded} />
+      <SafetyNote />
     </aside>
   );
 }

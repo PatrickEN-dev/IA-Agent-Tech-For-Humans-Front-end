@@ -4,9 +4,9 @@
 
 [![CI](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Front-end/actions/workflows/ci.yml/badge.svg)](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Front-end/actions/workflows/ci.yml)
 
-The web interface of a fictional bank's AI assistant, in Portuguese and English: AI helps read the
-message, code decides the credit, the customer confirms, a person can review, and every step can be
-inspected.
+The web interface of a fictional bank's AI assistant, in Portuguese and English, with customers in Brazil
+and in the United States: AI helps read the message, code decides the credit, the customer confirms, a
+person can review, and every step can be inspected.
 
 **[Open the live demo](https://ia-agent-tech-for-humans-frontend.vercel.app)**. No account needed. The
 API runs on a free plan that sleeps, so the first answer can take about 35 seconds.
@@ -19,9 +19,9 @@ Each link signs you in as a fictional customer and tells you what to press.
 
 | Scenario | What happens |
 |---|---|
-| [See a request denied, and why](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=denial) | Maria asks for R$ 15,000 with a score that allows R$ 1,000. The card shows the rule that said no and what would change the result |
-| [Send a decision to a human, then be the human](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=review) | Fernanda asks for more than the system approves alone. You confirm the request, decide it at the credit desk, and find the answer in the conversation |
-| [See what each answer cost](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=cost) | Camila asks three things. Under each answer: what decided it, how long it took and what it cost |
+| [See a request denied, and why](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=denial) | Denise asks for $5,000 with a score that allows $500. The card shows the reasons, the rule that said no and what would change the result |
+| [Decide a request as the bank’s analyst](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=review) | Grace asks for more than the system approves alone. You confirm the request, decide it at the credit desk, and find the answer in the conversation |
+| [See what each answer cost](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=cost) | Luis asks three things. Each answer shows who decided it and what it cost |
 
 With more time, [How it works](https://ia-agent-tech-for-humans-frontend.vercel.app/en/how-it-works) has
 live numbers, the test results with their mistakes, and a lab where you write in the model's place and
@@ -31,8 +31,29 @@ try to get past the guard.
 |---|---|---|---|
 | ![First screen on a phone](docs/screenshots/first-screen-375-en.png) | ![Decision on a phone](docs/screenshots/decision-375-en.png) | ![What decided the answer, on a phone](docs/screenshots/trace-375-en.png) | ![Credit desk on a phone](docs/screenshots/desk-375-en.png) |
 
+One rule runs through every screen: a white sheet is a document of the bank, blue is what you wrote or can
+press, and the rest is words on the page. At the credit desk the sheet is yellow, because it is the bank's
+own copy.
+
 This repository is the interface. The conversation, the credit policy and the evaluations are in the
 [back end](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end).
+
+## Two countries
+
+The account has a country and the screen has a language, so an account in dollars can be read in
+Portuguese. The English site opens with American customers and the Portuguese one with Brazilian
+customers, and the first screen lets you pick the other.
+[table.ts](src/lib/country/table.ts),
+[test](src/lib/country/country.test.tsx "a conta em uso manda sobre a escolha, e trocar de idioma não a muda")
+
+| | United States | Brazil |
+|---|---|---|
+| Who you are | A Customer ID made by this bank, like AG-4827-1936 | The CPF, the Brazilian tax ID |
+| Money | Dollars, with ceilings of their own. Nothing is converted | Reais |
+| Interview | Income before taxes, per year or per month. Dependents are not asked | Income per month, with the Brazilian types of work |
+| A refusal | Up to four main reasons, before the ceiling | The ceiling for the score |
+
+![A denied request in a Brazilian account, in Portuguese and in reais](docs/screenshots/decision-1280-pt.png)
 
 ## What is worth your time
 
@@ -41,44 +62,49 @@ The tests are named in Portuguese. Hover over a test link to see the name.
 1. **The screen never reads the assistant's sentences.** Buttons, keyboard and input masks come from
    typed fields, because an earlier version looked for a Portuguese word in the reply and lost its Yes
    and No buttons when the reply came in English.
-   [chips.ts](src/components/chat/chips.ts) ·
+   [chips.ts](src/components/chat/chips.ts),
    [test](src/components/chat/chips.test.ts "o texto da mensagem nunca cria botões")
 2. **A lost answer never becomes a second request.** A retry carries the same id, so the API can return
    the answer it stored, and the screen says "No answer" instead of "Not sent", because the request may
    have been carried out.
-   [store.ts](src/lib/conversation/store.ts) ·
-   [retry test](src/lib/conversation/store.turns.test.ts "uma mensagem que falhou é reenviada com o mesmo id e vai para o fim da conversa") ·
+   [store.ts](src/lib/conversation/store.ts),
+   [retry test](src/lib/conversation/store.turns.test.ts "uma mensagem que falhou é reenviada com o mesmo id e vai para o fim da conversa"),
    [confirmation test](e2e/credit.spec.ts "sem resposta do servidor, a proposta continua e repetir usa o mesmo id")
 3. **The conversation lives outside React, and ending it is final.** Changing the language unmounts the
    page without losing a message, and a reply that arrives after the end cannot bring back the previous
    customer's data.
-   [store.ts](src/lib/conversation/store.ts) ·
-   [language test](e2e/languages.spec.ts "trocar de idioma mantém a conversa, e o próximo turno já vai no idioma novo") ·
+   [store.ts](src/lib/conversation/store.ts),
+   [language test](e2e/languages.spec.ts "trocar de idioma mantém a conversa, e o próximo turno já vai no idioma novo"),
    [ending test](e2e/failures.spec.ts "encerrar com uma resposta a caminho não traz o cliente anterior de volta")
 4. **A sleeping API is a normal case.** The pages are built in advance, a scenario chosen too early
    starts by itself, and the timeouts grow from the inside out (50 s in the proxy, 60 s in the function,
    65 s in the browser), so the visitor gets the explanation and not a generic failure.
-   [timeouts.ts](src/lib/proxy/timeouts.ts) ·
-   [scenario test](e2e/entry.spec.ts "um roteiro escolhido com o servidor dormindo começa sozinho quando ele acorda") ·
+   [timeouts.ts](src/lib/proxy/timeouts.ts),
+   [scenario test](e2e/entry.spec.ts "um roteiro escolhido com o servidor dormindo começa sozinho quando ele acorda"),
    [timeout test](src/lib/proxy/headers.test.ts "cada camada espera mais que a de dentro, e todas mais que o servidor leva para acordar")
 5. **The API knows which visitor is calling, and the browser cannot forge it.** `/api` goes through a
    server route that drops every header outside a short list, then adds a shared secret and the address
    written by Vercel. Without it, one visitor could use up everybody's rate limit.
-   [headers.ts](src/lib/proxy/headers.ts) ·
+   [headers.ts](src/lib/proxy/headers.ts),
    [test](e2e/proxy.spec.ts "o pedido chega inteiro à API, sem o que o navegador tentou forjar")
 6. **The site shows its own mistakes.** How it works lists sentences the rules still misread and says
    which figure to trust, because a page with only good numbers cannot be checked.
-   [evalSummary.ts](src/components/how/evalSummary.ts) ·
-   [list test](src/components/how/numbers.test.tsx "lista as frases erradas quando o relatório as traz") ·
+   [evalSummary.ts](src/components/how/evalSummary.ts),
+   [list test](src/components/how/numbers.test.tsx "lista as frases erradas quando o relatório as traz"),
    [order test](src/components/how/numbers.test.tsx "todo conjunto não lido aparece, e o de quem nunca viu o projeto vem na frente")
 7. **Input masks never move a digit.** `5/3/1990`, `1990-05-15` and `15051990` are all dates people
    type, so a test types birth dates from 1901 to 2015 in seven formats, one key at a time.
-   [masks.ts](src/lib/masks.ts) ·
+   [masks.ts](src/lib/masks.ts),
    [test](src/lib/masks.test.ts "nenhuma data de nascimento plausível muda de valor, em nenhum formato aceito")
 8. **The content policy says what it does not stop.** Pages built in advance cannot carry a nonce, so
    inline scripts stay allowed, and the file explains what still holds and what does not.
-   [next.config.mjs](next.config.mjs) ·
+   [next.config.mjs](next.config.mjs),
    [test](e2e/security.spec.ts "fetch, beacon, imagem, formulário e script de fora são barrados")
+9. **The lab refuses to send a Social Security number.** The demo never asks for one, but people type what
+   they are used to typing. The text stays in the field, the button waits, and the number does not leave the
+   browser.
+   [ssn.ts](src/lib/country/ssn.ts),
+   [test](src/components/lab/GuardLab.test.tsx "um número de Social Security não sai do navegador, e o resto do texto fica no campo")
 
 ## Architecture
 
@@ -121,7 +147,7 @@ npx playwright install chromium webkit   # first time only
 npm run test:e2e                         # browser tests (Playwright)
 ```
 
-There are more than 700 unit tests and 400 browser tests, and each command prints today's count. Every
+There are more than 900 unit tests and 500 browser tests, and each command prints today's count. Every
 browser test runs in Chromium once in each language, and the ones about phones, dialogs, focus, the first
 screen and one whole scenario run again in WebKit, Safari's engine. The main screens are checked at
 320, 375, 768 and 1280 px, in light and dark, for clipped content and with axe (WCAG 2.2 AA). CI runs all of
@@ -149,7 +175,7 @@ report.
 
 ## Not built, on purpose
 
-- **Credit maths in the browser.** The simulator asks the API, because a second copy of the formula would
+- **Credit math in the browser.** The simulator asks the API, because a second copy of the formula would
   one day disagree with the first.
 - **A state, data or component library.** One conversation per tab fits in one class, and the native
   `<dialog>` already holds the focus and closes with Esc.
@@ -160,7 +186,7 @@ The back end explains why there is no token streaming, no agent framework and no
 
 | Here | In a real bank |
 |---|---|
-| Sign-in with a CPF (the Brazilian tax ID) and a birth date, or one click on a fictional customer | Strong authentication, with at least a second factor |
+| Sign-in with a CPF or a made-up Customer ID and a birth date, or one click on a fictional customer | Strong authentication, with at least a second factor |
 | Whoever made the request can open the credit desk and decide it | A separate application, with staff sign-in and rules on who may decide what |
 | An outside assistant connects over MCP with a token copied by hand, and only if the API has this turned on | OAuth, with consent on the bank's own page |
 | A free API that sleeps and keeps sessions in memory: a restart ends every conversation | A server that stays up, with sessions in a shared store |

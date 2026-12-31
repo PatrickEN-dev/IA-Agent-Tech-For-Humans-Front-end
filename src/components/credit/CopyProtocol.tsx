@@ -21,16 +21,19 @@ export function CopyProtocol({ protocol }: { protocol: string }) {
 
   const Icon = status === "copied" ? Check : Copy;
   return (
-    <div className="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
+    <div className="flex flex-wrap items-center gap-x-3">
       <p>
         {t("protocol")}{" "}
-        <span className="select-all font-medium tabular-nums text-ink">{protocol}</span>
+        <span className="select-all whitespace-nowrap font-semibold tabular-nums text-ink">
+          {protocol}
+        </span>
       </p>
       <button
         type="button"
         onClick={() => void copy()}
         aria-label={t("copy_label", { protocol })}
-        className="-ml-1 inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded px-2 font-medium text-navy-ink transition-colors hover:bg-navy-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink"
+        // A margem negativa devolve o espaço da área de toque de 44 px: a linha ocupa só a dela.
+        className="-my-3 inline-flex min-h-11 items-center gap-1 font-semibold text-ink underline-offset-[0.2em] hover:underline"
       >
         <Icon size={14} aria-hidden="true" />
         {t(status === "copied" ? "copied" : "copy")}

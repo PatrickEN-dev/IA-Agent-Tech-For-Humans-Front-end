@@ -19,13 +19,14 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-label={t("toggle_theme")}
       title={t("toggle_theme")}
       className={cn(
-        "grid h-8 w-8 place-items-center rounded border border-white/40 text-white transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white",
+        // O desenho desce um pouco: apoiado na linha das letras, ele parecia mais alto que elas.
+        "grid h-[44px] w-[44px] place-items-center rounded hover:bg-quiet [&>svg]:translate-y-[3px]",
         className
       )}
     >
       {/* Quem escolhe o ícone é o CSS: o servidor não sabe o tema e não pode adivinhar. */}
-      <Moon size={15} className="dark:hidden" aria-hidden="true" />
-      <Sun size={15} className="hidden dark:block" aria-hidden="true" />
+      <Moon size={19} className="dark:hidden" aria-hidden="true" />
+      <Sun size={19} className="hidden dark:block" aria-hidden="true" />
     </button>
   );
 }

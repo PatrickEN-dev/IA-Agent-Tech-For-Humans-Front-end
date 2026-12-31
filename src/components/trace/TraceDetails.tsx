@@ -1,8 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { FoldButton } from "@/components/ui/Fold";
 import { Unbroken } from "@/components/ui/Unbroken";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -17,18 +17,18 @@ function Step({ step }: { step: TraceStep }) {
   const failed = status === "rejected" || status === "error";
 
   return (
-    <li className="flex items-baseline justify-between gap-4 py-2.5">
+    <li className="flex items-baseline justify-between gap-4">
       <div className="min-w-0">
-        <p className={cn("font-medium", status === "skipped" && "text-ink-muted")}>{step.label}</p>
+        <p className={cn("font-semibold", status === "skipped" && "text-ink-2")}>{step.label}</p>
         {step.detail && (
-          <p className="mt-0.5 text-ink-muted">
+          <p className="text-md text-ink-2">
             <Unbroken>{step.detail}</Unbroken>
           </p>
         )}
       </div>
-      <p className="shrink-0 text-right text-xs tabular-nums text-ink-muted">
+      <p className="shrink-0 text-right text-sm tabular-nums text-ink-2">
         {status !== "ok" && (
-          <span className={cn("block", failed && "font-medium text-danger")}>
+          <span className={cn("block", failed && "font-semibold text-fail")}>
             {t(`status.${status}`)}
           </span>
         )}
@@ -47,29 +47,21 @@ function Footer({ trace }: { trace: TurnTrace }) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-x-6">
-        <button
-          type="button"
+        <FoldButton
           aria-expanded={open}
           aria-controls={open ? id : undefined}
           onClick={() => setOpen(!open)}
-          className="inline-flex min-h-11 items-center gap-1 rounded font-medium text-navy-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink"
+          className="font-semibold"
         >
           {t("json")}
-          <ChevronDown size={14} className={cn(open && "rotate-180")} aria-hidden="true" />
-        </button>
-        <Link
-          href="/how-it-works"
-          className="inline-flex min-h-11 items-center rounded font-medium text-navy-ink underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink"
-        >
+        </FoldButton>
+        <Link href="/how-it-works" className="link">
           {t("learn_more")}
         </Link>
       </div>
       {open && (
         // Quebra as linhas e rola com o painel: uma área de rolagem dentro de outra prende o dedo.
-        <pre
-          id={id}
-          className="whitespace-pre-wrap rounded border border-line bg-surface-muted p-3 text-xs leading-relaxed"
-        >
+        <pre id={id} className="mt-2 whitespace-pre-wrap bg-quiet p-4 font-sans text-sm tabular-nums">
           {JSON.stringify(trace, null, 2)}
         </pre>
       )}
@@ -85,7 +77,7 @@ export function TraceDetails({ trace }: { trace: TurnTrace }) {
   const time = duration(trace.total_ms);
 
   return (
-    <div className="space-y-5 text-sm leading-relaxed">
+    <div className="space-y-6">
       <div className="space-y-2">
         <p>{t(`understood.${deciderKey(trace.decided_by)}`)}</p>
         <p>{t(`author.${authorKey(trace)}`, { version: trace.policy_version ?? "" })}</p>
@@ -105,9 +97,9 @@ export function TraceDetails({ trace }: { trace: TurnTrace }) {
 
       {steps.length > 0 && (
         <section>
-          <h3 className="font-semibold">{t("steps")}</h3>
+          <h3 className="border-b-2 border-ink pb-1.5 font-bold">{t("steps")}</h3>
           {/* Os passos vêm escritos do back-end, no idioma em que a resposta foi dada. */}
-          <ol lang={trace.locale} className="mt-2 divide-y divide-line border-y border-line">
+          <ol lang={trace.locale} className="mt-3 space-y-3">
             {steps.map((step, index) => (
               <Step key={index} step={step} />
             ))}

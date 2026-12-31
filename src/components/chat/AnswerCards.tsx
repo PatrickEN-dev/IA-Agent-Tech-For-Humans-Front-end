@@ -1,6 +1,5 @@
 "use client";
 
-import { ChatCard } from "@/components/credit/ChatCard";
 import { CreditCards, type CreditCardsContext } from "@/components/credit/CreditCards";
 import { AnalystHandoff } from "@/components/review/AnalystHandoff";
 import { TracePanel } from "@/components/trace/TracePanel";
@@ -40,6 +39,9 @@ export function AnswerCards({
   // banco é fictício. Um segundo aviso repetia a frase, e sumia na recarga, que só traz o texto.
   const isTip = insight !== null && insight.code !== "urgent_security";
 
+  // Quem tomou uma decisão está escrito no pé dela, e não solto abaixo da folha.
+  const foot = <TracePanel trace={message.trace} inReceipt />;
+
   return (
     <>
       {isTip && (
@@ -51,13 +53,9 @@ export function AnswerCards({
           onChip={onChip}
         />
       )}
-      <CreditCards message={message} disabled={disabled} context={credit} />
-      {message.id === openCase && (
-        <ChatCard>
-          <AnalystHandoff />
-        </ChatCard>
-      )}
-      <TracePanel trace={message.trace} />
+      <CreditCards message={message} disabled={disabled} context={credit} foot={foot} />
+      {message.id === openCase && <AnalystHandoff />}
+      {!message.decision && <TracePanel trace={message.trace} />}
     </>
   );
 }

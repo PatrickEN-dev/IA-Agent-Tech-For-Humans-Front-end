@@ -15,7 +15,8 @@ test("o visitante entra em um clique, sem conhecer nenhum CPF", async ({ page, c
 test("os valores e os botões falam o idioma da tela", async ({ page, api, copy }) => {
   await page.goto("/");
   const patricia = page.getByRole("button", { name: /Patricia Souza Nascimento/ });
-  await expect(patricia).toContainText(api.locale === "en" ? "R$ 50,000.00" : "R$ 50.000,00");
+  // A moeda está dita uma vez, acima da lista.
+  await expect(patricia).toContainText(api.locale === "en" ? "50,000.00" : "50.000,00");
 
   await patricia.click();
   await page.getByRole("button", { name: copy.chips.consultar_limite.label }).first().click();
@@ -33,9 +34,9 @@ test("os valores e os botões falam o idioma da tela", async ({ page, api, copy 
   expect(yes.client_message_id).not.toBe(limit.client_message_id);
 });
 
-test("o aviso de dados fictícios aparece antes da identificação", async ({ page, api }) => {
+test("o aviso de dados fictícios aparece antes da identificação", async ({ page, copy }) => {
   await page.goto("/");
-  await expect(page.getByText(api.replies.notice)).toBeVisible();
+  await expect(page.getByText(copy.composer.notice)).toBeVisible();
 });
 
 test("no celular, depois de um CPF errado, as outras entradas estão à vista", async ({

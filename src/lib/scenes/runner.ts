@@ -36,7 +36,9 @@ export function parseSavedScene(saved: string | null): SavedScene | null {
     if (sent === null) return { active, sent };
     if (!isFields(sent) || typeof sent.messageId !== "string") return null;
     const { step, messageId } = sent;
-    const isStep = Number.isInteger(step) && SCENARIOS[active].steps[step as number] !== undefined;
+    // Os passos de um roteiro são os mesmos nos dois países: qualquer lista serve para conferir.
+    const isStep =
+      Number.isInteger(step) && SCENARIOS.BR[active].steps[step as number] !== undefined;
     return isStep ? { active, sent: { step: step as number, messageId } } : null;
   } catch {
     return null;
@@ -61,7 +63,8 @@ export interface SceneProgress {
  */
 export function progressOf(scene: SceneState, chat: ConversationState): SceneProgress | null {
   if (!scene.active) return null;
-  const { steps } = SCENARIOS[scene.active];
+  // As frases são as do país da conta, e não as da tela, que pode trocar de idioma no meio.
+  const { steps } = SCENARIOS[chat.session.country ?? "BR"][scene.active];
 
   let index = 0;
   let blocked = chat.pending;

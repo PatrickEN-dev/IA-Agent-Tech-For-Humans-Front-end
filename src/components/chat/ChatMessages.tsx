@@ -1,17 +1,16 @@
 "use client";
 
 import { useMemo, type ReactNode } from "react";
-import { AlertCircle, ArrowDown, Loader2, RefreshCw } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
-import { Avatar } from "@/components/ui/Avatar";
+import { AlertCircle, ArrowDown } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { wasRefused, type Failure } from "@/lib/conversation/failure";
 import type { ConversationState } from "@/lib/conversation/state";
-import { formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AssistantMessage, ChatMessage as Message, UserMessage } from "@/types/chat";
 import { Announcer } from "./Announcer";
 import { ChatMessage } from "./ChatMessage";
+import { STATEMENT_INDENT, StatementEntry } from "./StatementEntry";
 import { TypingIndicator } from "./TypingIndicator";
 import { useFailureText } from "./useFailureText";
 import { useFollowConversation } from "./useFollowConversation";
@@ -55,12 +54,9 @@ function groupMessages(messages: Message[]): Message[][] {
 
 function FailureNotice({ children }: { children: ReactNode }) {
   return (
-    <div
-      className="flex items-start gap-2 rounded border border-danger/40 bg-danger-tint px-3 py-2 text-sm leading-relaxed text-danger"
-      role="alert"
-    >
-      <AlertCircle size={16} className="mt-[3px] shrink-0" aria-hidden="true" />
-      <span>{children}</span>
+    <div className="flex max-w-[35em] items-start gap-2 font-semibold text-fail" role="alert">
+      <AlertCircle size={18} className="mt-[3px] shrink-0" aria-hidden="true" />
+      <p className="min-w-0 [overflow-wrap:anywhere]">{children}</p>
     </div>
   );
 }
@@ -79,23 +75,13 @@ function UnsentMessage({
   if (!message.failure) return null;
 
   return (
-    <div className="flex max-w-full flex-col items-end gap-1.5">
+    <div className="mt-1.5 flex flex-col items-start gap-2">
       <FailureNotice>
-        <span className="font-medium">
-          {t(wasRefused(message.failure) ? "not_sent" : "no_answer")}.
-        </span>{" "}
-        {failureText(message.failure)}
+        {t(wasRefused(message.failure) ? "not_sent" : "no_answer")}. {failureText(message.failure)}
       </FailureNotice>
       {/* Uma sessão encerrada não aceita reenvio: a saída é o cartão de encerramento, abaixo. */}
       {message.failure.reason !== "session_ended" && (
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={disabled}
-          onClick={onRetry}
-          className="max-md:h-11"
-        >
-          <RefreshCw size={14} aria-hidden="true" />
+        <Button variant="secondary" disabled={disabled} onClick={onRetry}>
           {t("try_again")}
         </Button>
       )}
@@ -106,11 +92,10 @@ function UnsentMessage({
 function Connecting({ slow }: { slow: boolean }) {
   const t = useTranslations("conversation");
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-      <Loader2 size={20} className="animate-spin text-ink-muted" aria-hidden="true" />
-      <p className="text-sm font-medium text-ink">{t("connecting")}</p>
-      {slow && <p className="max-w-xs text-xs text-ink-muted">{t("waking_up")}</p>}
-    </div>
+    <StatementEntry from="bank">
+      <p className="text-ink-2">{t("connecting")}</p>
+      {slow && <p className="mt-2.5 max-w-[35em] text-pretty">{t("waking_up")}</p>}
+    </StatementEntry>
   );
 }
 
@@ -130,7 +115,6 @@ export function ChatMessages({
   const t = useTranslations("conversation");
   const tErrors = useTranslations("errors");
   const tEnd = useTranslations("end");
-  const locale = useLocale();
   const failureText = useFailureText();
   const groups = useMemo(() => groupMessages(messages), [messages]);
   const { listRef, handleScroll, scrollToEnd, isAway } = useFollowConversation({
@@ -145,7 +129,9 @@ export function ChatMessages({
     .filter((message) => message.role === "assistant");
 
   return (
-    <div className={cn("relative min-h-0 flex-1 bg-surface-muted", intro && "max-md:flex-[1_0_auto] short:flex-[1_0_auto]")}>
+    // A tela inicial tem a altura do que está nela, e quem rola é a página (ver ChatContainer). Esticada, ela
+    // deixava em um monitor alto um vão entre os roteiros e o campo.
+    <div className={cn("relative", intro ? "shrink-0" : "min-h-0 flex-1")}>
       <Announcer answers={intro ? [] : newAnswers} connecting={connecting} slow={slow} />
       {intro}
 
@@ -161,117 +147,91 @@ export function ChatMessages({
         className={cn(
           // relative: os textos só para leitor de tela são absolutos. Presos fora daqui, eles davam à
           // área da conversa uma rolagem escondida, e focar um deles tirava a tela do lugar.
-          "relative h-full overflow-y-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy-ink",
+          // O contorno do foco vai por dentro: por fora, a borda da janela o cortava.
+          "relative h-full overflow-y-auto focus-visible:outline-offset-[-3px]",
           intro && "hidden"
         )}
       >
-        {connecting ? (
-          <Connecting slow={slow} />
-        ) : (
-          <div className="space-y-5 px-4 py-5 [container-type:inline-size] md:px-6">
-            {groups.map((group) => {
-              const [first] = group;
-              const isUser = first.role === "user";
-              const sender = isUser ? (customerName ?? t("you")) : t("assistant");
+        {/* Um texto fica dentro da margem de `column`; uma folha (`hang`) sai dela até a borda. */}
+        <div className="column space-y-6 pb-6 pt-1.5 [container-type:inline-size] md:space-y-7 md:pb-7 md:pt-3">
+          {connecting && <Connecting slow={slow} />}
 
-              return (
-                <div key={first.id} className={cn("flex gap-3", isUser && "flex-row-reverse")}>
-                  <div className="shrink-0 pt-5">
-                    {isUser ? (
-                      <Avatar variant="user" initial={customerName?.charAt(0) ?? t("you_initial")} />
-                    ) : (
-                      <Avatar variant="assistant" />
-                    )}
-                  </div>
+          {groups.map((group) => {
+            const [first] = group;
+            const isUser = first.role === "user";
+
+            return (
+              <StatementEntry
+                key={first.id}
+                from={isUser ? "customer" : "bank"}
+                customerName={customerName}
+                timestamp={first.timestamp}
+              >
+                {group.map((message) => (
                   <div
+                    key={message.id}
+                    data-message-id={message.id}
+                    data-group-start={message === first || undefined}
                     className={cn(
-                      "flex min-w-0 max-w-[85%] flex-col gap-1.5 md:max-w-[75%]",
-                      isUser && "items-end"
+                      "flex min-w-0 flex-col",
+                      !isUser && "gap-[18px] md:gap-5",
+                      message !== first && (isUser ? "mt-2.5" : "mt-5")
                     )}
                   >
-                    <div className="flex items-baseline gap-2 text-xs text-ink-muted">
-                      <span className="font-medium text-ink">{sender}</span>
-                      {first.timestamp && (
-                        <time dateTime={first.timestamp.toISOString()} className="tabular-nums">
-                          {formatTime(first.timestamp, locale)}
-                        </time>
-                      )}
-                    </div>
-                    {group.map((message) => (
-                      <div
-                        key={message.id}
-                        data-message-id={message.id}
-                        data-group-start={message === first || undefined}
-                        className={cn(
-                          "flex min-w-0 max-w-full flex-col gap-2",
-                          isUser && "items-end"
-                        )}
-                      >
-                        <ChatMessage message={message} />
-                        {message.role === "assistant" ? (
-                          renderCards(message)
-                        ) : (
-                          <UnsentMessage
-                            message={message}
-                            disabled={pending}
-                            onRetry={() => onRetryMessage(message.id)}
-                          />
-                        )}
-                      </div>
-                    ))}
+                    <ChatMessage message={message} />
+                    {message.role === "assistant" ? (
+                      renderCards(message)
+                    ) : (
+                      <UnsentMessage
+                        message={message}
+                        disabled={pending}
+                        onRetry={() => onRetryMessage(message.id)}
+                      />
+                    )}
                   </div>
+                ))}
+              </StatementEntry>
+            );
+          })}
+
+          {pending && <TypingIndicator slow={slow} />}
+
+          {(failure || phase === "failed") && (
+            <div className={STATEMENT_INDENT}>
+              {failure && (
+                <FailureNotice>
+                  {phase === "failed" && `${tErrors("init")} `}
+                  {failureText(failure)}
+                </FailureNotice>
+              )}
+              {phase === "failed" && (
+                <div className="mt-3 flex flex-wrap gap-2.5">
+                  <Button onClick={onRetryOpening}>{t("try_again")}</Button>
+                  {onStartOver && (
+                    <Button variant="secondary" onClick={onStartOver}>
+                      {tEnd("start_over")}
+                    </Button>
+                  )}
                 </div>
-              );
-            })}
-
-            {pending && <TypingIndicator slow={slow} />}
-
-            {failure && (
-              <FailureNotice>
-                {phase === "failed" && `${tErrors("init")} `}
-                {failureText(failure)}
-              </FailureNotice>
-            )}
-            {phase === "failed" && (
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={onRetryOpening}
-                  className="max-md:h-11"
-                >
-                  <RefreshCw size={14} aria-hidden="true" />
-                  {t("try_again")}
-                </Button>
-                {onStartOver && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={onStartOver}
-                    className="max-md:h-11"
-                  >
-                    {tEnd("start_over")}
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
-        )}
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {isAway && !intro && (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
           onClick={() => {
             scrollToEnd();
             // O botão some ao chegar no fim, e levaria junto o foco de quem usa o teclado.
             listRef.current?.focus({ preventScroll: true });
           }}
-          className="absolute bottom-3 right-4 inline-flex h-9 animate-fade-in items-center gap-1.5 rounded border border-line-strong bg-surface px-2.5 text-xs font-medium text-ink shadow-sm transition-colors hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink"
+          className="absolute bottom-3 right-5 animate-fade-in bg-page md:right-8"
         >
-          <ArrowDown size={14} aria-hidden="true" />
+          <ArrowDown size={18} aria-hidden="true" />
           {t("go_to_last")}
-        </button>
+        </Button>
       )}
     </div>
   );

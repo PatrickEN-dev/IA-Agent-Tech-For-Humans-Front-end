@@ -1,6 +1,10 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { CODE } from "@/components/site/links";
+import { ExternalLink } from "@/components/site/ProjectLinks";
+import { Disclosure } from "@/components/ui/Fold";
 import { useRemote } from "@/hooks/useRemote";
 import { cn } from "@/lib/utils";
 import { demoApi } from "@/services/demo.service";
@@ -15,18 +19,32 @@ import {
   publishedMisses,
   unreadByLanguage,
   withheldMisses,
+  type Counts,
   type Miss,
 } from "./evalSummary";
 import { RemoteNotice } from "./RemoteNotice";
+import { Text } from "./Section";
 
-const FILL = { right: "bg-navy-ink", abstained: "bg-line-control", wrong: "bg-danger" };
+/** Cheio é o que a regra respondeu. Só o contorno é o que ela deixou em aberto. */
+const FILL = {
+  right: "forced-fill bg-ink",
+  abstained: "border-[1.5px] border-control",
+  wrong: "bg-fail forced-colors:border-[3px]",
+};
 
-function Swatch({ outcome }: { outcome: keyof typeof FILL }) {
+/** O texto que acompanha um número: a margem, a ressalva, o que ele não diz. */
+function Note({ children }: { children: ReactNode }) {
+  return <p className="max-w-[45em] text-pretty text-sm text-ink-2">{children}</p>;
+}
+
+/** Desenho: os mesmos números estão escritos logo abaixo. */
+function OutcomeBar({ counts }: { counts: Counts }) {
   return (
-    <span
-      aria-hidden="true"
-      className={cn("inline-block h-2.5 w-2.5 shrink-0 rounded-sm", FILL[outcome])}
-    />
+    <div className="mt-1.5 flex h-3 gap-0.5" aria-hidden="true">
+      {OUTCOMES.filter((outcome) => counts[outcome] > 0).map((outcome) => (
+        <div key={outcome} className={FILL[outcome]} style={{ flex: `${counts[outcome]} 0 0` }} />
+      ))}
+    </div>
   );
 }
 
@@ -38,48 +56,67 @@ function UnreadSuite({ suite }: { suite: EvalSuite }) {
 
   return (
     <div>
-      <p className="font-medium">{t(`unread.${nameOf(suite)}`)}</p>
-      <p className="text-xs tabular-nums text-ink-muted">{t("size", { total: counts.total })}</p>
-      {/* Desenho: os mesmos números estão escritos logo abaixo. */}
-      <div className="mt-2 flex h-2.5 gap-0.5 overflow-hidden rounded-sm" aria-hidden="true">
-        {OUTCOMES.filter((outcome) => counts[outcome] > 0).map((outcome) => (
-          <div key={outcome} className={FILL[outcome]} style={{ flex: `${counts[outcome]} 0 0` }} />
-        ))}
-      </div>
-      <dl className="mt-1.5 divide-y divide-line">
+      <p className="tabular-nums">
+        {t.rich("unread.understood", {
+          value: percent(counts.right, counts.total),
+          big: (value) => <strong className="text-2xl font-bold">{value}</strong>,
+        })}
+      </p>
+      <OutcomeBar counts={counts} />
+      <dl className="mt-3 border-t-2 border-ink">
         {OUTCOMES.map((outcome) => (
-          <div key={outcome} className="flex items-baseline gap-2 py-1.5">
-            <dt className="flex min-w-0 flex-1 items-center gap-2">
-              <Swatch outcome={outcome} />
+          <div key={outcome} className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line py-1.5">
+            <dt className="flex items-baseline gap-2">
+              <span aria-hidden="true" className={cn("h-3 w-3 shrink-0", FILL[outcome])} />
               {t(`outcome.${outcome}.label`)}
             </dt>
-            <dd className="flex items-baseline gap-2 whitespace-nowrap tabular-nums">
-              <span className="text-xs text-ink-muted">
-                {t("share", { count: counts[outcome], total: counts.total })}
-              </span>
-              <span className="w-12 text-right font-semibold">
+            <dd className="ml-auto flex gap-x-3 whitespace-nowrap tabular-nums">
+              <span>{t("share", { count: counts[outcome], total: counts.total })}</span>
+              <span className="w-[3.4em] text-right font-semibold">
                 {t("percent", { value: percent(counts[outcome], counts.total) })}
               </span>
             </dd>
           </div>
         ))}
       </dl>
-      {(unseen || ceiling < 100) && (
-        <p className="mt-1 text-xs text-ink-muted">
-          {unseen &&
-            t("unread.unseen", {
+      <div className="mt-2.5 space-y-1">
+        <Note>{t(`unread.${nameOf(suite)}`)}</Note>
+        {unseen && (
+          <Note>
+            {t("unread.unseen", {
               correct: unseen.correct,
               total: unseen.total,
               value: percent(unseen.correct, unseen.total),
             })}
-          {unseen && ceiling < 100 && " "}
-          {ceiling < 100 && t("unread.ceiling", { value: ceiling, total: counts.total })}
-        </p>
-      )}
+          </Note>
+        )}
+        {ceiling < 100 && (
+          <Note>{t("unread.ceiling", { value: ceiling, total: counts.total })}</Note>
+        )}
+      </div>
     </div>
   );
 }
 
+type LanguageSuites = ReturnType<typeof unreadByLanguage>[number];
+
+/** Os conjuntos de um idioma que não são o mais confiável, e o que os erros de todos eles pediriam. */
+function OtherSuites({ lang, suites }: LanguageSuites) {
+  const t = useTranslations("how.evals");
+  const { wrong } = countsOf(suites);
+  const actions = suites.reduce((sum, suite) => sum + suite.wrong_action, 0);
+  return (
+    <section className="space-y-7">
+      <h4 className="-mb-5 font-bold">{t(`language.${lang}`)}</h4>
+      {suites.slice(1).map((suite) => (
+        <UnreadSuite key={suite.file} suite={suite} />
+      ))}
+      {wrong > 0 && <p>{t("unread.wrong_action", { wrong, actions })}</p>}
+    </section>
+  );
+}
+
+/** O conjunto mais confiável fica à vista, um idioma ao lado do outro. Os outros, para quem abrir. */
 function Unread({ suites }: { suites: EvalSuite[] }) {
   const t = useTranslations("how.evals");
   const languages = unreadByLanguage(suites);
@@ -87,49 +124,43 @@ function Unread({ suites }: { suites: EvalSuite[] }) {
 
   return (
     <section>
-      <h3 className="font-semibold">{t("unread.title")}</h3>
-      <p className="mt-1 max-w-[68ch]">{t("unread.text")}</p>
-      <ul className="mt-3 space-y-1 text-xs">
+      <h3 className="mb-1 text-2xl font-bold">{t("unread.title")}</h3>
+      <Text>{t("unread.text")}</Text>
+      <div className="mt-4 grid grid-cols-1 gap-x-10 gap-y-8 md:grid-cols-2">
+        {languages.map(({ lang, suites: [first] }) => (
+          <section key={lang}>
+            <h4 className="font-bold">{t(`language.${lang}`)}</h4>
+            <UnreadSuite suite={first} />
+          </section>
+        ))}
+      </div>
+      <ul className="mb-2 mt-5 space-y-1">
         {OUTCOMES.map((outcome) => (
-          <li key={outcome} className="flex gap-2 leading-4">
-            <span className="leading-4">
-              <Swatch outcome={outcome} />
-            </span>
-            <span>
-              <span className="font-medium">{t(`outcome.${outcome}.label`)}</span>{" "}
-              <span className="text-ink-muted">{t(`outcome.${outcome}.hint`)}</span>
-            </span>
+          <li key={outcome}>
+            <Note>
+              <strong className="font-semibold text-ink">{t(`outcome.${outcome}.label`)}</strong>
+              {`: ${t(`outcome.${outcome}.hint`)}.`}
+            </Note>
           </li>
         ))}
       </ul>
-      <div className="mt-4 divide-y divide-line border-y border-line">
-        {languages.map(({ lang, suites: own }) => {
-          const wrong = countsOf(own).wrong;
-          const actions = own.reduce((sum, suite) => sum + suite.wrong_action, 0);
-          return (
-            <section key={lang} className="py-5">
-              <h4 className="font-semibold">{t(`language.${lang}`)}</h4>
-              <div className="mt-3 grid gap-x-10 gap-y-6 sm:grid-cols-2">
-                {own.map((suite) => (
-                  <UnreadSuite key={suite.file} suite={suite} />
-                ))}
-              </div>
-              {wrong > 0 && (
-                <p className="mt-4 max-w-[68ch] text-ink-muted">
-                  {t("unread.wrong_action", { wrong, actions })}
-                </p>
-              )}
-            </section>
-          );
-        })}
-      </div>
+      <Disclosure summary={t("unread.others")}>
+        <div className="grid grid-cols-1 gap-x-10 gap-y-8 md:grid-cols-2">
+          {languages.map((language) => (
+            <OtherSuites key={language.lang} {...language} />
+          ))}
+        </div>
+      </Disclosure>
     </section>
   );
 }
 
 const COLUMNS = ["total", ...OUTCOMES] as const;
+/** No celular o idioma vai em cima dos números dele, e com letra muito grande eles ficam dois a dois. */
+const ROW =
+  "max-sm:grid max-sm:grid-cols-[repeat(auto-fit,minmax(4rem,1fr))] max-sm:items-end max-sm:gap-x-2";
 
-/** Fica por último e sem cor: são as frases que as regras já conheciam. */
+/** Fica fechado e sem cor: são as frases que as regras já conheciam. */
 function Development({ report: { suites, slots } }: { report: EvalReport }) {
   const t = useTranslations("how.evals");
   const languages = developmentByLanguage(suites);
@@ -138,77 +169,85 @@ function Development({ report: { suites, slots } }: { report: EvalReport }) {
   const strict = own.reduce((sum, suite) => sum + suite.strict_correct, 0);
 
   return (
-    <section>
-      <h3 id="development-sets" className="font-semibold">
-        {t("development.title")}
-      </h3>
-      <p className="mt-1 max-w-[68ch]">{t("development.text")}</p>
-      {languages.length > 0 && (
-        <table
-          aria-labelledby="development-sets"
-          className="mt-3 w-full border-y border-line text-left"
-        >
-          <thead className="align-bottom text-xs text-ink-muted">
-            <tr>
-              <td />
-              {COLUMNS.map((name) => (
-                <th
-                  key={name}
-                  scope="col"
-                  className="py-2 pl-2 pr-0 text-right font-medium sm:pl-4"
-                >
-                  {t(`development.column.${name}`)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line border-t border-line">
-            {languages.map(({ lang, counts }) => (
-              <tr key={lang} className="align-baseline">
-                <th scope="row" className="px-0 py-2 font-normal">
-                  {t(`language.${lang}`)}
-                </th>
+    <Disclosure summary={t("development.title")}>
+      <div className="space-y-4">
+        <Text>{t("development.text")}</Text>
+        {languages.length > 0 && (
+          <table
+            role="table"
+            aria-label={t("development.title")}
+            className="w-full max-w-[40em] text-left max-sm:block"
+          >
+            <thead role="rowgroup" className="align-bottom text-sm text-ink-2 max-sm:block">
+              <tr role="row" className={`border-b-2 border-ink ${ROW}`}>
+                <td role="cell" className="max-sm:hidden" />
                 {COLUMNS.map((name) => (
-                  <td key={name} className="py-2 pl-2 pr-0 text-right tabular-nums sm:pl-4">
-                    {t("count", { value: counts[name] })}
-                  </td>
+                  <th
+                    key={name}
+                    role="columnheader"
+                    scope="col"
+                    className="p-0 pb-1.5 font-normal sm:pl-4 sm:text-right"
+                  >
+                    {t(`development.column.${name}`)}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      <div className="mt-3 max-w-[68ch] space-y-2 text-ink-muted">
-        {strict < right && <p>{t("development.strict", { strict, right, total })}</p>}
+            </thead>
+            <tbody role="rowgroup" className="max-sm:block">
+              {languages.map(({ lang, counts }) => (
+                <tr
+                  key={lang}
+                  role="row"
+                  className={`border-b border-line align-baseline ${ROW}`}
+                >
+                  <th
+                    role="rowheader"
+                    scope="row"
+                    className="px-0 py-1.5 font-normal max-sm:col-span-full max-sm:pb-0"
+                  >
+                    {t(`language.${lang}`)}
+                  </th>
+                  {COLUMNS.map((name) => (
+                    <td
+                      key={name}
+                      role="cell"
+                      className="px-0 py-1.5 font-semibold tabular-nums sm:pl-4 sm:text-right"
+                    >
+                      {t("count", { value: counts[name] })}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {strict < right && <Note>{t("development.strict", { strict, right, total })}</Note>}
         {slots && (
-          <p>
+          <Note>
             {t("slots", { correct: slots.correct, total: slots.total, wrong: slots.wrong_values })}
-          </p>
+          </Note>
         )}
       </div>
-    </section>
+    </Disclosure>
   );
 }
 
 function Misses({ misses }: { misses: Miss[] }) {
   const t = useTranslations("how.evals");
   return (
-    <details>
-      <summary className="flex min-h-11 w-fit cursor-pointer items-center rounded font-medium text-navy-ink underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink">
-        {t("show_misses", { count: misses.length })}
-      </summary>
-      <ul className="mt-1 divide-y divide-line border-y border-line">
+    <Disclosure summary={t("show_misses", { count: misses.length })}>
+      <ul className="space-y-4">
         {misses.map(({ text, lang, expected, found }, index) => (
-          <li key={index} className="py-2">
+          <li key={index}>
             {/* Sem o idioma, o leitor de tela lê a frase em português com a voz inglesa. */}
             <p lang={lang}>{t("quoted", { text })}</p>
-            <p className="mt-0.5 text-xs text-ink-muted [overflow-wrap:anywhere]">
+            <p className="text-sm text-ink-2 [overflow-wrap:anywhere]">
               {found === null ? t("miss_abstained", { expected }) : t("miss", { expected, found })}
             </p>
           </li>
         ))}
       </ul>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -219,15 +258,19 @@ function Report({ report }: { report: EvalReport }) {
   const { conversations } = report;
 
   return (
-    <div className="space-y-8 text-sm leading-relaxed">
+    <div className="space-y-10 pt-4">
       <Unread suites={report.suites} />
       {conversations && <ConversationResults report={conversations} />}
-      <Development report={report} />
-
-      <div className="max-w-[68ch] space-y-2">
-        <h3 className="font-semibold">{t("misses_title")}</h3>
-        {misses.length > 0 ? <Misses misses={misses} /> : <p>{t("no_misses")}</p>}
-        {withheld > 0 && <p>{t("withheld", { count: withheld })}</p>}
+      <section className="space-y-2">
+        <h3 className="text-2xl font-bold">{t("misses_title")}</h3>
+        {misses.length > 0 ? <Misses misses={misses} /> : <Text>{t("no_misses")}</Text>}
+        {withheld > 0 && <Text>{t("withheld", { count: withheld })}</Text>}
+      </section>
+      <div>
+        <Development report={report} />
+        <Disclosure summary={t("made.title")}>
+          <Text>{t("made.text")}</Text>
+        </Disclosure>
       </div>
     </div>
   );
@@ -238,7 +281,14 @@ export function EvalResults() {
   const t = useTranslations("how.evals");
   const remote = useRemote(demoApi.getEvals);
   return remote.value ? (
-    <Report report={remote.value} />
+    <>
+      <Text>
+        {t.rich("country", {
+          report: (text) => <ExternalLink href={CODE.evals_us}>{text}</ExternalLink>,
+        })}
+      </Text>
+      <Report report={remote.value} />
+    </>
   ) : (
     <RemoteNotice remote={remote} missing={t("missing")} />
   );

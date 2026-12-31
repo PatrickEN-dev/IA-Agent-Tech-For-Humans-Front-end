@@ -6,18 +6,21 @@ import { useFailureText } from "@/components/chat/useFailureText";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import type { AgentAccessControl } from "@/hooks/useAgentAccess";
-import { parseReais } from "@/lib/credit/amount";
-import { formatDateTime, formatMoney, formatTime } from "@/lib/format";
+import { useCountry, useDateTime, useMoney } from "@/lib/country/CountryProvider";
+import { parseAmount } from "@/lib/credit/amount";
+import { formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { AgentAccess, AgentCall, AgentScope, ProposedAction } from "@/types/api";
+import type { AgentAccess, AgentCall, AgentScope, Country, ProposedAction } from "@/types/api";
 import { CopyField } from "./CopyField";
 
 /** Só quando o servidor não sugere um valor para este cliente. */
-const DEFAULT_MAX_AMOUNT = 5000;
+const DEFAULT_MAX_AMOUNT: Record<Country, number> = { BR: 5000, US: 2500 };
 const SCOPES: AgentScope[] = ["read", "propose"];
 const OUTCOMES: AgentCall["outcome"][] = ["ok", "refused", "error"];
 
-/** O bloco que os clientes de MCP leem, com o endereço e o token já no lugar. */
+const HEADING = "font-bold";
+
+/** O texto que os clientes de MCP leem, com o endereço e o token já no lugar. */
 function clientConfig(url: string, token: string): string {
   const server = { type: "http", url, headers: { Authorization: `Bearer ${token}` } };
   return JSON.stringify({ mcpServers: { "banco-agil": server } }, null, 2);
@@ -26,20 +29,20 @@ function clientConfig(url: string, token: string): string {
 function Powers({ scopes }: { scopes: AgentScope[] }) {
   const t = useTranslations("agent_access");
   return (
-    <div className="divide-y divide-line rounded border border-line text-sm leading-relaxed">
-      <div className="px-3 py-2.5">
-        <h3 className="font-medium text-ink">{t("can")}</h3>
-        <ul className="mt-1 list-disc space-y-1 pl-5 text-ink marker:text-ink-muted">
+    <>
+      <div>
+        <h3 className={HEADING}>{t("can")}</h3>
+        <ul role="list" className="marks mt-1 space-y-1">
           {scopes.map((scope) => (
             <li key={scope}>{t(`scope.${scope}`)}</li>
           ))}
         </ul>
       </div>
-      <div className="px-3 py-2.5">
-        <h3 className="font-medium text-ink">{t("cannot")}</h3>
-        <p className="mt-1 text-ink">{t("never_approve")}</p>
+      <div>
+        <h3 className={HEADING}>{t("cannot")}</h3>
+        <p className="mt-1">{t("never_approve")}</p>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -52,18 +55,19 @@ interface CreateAccessProps {
 function CreateAccess({ busy, suggested, onCreate }: CreateAccessProps) {
   const t = useTranslations("agent_access");
   const locale = useLocale();
+  const country = useCountry();
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   // O texto fica como foi escrito. Uma máscara que só olha os dígitos transformava "5.000,00" em
   // quinhentos mil, e este é o teto do que um agente pode pedir.
   // Até ser escrito, ele acompanha a sugestão, que chega de novo quando a janela abre.
   const [written, setWritten] = useState<string | null>(null);
-  const text = written ?? (suggested ?? DEFAULT_MAX_AMOUNT).toLocaleString(locale);
+  const text = written ?? (suggested ?? DEFAULT_MAX_AMOUNT[country]).toLocaleString(locale);
   const [invalid, setInvalid] = useState(false);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const amount = parseReais(text);
+    const amount = parseAmount(text, country);
     setInvalid(!amount);
     if (amount) onCreate(amount);
     else inputRef.current?.focus();
@@ -71,13 +75,13 @@ function CreateAccess({ busy, suggested, onCreate }: CreateAccessProps) {
 
   return (
     <form onSubmit={submit} noValidate>
-      <label htmlFor={id} className="text-sm font-medium text-ink">
+      <label htmlFor={id} className={HEADING}>
         {t("max_amount")}
       </label>
-      <p id={`${id}-hint`} className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+      <p id={`${id}-hint`} className="mt-1 text-sm text-ink-2">
         {t("max_amount_hint")}
       </p>
-      <div className="mt-1.5 flex gap-2">
+      <div className="mt-2 flex flex-wrap gap-2.5">
         <input
           ref={inputRef}
           id={id}
@@ -91,19 +95,14 @@ function CreateAccess({ busy, suggested, onCreate }: CreateAccessProps) {
           }}
           aria-invalid={invalid}
           aria-describedby={`${id}-hint${invalid ? ` ${id}-error` : ""}`}
-          className={cn(
-            "h-11 min-w-0 flex-1 rounded border bg-surface px-3 text-base tabular-nums text-ink focus:outline-none focus:ring-1 md:text-sm",
-            invalid
-              ? "border-danger focus:ring-danger"
-              : "border-line-control focus:border-navy-ink focus:ring-navy-ink"
-          )}
+          className="field w-auto min-w-0 flex-[1_1_8rem] tabular-nums"
         />
-        <Button type="submit" aria-disabled={busy} className="h-11">
+        <Button type="submit" aria-disabled={busy}>
           {t("create")}
         </Button>
       </div>
       {invalid && (
-        <p id={`${id}-error`} role="alert" className="mt-1.5 text-xs text-danger">
+        <p id={`${id}-error`} role="alert" className="mt-2 font-semibold text-fail">
           {t("max_amount_invalid")}
         </p>
       )}
@@ -118,24 +117,24 @@ function Calls({ calls }: { calls: AgentCall[] }) {
 
   return (
     <div>
-      <h3 className="text-sm font-medium text-ink">{t("calls")}</h3>
+      <h3 className={HEADING}>{t("calls")}</h3>
       {latest.length === 0 ? (
-        <p className="mt-1 text-sm text-ink-muted">{t("no_calls")}</p>
+        <p className="mt-1 text-ink-2">{t("no_calls")}</p>
       ) : (
-        <ol className="mt-1.5 divide-y divide-line border-y border-line text-sm">
+        <ol className="mt-1 text-sm">
           {latest.map((call, index) => (
-            <li key={`${call.at}-${index}`} className="flex items-baseline gap-3 py-2">
-              <time dateTime={call.at} className="shrink-0 text-xs tabular-nums text-ink-muted">
+            <li key={`${call.at}-${index}`} className="flex items-baseline gap-3 py-1">
+              <time dateTime={call.at} className="shrink-0 tabular-nums text-ink-2">
                 {formatTime(new Date(call.at), locale)}
               </time>
-              <code className="min-w-0 flex-1 break-words font-mono text-xs text-ink">
+              <code className="min-w-0 flex-1 break-words font-sans">
                 {call.tool}
               </code>
               {OUTCOMES.includes(call.outcome) && (
                 <span
                   className={cn(
-                    "shrink-0 text-xs",
-                    call.outcome === "ok" ? "text-ink-muted" : "font-medium text-danger"
+                    "shrink-0",
+                    call.outcome === "ok" ? "text-ink-2" : "font-semibold text-fail"
                   )}
                 >
                   {t(`outcome.${call.outcome}`)}
@@ -161,22 +160,23 @@ function ActiveAccess({
   onRevoke: () => void;
 }) {
   const t = useTranslations("agent_access");
-  const locale = useLocale();
+  const money = useMoney(access.country);
+  const dateTime = useDateTime(access.country);
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3 rounded border border-line px-3 py-2.5">
-        <div className="min-w-0 text-sm leading-relaxed">
-          <h3 className="font-medium text-ink">{t("active")}</h3>
-          <p className="text-ink-muted">
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className={HEADING}>{t("active")}</h3>
+          <p className="mt-1 text-sm text-ink-2">
             {access.max_amount !== null && (
               <span className="block">
-                {t("limit", { amount: formatMoney(access.max_amount, locale) })}
+                {t("limit", { amount: money(access.max_amount) })}
               </span>
             )}
             {access.expires_at && (
               <span className="block">
-                {t("expires", { date: formatDateTime(access.expires_at, locale) ?? "" })}
+                {t("expires", { date: dateTime(access.expires_at) ?? "" })}
               </span>
             )}
           </p>
@@ -185,7 +185,7 @@ function ActiveAccess({
           variant="secondary"
           aria-disabled={busy}
           onClick={onRevoke}
-          className="h-11 shrink-0 border-danger text-danger"
+          className="shrink-0"
         >
           {t("revoke")}
         </Button>
@@ -194,7 +194,7 @@ function ActiveAccess({
       {token ? (
         <CopyField label={t("token")} value={token} hint={t("token_once")} />
       ) : (
-        <p className="text-sm text-ink-muted">{t("token_gone")}</p>
+        <p className="text-ink-2">{t("token_gone")}</p>
       )}
       <CopyField label={t("url")} value={access.url} />
       <CopyField
@@ -203,7 +203,7 @@ function ActiveAccess({
         hint={t("config_hint")}
       />
       <Calls calls={access.calls} />
-    </div>
+    </>
   );
 }
 
@@ -239,25 +239,20 @@ export function AgentAccessSheet({ agent, proposal, onClose }: AgentAccessSheetP
         // Um nome curto para quando o foco chega aqui: sem ele, o leitor de tela lia a folha inteira.
         role="group"
         aria-label={t(active ? "active" : "title")}
-        className="space-y-5 px-4 py-4 focus:outline-none"
+        className="column space-y-6 pb-6 pt-1 focus-visible:outline-offset-[-3px] [--column-left:20px] [--column-right:20px] md:[--column-left:32px] md:[--column-right:32px]"
       >
         {proposal?.origin === "external_agent" && (
           <div
             role="status"
-            className="flex flex-wrap items-center justify-between gap-3 rounded border border-accent/60 bg-accent/5 px-3 py-2.5 text-sm text-ink"
+            className="flex flex-wrap items-center justify-between gap-3"
           >
-            <p className="min-w-0 flex-1 basis-48">{t("waiting")}</p>
-            <Button onClick={onClose} className="h-11">
-              {t("see_request")}
-            </Button>
+            <p className="min-w-0 flex-1 basis-48 font-semibold">{t("waiting")}</p>
+            <Button onClick={onClose}>{t("see_request")}</Button>
           </div>
         )}
-        {!active && <p className="text-sm leading-relaxed text-ink">{t("intro")}</p>}
+        {!active && <p className="text-pretty">{t("intro")}</p>}
         {agent.failure && (
-          <p
-            role="alert"
-            className="rounded border border-danger/40 bg-danger-tint px-3 py-2 text-sm leading-relaxed text-danger"
-          >
+          <p role="alert" className="font-semibold text-fail">
             {failureText(agent.failure)}
           </p>
         )}
@@ -281,7 +276,7 @@ export function AgentAccessSheet({ agent, proposal, onClose }: AgentAccessSheetP
             />
           </>
         )}
-        <p className="text-xs leading-relaxed text-ink-muted">{t("demo_note")}</p>
+        <p className="text-sm text-ink-2">{t("demo_note")}</p>
       </div>
     </Sheet>
   );

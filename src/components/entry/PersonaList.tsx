@@ -1,58 +1,106 @@
 "use client";
 
+import type { ComponentProps } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { formatMoney } from "@/lib/format";
+import { formatAmount } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { DemoPersona } from "@/types/api";
 
 const GOALS = ["denied", "review", "approved", "at_ceiling"] as const;
 
-interface PersonaListProps {
-  personas: DemoPersona[];
+/**
+ * As medidas são em letras, para a tabela crescer com o texto. Sem lugar para as quatro colunas, os números
+ * vão para baixo do nome. Sem lugar nem para eles, cada um tem a sua linha, com o nome da coluna à vista.
+ */
+const COLUMNS =
+  "gap-x-1.5 text-md leading-[1.4] [@container_(min-width:13em)]:grid-cols-[2.6em_1fr_1fr] [@container_(min-width:19em)]:grid-cols-[minmax(0,1fr)_2.6em_4.6em_4.6em]";
+const FIGURE = "whitespace-nowrap text-right tabular-nums";
+const FIRST_FIGURE = "[@container_(min-width:13em)_and_(max-width:18.99em)]:text-left";
+
+function Figure({ label, className, children }: ComponentProps<"span"> & { label: string }) {
+  return (
+    <span className={cn(FIGURE, className)}>
+      <span className="float-left text-ink-2 [@container_(min-width:13em)]:sr-only">{label}</span>{" "}
+      {children}
+    </span>
+  );
+}
+
+interface PersonaRowProps {
+  persona: DemoPersona;
   disabled?: boolean;
   onSelect: (personaId: string) => void;
 }
 
-/** Os clientes de demonstração, cada um com o que ele mostra e os números que explicam por quê. */
-export function PersonaList({ personas, disabled, onSelect }: PersonaListProps) {
-  const t = useTranslations("persona");
-  const tGoal = useTranslations("entry.goal");
+function PersonaRow({ persona, disabled, onSelect }: PersonaRowProps) {
+  const t = useTranslations("entry");
   const locale = useLocale();
+  const goal = GOALS.find((known) => known === persona.goal_code);
 
   return (
-    <ul className="space-y-1.5">
-      {personas.map((persona) => {
-        const goal = GOALS.find((known) => known === persona.goal_code);
-        return (
+    <button
+      type="button"
+      aria-disabled={disabled}
+      onClick={() => {
+        if (!disabled) onSelect(persona.id);
+      }}
+      className={cn(
+        "grid",
+        COLUMNS,
+        // O realce passa da coluna dos dois lados, para o texto dentro dele ficar na linha do resto. Em `px`,
+        // como a margem da página: em `rem`, com a letra em 200%, ele passava dela e a tela rolava de lado.
+        "-mx-[12px] w-[calc(100%+24px)] px-[12px] pb-[9px] pt-2 text-left focus-visible:outline-offset-[-3px]",
+        disabled ? "cursor-default text-ink-2" : "hover:bg-quiet"
+      )}
+    >
+      <span className="col-span-full [@container_(min-width:19em)]:col-span-1">
+        <span className={cn("font-semibold [overflow-wrap:anywhere]", !disabled && "link-inline")}>
+          {persona.nome}
+        </span>
+      </span>{" "}
+      <Figure label={t("column.score")} className={FIRST_FIGURE}>
+        {persona.score}
+      </Figure>{" "}
+      <Figure label={t("column.limit")}>{formatAmount(persona.limite_atual, locale)}</Figure>{" "}
+      <Figure label={t("column.ceiling")}>
+        {formatAmount(persona.max_limit_for_score, locale)}
+      </Figure>{" "}
+      {goal && <span className="col-span-full text-sm text-ink-2">{t(`goal.${goal}`)}</span>}
+    </button>
+  );
+}
+
+interface PersonaListProps extends Pick<PersonaRowProps, "disabled" | "onSelect"> {
+  personas: DemoPersona[];
+}
+
+/**
+ * Os clientes de demonstração, cada um com os números e o que ele mostra. A moeda está no texto acima da
+ * lista. Os nomes das colunas são só para os olhos: cada botão diz os seus ao leitor de tela.
+ */
+export function PersonaList({ personas, disabled, onSelect }: PersonaListProps) {
+  const t = useTranslations("entry.column");
+  return (
+    <div className="[container-type:inline-size]">
+      <div
+        aria-hidden="true"
+        className={cn(
+          COLUMNS,
+          "hidden border-b-2 border-ink pb-1.5 text-ink-2 [@container_(min-width:13em)]:grid"
+        )}
+      >
+        <span className="hidden text-sm [@container_(min-width:19em)]:inline">{t("customer")}</span>
+        <span className={cn(FIGURE, FIRST_FIGURE, "text-sm")}>{t("score")}</span>
+        <span className={cn(FIGURE, "text-sm")}>{t("limit")}</span>
+        <span className={cn(FIGURE, "text-sm")}>{t("ceiling")}</span>
+      </div>
+      <ul className="mt-1.5">
+        {personas.map((persona) => (
           <li key={persona.id}>
-            <button
-              type="button"
-              aria-disabled={disabled}
-              onClick={() => {
-                if (!disabled) onSelect(persona.id);
-              }}
-              className="w-full rounded border border-line bg-surface px-3 py-2 text-left transition-colors hover:border-navy-ink hover:bg-navy-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-ink aria-disabled:cursor-default aria-disabled:opacity-60"
-            >
-              {/* Um nome comprido quebra na coluna dele: o score fica sempre no mesmo canto. */}
-              <span className="flex items-baseline justify-between gap-x-2">
-                <span className="min-w-0 break-words text-sm font-medium text-ink">{persona.nome}</span>{" "}
-                <span className="shrink-0 text-xs tabular-nums text-ink-muted">
-                  {t("score", { score: persona.score })}
-                </span>
-              </span>{" "}
-              {goal && <span className="mt-0.5 block text-xs text-ink">{tGoal(goal)}</span>}{" "}
-              {/* No tablet a coluna é estreita, e só alguns valores caberiam lado a lado. */}
-              <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs tabular-nums text-ink-muted md:max-lg:flex-col">
-                <span className="whitespace-nowrap">
-                  {t("limit", { value: formatMoney(persona.limite_atual, locale) })}
-                </span>{" "}
-                <span className="whitespace-nowrap">
-                  {t("ceiling", { value: formatMoney(persona.max_limit_for_score, locale) })}
-                </span>
-              </span>
-            </button>
+            <PersonaRow persona={persona} disabled={disabled} onSelect={onSelect} />
           </li>
-        );
-      })}
-    </ul>
+        ))}
+      </ul>
+    </div>
   );
 }

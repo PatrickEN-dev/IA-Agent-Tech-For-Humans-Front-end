@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { decision, proposal } from "../src/test/builders";
 import type { ChatResponse, Simulation } from "../src/types/api";
-import { expectAccessible, expectNoSidewaysScroll } from "./checks";
+import { expectAccessible, expectNoSidewaysScroll, expectSound } from "./checks";
 import { expect, gate, onSafari, SAFARI, test, type MockApi } from "./fixtures";
 
 /** Proposta, decisão e simulador. Os números são os que a política devolve para estes clientes. */
@@ -26,7 +26,10 @@ async function resume(
   page: Page,
   api: MockApi,
   home: string,
-  { decision: made, ...status }: Partial<Pick<ChatResponse, "decision" | "proposed_action" | "expects">>
+  {
+    decision: made,
+    ...status
+  }: Partial<Pick<ChatResponse, "decision" | "proposed_action" | "expects" | "country" | "currency">>
 ) {
   await page.addInitScript(() => sessionStorage.setItem("chat_session_id", "sessao-de-maria"));
   const answer = { role: "assistant" as const, content: "Resposta", decision: made };
@@ -95,7 +98,7 @@ test.describe("proposta em aberto, no celular", SAFARI, () => {
     await expect(page.locator("body")).not.toBeFocused();
     await expect(page.getByRole("article")).toContainText(copy.credit.outcome.approved);
     expect(api.callsTo("unified/actions/acao-1").map((call) => call.body)).toEqual([
-      { session_id: "sessao-de-maria", decision: "confirm", locale: api.locale },
+      { session_id: "sessao-de-maria", decision: "confirm", locale: api.locale, country: "BR" },
     ]);
     expect(api.callsTo("unified/chat")).toHaveLength(1);
   });
@@ -223,6 +226,79 @@ for (const [width, height] of [[320, 568], [375, 812], [768, 1024], [1280, 800]]
     });
   }
 }
+
+for (const width of [320, 1280]) {
+  test(`em uma conta americana, os motivos vêm antes do teto e nada fala de dependentes (${width} px)`, async ({
+    page,
+    api,
+    copy,
+    home,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.addInitScript(() => sessionStorage.setItem("chat_country", "US"));
+    const account = { country: "US", currency: "USD" } as const;
+    const denied = decision({
+      ...account,
+      requested: 5000,
+      limit_before: 300,
+      limit_after: 300,
+      ceiling: 500,
+      principal_reasons: [{ code: "debts", label: "Debt past due or in collections" }],
+    });
+    await api.reply("credit/simulate", { ...SIMULATION, ...account });
+    await resume(page, api, home, { decision: denied, ...account });
+
+    const receipt = page.getByRole("article");
+    await expect(receipt.getByRole("listitem").first()).toHaveText("Debt past due or in collections");
+    await expect(receipt).toContainText(copy.credit.decision.demo_notice);
+    await expect(receipt.locator("dl").first()).toContainText(api.locale === "en" ? "$5,000.00" : "US$\u00a05.000,00");
+    await expectSound(page);
+
+    await page.getByRole("button", { name: copy.credit.simulator.open }).click();
+    await expect(page.getByText(copy.credit.simulator.outcome.denied)).toBeInViewport();
+    await page.getByRole("checkbox", { name: copy.credit.simulator.with_interview }).check();
+    const work = page.getByRole("group", { name: copy.credit.simulator.employment });
+    await expect(work.getByRole("radio")).toHaveCount(6);
+    await expect(page.getByRole("group", { name: copy.credit.simulator.dependents })).toHaveCount(0);
+    await expectSound(page);
+  });
+}
+
+test("com a letra em 200%, o resultado da simulação não cobre os campos", async ({ page, api, copy, home }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await api.reply("credit/simulate", SIMULATION);
+  await resume(page, api, home, { decision: decision({ requested: 9_999_999.99 }) });
+  await page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
+  await expectNoSidewaysScroll(page);
+
+  await page.getByRole("button", { name: copy.credit.simulator.open }).click();
+  const amount = page.getByRole("textbox", { name: copy.credit.simulator.amount });
+  await expect(page.getByText(copy.credit.simulator.outcome.denied)).toBeAttached();
+  const onTop = await amount.evaluate((field) => {
+    const { x, y, width, height } = field.getBoundingClientRect();
+    return document.elementFromPoint(x + width / 2, y + height / 2) === field;
+  });
+  expect(onTop).toBe(true);
+});
+
+test("com cores forçadas, a barra do limite usa as cores do sistema", async ({ page, api, home }) => {
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
+  await resume(page, api, home, { decision: decision() });
+  // O limite é da cor do texto, que o navegador só troca se ninguém a disser no `svg`. O pedido é do destaque.
+  const [limit, asked, text, highlight] = await page.getByRole("article").evaluate((receipt) => {
+    const sample = document.createElement("i");
+    receipt.append(sample);
+    const read = (color: string) => {
+      sample.style.cssText = `forced-color-adjust: none; color: ${color}`;
+      return getComputedStyle(sample).color;
+    };
+    const fill = (part: string) =>
+      getComputedStyle(receipt.querySelector(`svg[width="100%"] > ${part}`)!).fill;
+    return [fill(".fill-current"), fill(".fill-pen"), read("CanvasText"), read("Highlight")];
+  });
+  expect(limit).toBe(text);
+  expect(asked).toBe(highlight);
+});
 
 test("pedir revisão humana troca o resultado no próprio comprovante", async ({
   page,

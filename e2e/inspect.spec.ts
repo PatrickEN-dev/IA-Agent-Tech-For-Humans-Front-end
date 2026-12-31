@@ -93,7 +93,10 @@ for (const viewport of SIZES) {
         await page.getByRole("button", { name: /Maria/ }).locator("visible=true").first().click();
         await page.getByRole("button", { name: copy.chips.consultar_limite.label }).first().click();
 
-        const line = page.getByRole("button", { name: new RegExp(`${copy.trace.decided_by.rule} · 3\\sms`) });
+        const decided = copy.trace.line.rule.replace("{time}", "3\\sms").replace("{model}", copy.trace.no_model);
+        const line = page.getByRole("button", { name: new RegExp(decided) });
+        // Em 320 px a resposta é maior que a lista, que a mostra do começo: a linha fica logo abaixo.
+        await line.scrollIntoViewIfNeeded();
         await expect(line).toBeInViewport();
         await expect(page.getByRole("button", { name: copy.header.end_service })).toBeInViewport();
         await expectSound(page);
@@ -137,6 +140,10 @@ for (const viewport of SIZES) {
         await expect(lab.locator("mark")).toHaveCount(1);
         await expect(lab.getByText(/720 > 310/)).toBeVisible();
 
+        await expectSound(page);
+        // O que fica fechado também precisa caber, e uma tabela de cinco colunas é o mais difícil.
+        for (const fold of await page.locator("summary").all()) await fold.click();
+        await expect(page.getByRole("table", { name: copy.how.evals.development.title })).toBeVisible();
         await expectSound(page);
         await testInfo.attach("pagina", {
           body: await page.screenshot({ fullPage: true }),
@@ -242,7 +249,7 @@ test("um clique duplo abre os bastidores, e um nome sem espaços não estoura o 
   const llm = { calls: 1, model: long, input_tokens: 9, output_tokens: 9, cost_usd: 0.01 };
   const steps = [{ kind: "llm", label: long, detail: long, ms: 1240, status: "error" } as const];
   await signIn(page, api, home, traceOf(api, { llm, steps }));
-  await page.getByText(/ · 1 .*model/).dblclick();
+  await page.getByText(/, 1 .*model/).dblclick();
   const sheet = page.getByRole("dialog", { name: copy.trace.title });
   await expect(sheet).toBeVisible();
   await sheet.getByRole("button", { name: copy.trace.json }).click();
@@ -281,8 +288,27 @@ test("o limite de uso do laboratório é explicado, e o texto do visitante fica"
   expect(api.callsTo("demo/guard-lab").at(-1)!.body).toEqual({
     scenario_id: "denied",
     rewrite: "<img src=x onerror=alert(1)>",
+    country: "BR",
     locale: api.locale,
   });
+});
+
+test("um número de Social Security escrito no laboratório não sai do navegador", async ({
+  page,
+  api,
+  copy,
+  home,
+}) => {
+  await mockDemo(api);
+  await page.goto(`${home}/${PAGE}`);
+  const lab = page.getByRole("region", { name: copy.lab.title });
+  const field = lab.getByRole("textbox", { name: copy.lab.rewrite });
+  await field.pressSequentially("my ssn is 000-12-3456");
+  await expect(lab.getByRole("alert")).toHaveText(copy.errors.ssn_in_text);
+  await field.press("Tab");
+  await expect(lab.getByRole("button", { name: copy.lab.check })).toBeDisabled();
+  await expect(field).toHaveValue("my ssn is 000-12-3456");
+  expect(api.callsTo("demo/guard-lab").filter(({ body }) => "rewrite" in body)).toEqual([]);
 });
 
 test("a troca de idioma continua na página, e ela está no sitemap", async ({ page, api, home }) => {

@@ -1,12 +1,13 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
-import { useLocale, useTranslations } from "next-intl";
-import { formatMoney } from "@/lib/format";
+import { useId, type ComponentProps } from "react";
+import { useTranslations } from "next-intl";
+import { useMoney } from "@/lib/country/CountryProvider";
+import { cn } from "@/lib/utils";
+import type { Country } from "@/types/api";
 
-interface LimitBarProps {
+interface Amounts {
   limit: number;
-  score: number;
   ceiling: number;
   /** Até onde uma pessoa analisa. Só o back-end sabe a regra; sem o dado, a faixa não aparece. */
   reviewLimit: number | null;
@@ -14,118 +15,164 @@ interface LimitBarProps {
 }
 
 /** Folga no fim da barra, para a marca do maior valor não encostar na borda. */
-const HEADROOM = 1.04;
+const HEADROOM = 1.05;
 
-function Swatch({ children }: { children: ReactNode }) {
+/** Entre o que a regra aprova e o resto. É um corte, e não uma cor: vale para quem não distingue os cinzas. */
+const GAP = 8;
+
+/*
+  As cores são as da folha em que a barra está. Com as cores do sistema o navegador troca a do texto, que é a
+  do limite, e não a dos outros preenchimentos: eles precisam dizer a deles. Um `svg` com cor de texto própria
+  também escapa da troca: quem diz a cor é o bloco, em volta.
+*/
+const BAND = "fill-band forced-colors:fill-[GrayText]";
+const PEN = "fill-pen forced-colors:fill-[Highlight]";
+const REST = "fill-none stroke-control forced-colors:stroke-[color:CanvasText]";
+const HALO = "stroke-page forced-colors:stroke-[color:Canvas]";
+
+function Hatch({ id }: { id: string }) {
   return (
-    <svg width="14" height="14" className="shrink-0 self-center" aria-hidden="true">
-      {children}
+    <defs>
+      {/* A mesma inclinação do pé do símbolo. */}
+      <pattern
+        id={id}
+        width="6"
+        height="6"
+        patternUnits="userSpaceOnUse"
+        patternTransform="rotate(-18.7)"
+      >
+        <rect width="2.4" height="6" className="fill-current" />
+      </pattern>
+    </defs>
+  );
+}
+
+/** O pedaço da barra a que um valor se refere, para pôr ao lado do nome dele. */
+export function LimitSwatch({ of }: { of: "requested" | "limit" | "ceiling" | "review" }) {
+  const hatch = useId();
+  return (
+    <svg width="18" height="18" className="shrink-0" aria-hidden="true">
+      {of === "requested" && <rect x="6.5" width="5" height="18" className={PEN} />}
+      {of === "limit" && <rect y="5" width="18" height="8" className="fill-current" />}
+      {of === "ceiling" && <rect y="1" width="18" height="16" className={BAND} />}
+      {of === "review" && (
+        <>
+          <Hatch id={hatch} />
+          <rect y="1" width="18" height="16" fill={`url(#${hatch})`} />
+        </>
+      )}
     </svg>
   );
 }
 
-function Row({ swatch, label, value }: { swatch: ReactNode; label: string; value: string }) {
-  return (
-    <div className="flex items-baseline gap-2 py-1.5">
-      <Swatch>{swatch}</Swatch>
-      <dt className="min-w-0 flex-1 text-ink-muted">{label}</dt>
-      <dd className="font-semibold tabular-nums text-ink">{value}</dd>
-    </div>
-  );
-}
-
 /**
- * O pedido na mesma régua que o limite e o teto.
+ * Só o desenho: o pedido na mesma régua que o limite e o teto.
  *
- * As faixas de fundo dizem quem decide (a regra, uma pessoa, ninguém), a barra fina é o limite e
- * o traço é o pedido. Cada marca tem uma forma própria, e a legenda abaixo é a tabela dos valores:
- * o desenho não carrega nenhuma informação sozinho, por isso fica fora da leitura de tela.
+ * A faixa cinza vai até o teto, e o traço preto dentro dela é o limite. Hachurado é o que uma pessoa ainda
+ * pode aprovar, e vazio o que ninguém aprova. A marca azul é o pedido. Quem usa escreve os valores perto: o
+ * desenho não carrega nenhuma informação sozinho, por isso fica fora da leitura de tela.
  */
-export function LimitBar({ limit, score, ceiling, reviewLimit, requested }: LimitBarProps) {
-  const t = useTranslations("credit.bar");
-  const locale = useLocale();
+export function LimitDrawing({
+  limit,
+  ceiling,
+  reviewLimit,
+  requested,
+  className,
+}: Amounts & { className?: string }) {
   const hatch = useId();
-
   const review = reviewLimit !== null && reviewLimit > ceiling ? reviewLimit : null;
   const top = Math.max(limit, ceiling, review ?? 0, requested ?? 0) * HEADROOM;
   if (!(top > 0)) return null;
   const at = (value: number) => `${(100 * value) / top}%`;
-
-  const hatchFill = `url(#${hatch})`;
-  const requestMark = "fill-ink stroke-surface";
+  const end = review ?? ceiling;
+  const restStart = review === null ? GAP : 1;
 
   return (
-    <div className="text-sm">
-      <svg width="100%" height="32" className="block overflow-visible" aria-hidden="true">
-        <defs>
-          <pattern
-            id={hatch}
-            width="5"
-            height="5"
-            patternUnits="userSpaceOnUse"
-            patternTransform="rotate(45)"
-          >
-            <rect width="1.5" height="5" className="fill-navy-ink/60" />
-          </pattern>
-        </defs>
-        <rect y="6" width="100%" height="20" className="fill-surface-muted" />
-        <rect y="6" width={at(ceiling)} height="20" className="fill-navy-ink/20" />
+    <div className={cn("text-ink", className)}>
+      <svg width="100%" height="36" className="block overflow-visible" aria-hidden="true">
+        <rect y="7" width={at(ceiling)} height="22" className={BAND} />
         {review !== null && (
-          <rect x={at(ceiling)} y="6" width={at(review - ceiling)} height="20" fill={hatchFill} />
+          <svg x={at(ceiling)} y="7" width={at(review - ceiling)} height="22">
+            <Hatch id={hatch} />
+            <rect x={GAP} width="100%" height="22" fill={`url(#${hatch})`} />
+          </svg>
         )}
-        <rect
-          x="0.5"
-          y="6.5"
-          width="100%"
-          height="19"
-          className="fill-none stroke-line-strong [width:calc(100%-1px)]"
-        />
-        {/* A linha do teto continua visível quando o limite de hoje já passa dele. */}
-        <rect x={at(ceiling)} y="6" width="1" height="20" className="fill-navy-ink" />
-        <rect y="12" width={at(limit)} height="8" className="fill-navy-ink" />
+        <svg x={at(end)} y="7" width={at(top - end)} height="22">
+          <rect
+            x={restStart}
+            y="0.75"
+            height="20.5"
+            strokeWidth="1.5"
+            className={REST}
+            style={{ width: `calc(100% - ${restStart + 0.75}px)` }}
+          />
+        </svg>
+        <rect y="13" width={at(limit)} height="10" className="fill-current" />
         {requested !== null && (
           <rect
             x={at(requested)}
-            y="1"
-            width="4"
-            height="30"
-            strokeWidth="1"
-            className={requestMark}
+            width="7"
+            height="36"
+            strokeWidth="2"
+            transform="translate(-3.5)"
+            className={cn(PEN, HALO)}
           />
         )}
       </svg>
+    </div>
+  );
+}
 
-      <dl className="mt-2 divide-y divide-line">
-        {requested !== null && (
-          <Row
-            swatch={<rect x="5" width="4" height="14" className={requestMark} />}
+interface ValueProps {
+  of: ComponentProps<typeof LimitSwatch>["of"];
+  label: string;
+  value: string;
+  className?: string;
+}
+
+function Value({ of, label, value, className }: ValueProps) {
+  return (
+    // Sem lugar para os dois, com a letra muito aumentada, o valor desce inteiro para a linha de baixo.
+    <div className="flex flex-wrap items-center gap-x-2.5 py-1">
+      <LimitSwatch of={of} />
+      <dt className="min-w-0 flex-1 basis-20 text-balance break-words">{label}</dt>
+      <dd className={cn("ml-auto max-w-full font-semibold tabular-nums", className)}>{value}</dd>
+    </div>
+  );
+}
+
+interface LimitBarProps extends Amounts {
+  score: number;
+  /** De que país são os valores. Sem ele, o do que está na tela. */
+  country?: Country;
+  /** O tamanho do valor pedido na legenda. Sem ele a linha não aparece: o valor já está no título. */
+  requestedClassName?: string;
+}
+
+/** O desenho com a legenda, que é também a tabela dos valores. */
+export function LimitBar({ score, country, requestedClassName, ...amounts }: LimitBarProps) {
+  const t = useTranslations("credit.bar");
+  const money = useMoney(country);
+  const { limit, ceiling, reviewLimit, requested } = amounts;
+
+  return (
+    <>
+      <LimitDrawing {...amounts} />
+      <dl className="mt-2.5">
+        {requested !== null && requestedClassName && (
+          <Value
+            of="requested"
             label={t("requested")}
-            value={formatMoney(requested, locale)}
+            value={money(requested)}
+            className={cn("font-bold text-pen", requestedClassName)}
           />
         )}
-        <Row
-          swatch={<rect y="3" width="14" height="8" className="fill-navy-ink" />}
-          label={t("limit")}
-          value={formatMoney(limit, locale)}
-        />
-        <Row
-          swatch={
-            <>
-              <rect width="14" height="14" className="fill-navy-ink/20" />
-              <rect x="13" width="1" height="14" className="fill-navy-ink" />
-            </>
-          }
-          label={t("ceiling", { score })}
-          value={formatMoney(ceiling, locale)}
-        />
-        {review !== null && (
-          <Row
-            swatch={<rect width="14" height="14" fill={hatchFill} />}
-            label={t("review")}
-            value={formatMoney(review, locale)}
-          />
+        <Value of="limit" label={t("limit")} value={money(limit)} />
+        <Value of="ceiling" label={t("ceiling", { score })} value={money(ceiling)} />
+        {reviewLimit !== null && reviewLimit > ceiling && (
+          <Value of="review" label={t("review")} value={money(reviewLimit)} />
         )}
       </dl>
-    </div>
+    </>
   );
 }

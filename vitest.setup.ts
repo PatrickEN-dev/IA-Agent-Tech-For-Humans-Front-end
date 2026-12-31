@@ -12,5 +12,7 @@ if (typeof HTMLDialogElement !== "undefined") {
     this.dispatchEvent(new Event("close"));
   };
   // Também não tem rolagem, e por isso nem a função que a pede.
-  Element.prototype.scrollIntoView = () => {};
+  // O Chrome novo devolve uma promessa. Um efeito que a repassa ao React derruba a tela quando ela é
+  // chamada como limpeza, então o teste precisa devolver o mesmo.
+  Element.prototype.scrollIntoView = () => Promise.resolve();
 }

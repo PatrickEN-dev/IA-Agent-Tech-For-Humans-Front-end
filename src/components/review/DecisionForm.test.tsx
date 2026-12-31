@@ -64,6 +64,25 @@ describe.each(LOCALES)("decisão do analista (%s)", (locale) => {
     expect(onDecide).toHaveBeenCalledExactlyOnceWith({ decision: "reject", reason: REASON });
   });
 
+  it("com um Social Security no motivo não envia, e o resto do texto fica", async () => {
+    const { onDecide, reason, approve, reject } = setup(locale);
+    const text = "Renda conferida, 000-12-3456, com o cliente";
+    fireEvent.change(reason, { target: { value: text } });
+    expect(screen.getByRole("alert")).toHaveTextContent(MESSAGES[locale].errors.ssn_in_text);
+    expect(reason).toBeInvalid();
+    for (const button of [approve, reject]) {
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      fireEvent.click(button);
+    }
+    expect(onDecide).not.toHaveBeenCalled();
+    expect(reason).toHaveValue(text);
+
+    fireEvent.change(reason, { target: { value: REASON } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(approve);
+    await vi.waitFor(() => expect(onDecide).toHaveBeenCalledTimes(1));
+  });
+
   it("acima da alçada, só dá para recusar", async () => {
     const { onDecide, reason, approve, reject, copy } = setup(locale, refused("above_authority"));
     fireEvent.change(reason, { target: { value: REASON } });

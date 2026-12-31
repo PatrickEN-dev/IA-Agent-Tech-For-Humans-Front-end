@@ -1,7 +1,9 @@
 "use client";
 
 import { useTranslations, type Messages } from "next-intl";
-import type { OrchestratorState } from "@/types/api";
+import { useCountry } from "@/lib/country/CountryProvider";
+import { COUNTRIES } from "@/lib/country/table";
+import type { Country, OrchestratorState } from "@/types/api";
 
 interface FlowStep {
   flow: keyof Messages["flow"]["name"];
@@ -13,8 +15,8 @@ interface FlowStep {
 type FlowName = FlowStep["flow"];
 type StepName = FlowStep["step"];
 
-/** Etapas de cada coleta, na ordem em que o back-end pergunta. */
-const FLOWS: Record<FlowName, [StepName, ...OrchestratorState[]][]> = {
+/** Etapas de cada coleta, na ordem em que o back-end pergunta, com as que só um dos países tem. */
+const FLOWS: Record<FlowName, [StepName, OrchestratorState][]> = {
   identification: [
     ["cpf", "collecting_cpf"],
     ["birthdate", "collecting_birthdate"],
@@ -42,26 +44,30 @@ const FLOWS: Record<FlowName, [StepName, ...OrchestratorState[]][]> = {
   ],
 };
 
-const STEP_BY_STATE = new Map<OrchestratorState, FlowStep>(
-  Object.entries(FLOWS).flatMap(([flow, steps]) =>
-    steps.flatMap(([step, ...states], index) =>
-      states.map((state): [OrchestratorState, FlowStep] => [
-        state,
-        { flow: flow as FlowName, step, index: index + 1, total: steps.length },
-      ])
-    )
-  )
-);
+/** O banco americano não pergunta por dependentes, e entrega o ID no lugar de pedir um. */
+function isAsked(step: StepName, flow: FlowName, country: Country): boolean {
+  const { asksDependents, document } = COUNTRIES[country];
+  if (step === "dependents") return asksDependents;
+  return !(flow === "signup" && step === "cpf") || document === "cpf";
+}
 
-export function getFlowStep(state: OrchestratorState): FlowStep | null {
-  return STEP_BY_STATE.get(state) ?? null;
+export function getFlowStep(state: OrchestratorState, country: Country = "BR"): FlowStep | null {
+  for (const flow of Object.keys(FLOWS) as FlowName[]) {
+    const steps = FLOWS[flow].filter(([step]) => isAsked(step, flow, country));
+    const index = steps.findIndex(([, known]) => known === state);
+    if (index < 0) continue;
+    // A conferência não é uma pergunta: o assistente promete quatro, e a barra dizia "1 de 5".
+    const total = steps.filter(([step]) => step !== "review").length;
+    return { flow, step: steps[index][0], index: Math.min(index + 1, total), total };
+  }
+  return null;
 }
 
 /** Texto curto da etapa atual, para o painel lateral. */
 export function useStageLabel(state: OrchestratorState): string {
   const t = useTranslations("flow");
-  const current = getFlowStep(state);
-  if (current) return `${t(`name.${current.flow}`)} · ${t(`step.${current.step}`)}`;
+  const current = getFlowStep(state, useCountry());
+  if (current) return `${t(`name.${current.flow}`)}: ${t(`step.${current.step}`)}`;
   if (state === "authenticated") return t("menu");
   if (state === "goodbye") return t("ended");
   return t("start");
@@ -69,32 +75,33 @@ export function useStageLabel(state: OrchestratorState): string {
 
 export function FlowProgress({ state, className }: { state: OrchestratorState; className?: string }) {
   const t = useTranslations("flow");
-  const current = getFlowStep(state);
+  const current = getFlowStep(state, useCountry());
   if (!current) return null;
 
   const { index, total } = current;
   const flow = t(`name.${current.flow}`);
   const step = t(`step.${current.step}`);
+  const isReview = current.step === "review";
 
   return (
     <div className={className}>
-      <div className="flex items-center justify-between gap-3 text-xs" aria-hidden="true">
-        <span className="font-medium text-ink">{flow}</span>
-        <span className="text-right tabular-nums text-ink-muted">
-          {t("progress", { step, index, total })}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm" aria-hidden="true">
+        <span className="font-semibold">{flow}</span>
+        <span className="tabular-nums text-ink-2">
+          {isReview ? step : t("progress", { step, index, total })}
         </span>
       </div>
       <div
-        className="mt-1.5 h-1 overflow-hidden bg-line"
+        className="mt-1.5 h-1.5 overflow-hidden bg-quiet"
         role="progressbar"
         aria-label={flow}
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={index}
-        aria-valuetext={t("progress_text", { step, index, total })}
+        aria-valuetext={isReview ? step : t("progress_text", { step, index, total })}
       >
         <div
-          className="forced-fill h-full bg-navy-ink transition-[width] duration-300"
+          className="forced-fill h-full bg-ink"
           style={{ width: `${Math.round((index / total) * 100)}%` }}
         />
       </div>

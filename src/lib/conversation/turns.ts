@@ -85,5 +85,8 @@ export function sessionFrom(status: ConversationStatus): SessionView {
     proposed_action: status.proposed_action,
     revision: status.revision,
     account: status.account,
+    country: status.country,
+    currency: status.currency,
+    date_order: status.date_order,
   };
 }

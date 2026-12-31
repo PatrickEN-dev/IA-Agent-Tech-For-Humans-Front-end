@@ -46,7 +46,7 @@ test("um roteiro escolhido com o servidor dormindo começa sozinho quando ele ac
   server.open();
   await expect(page.getByRole("log")).toContainText("Maria Helena Santos (");
   expect(api.callsTo("unified/demo-login").map((call) => call.body)).toEqual([
-    { session_id: "sessao-de-teste", persona_id: "52998224725", locale: api.locale },
+    { session_id: "sessao-de-teste", persona_id: "52998224725", locale: api.locale, country: "BR" },
   ]);
   // Nada anda sozinho além da entrada.
   expect(api.callsTo("unified/chat")).toHaveLength(0);
@@ -92,7 +92,7 @@ test("sem a sessão aberta, a tela não mostra clientes que não daria para usar
 }) => {
   await api.reply("unified/init", {}, 500);
   await page.clock.install();
-  const answered = page.waitForResponse("**/api/demo/personas");
+  const answered = page.waitForResponse("**/api/demo/personas*");
   await page.goto(home);
   await answered;
   const maria = page.getByRole("button", { name: /Maria Helena Santos/ });
@@ -331,19 +331,16 @@ test.describe("em um celular", SAFARI, () => {
   test("os roteiros vêm antes do campo, que fica no fim da página", async ({ page, copy, home }) => {
     await page.goto(home);
     await expect(page.getByRole("button", { name: /Maria Helena Santos/ })).toBeEnabled();
-    const rows = scenes(page, copy);
-    for (const id of ["denial", "review"] as const) {
-      await expect(rows.getByRole("link", { name: copy.entry.scene[id].title })).toBeInViewport({
-        ratio: 1,
-      });
-    }
+    // O primeiro roteiro aparece inteiro, com o botão dele, sem rolar.
+    const start = scenes(page, copy).getByRole("link", { name: copy.entry.scene.denial.title });
+    await expect(start).toBeInViewport({ ratio: 1 });
     const field = page.getByRole("textbox", { name: copy.composer.label });
     await expect(field).not.toBeInViewport();
     await field.scrollIntoViewIfNeeded();
     await expect(field).toBeInViewport({ ratio: 1 });
-    await expect(
-      page.getByRole("button", { name: copy.chips.create_account.label })
-    ).toBeInViewport({ ratio: 1 });
+    // Criar a conta de teste fica junto dos clientes, e não de novo ao lado do campo.
+    await expect(page.getByRole("button", { name: copy.persona.create_account })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: copy.chips.create_account.label })).toHaveCount(0);
   });
 
   const START: Record<SceneId, RegExp> = { denial: /Maria/, review: /Fernanda/, cost: /Camila/ };
@@ -371,7 +368,7 @@ test.describe("em um celular", SAFARI, () => {
       expect(people.find((person) => person.id === login.persona_id)?.nome).toMatch(START[id]);
 
       const sent: string[] = [];
-      for (const step of SCENARIOS[id].steps) {
+      for (const step of SCENARIOS.BR[id].steps) {
         if (step.kind === "message") {
           sent.push(step.text[api.locale]);
           await guide.getByRole("button", { name: step.text[api.locale] }).click();
@@ -391,19 +388,17 @@ test.describe("em um celular", SAFARI, () => {
     });
   }
 
-  test("o código e o autor estão a um toque", async ({ page, home }) => {
+  test("o autor e o código estão logo abaixo da introdução, antes dos roteiros", async ({
+    page,
+    home,
+  }) => {
     await page.goto(home);
     const links = page.getByRole("main").getByRole("link");
-    for (const link of (await links.all()).slice(0, 5)) {
-      await expect(link).toBeInViewport({ ratio: 1 });
-    }
     const hrefs = await links.evaluateAll((all) => all.map((link) => link.getAttribute("href")));
     expect(hrefs).toEqual([
       "https://github.com/PatrickEN-dev",
       "https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Front-end",
       "https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end",
-      `${home}/how-it-works`,
-      `${home}/review`,
       `${home}?scene=denial`,
       `${home}?scene=review`,
       `${home}/how-it-works#lab`,
@@ -425,7 +420,7 @@ test("o roteiro do custo termina abrindo os bastidores da última resposta", asy
   await api.reply("unified/chat", api.signedIn({ trace }));
   await page.goto(`${home}?scene=cost`);
   const guide = page.getByRole("region", { name: copy.entry.guide.region });
-  for (const step of SCENARIOS.cost.steps) {
+  for (const step of SCENARIOS.BR.cost.steps) {
     if (step.kind !== "message") continue;
     await guide.getByRole("button", { name: step.text[api.locale] }).click();
   }

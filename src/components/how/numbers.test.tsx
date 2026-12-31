@@ -24,7 +24,7 @@ describe.each(LOCALES)("números ao vivo (%s)", (locale) => {
     expect(await screen.findByText(sample)).toBeInTheDocument();
     expect(screen.getByText(en ? "8 of 14" : "8 de 14")).toBeInTheDocument();
     expect(screen.getByText("640 ms")).toBeInTheDocument();
-    expect(screen.getByText("2.0.0 · a1b2c3d")).toBeInTheDocument();
+    expect(screen.getByText("2.0.0, a1b2c3d")).toBeInTheDocument();
   });
 
   it("sem conversa nenhuma, diz isso em vez de mostrar zeros", async () => {
@@ -86,31 +86,53 @@ describe.each(LOCALES)("resultados dos testes (%s)", (locale) => {
     renderIn(locale, <EvalResults />);
     await screen.findByRole("heading", { name: copy.unread.title });
   };
-  const language = (name: string) => {
-    const heading = screen.getByRole("heading", { name, level: 4 });
-    return within(heading.closest("section")!);
+  /** O que se vê de um idioma. Com `others`, os conjuntos dele que ficam atrás de um clique. */
+  const language = (name: string, { others = false } = {}) => {
+    const [first, folded] = screen.getAllByRole("heading", { name, level: 4, hidden: true });
+    return within((others ? folded : first).closest("section")!);
   };
   const of = locale === "en" ? "of" : "de";
 
-  it("mostra primeiro as frases que ninguém leu, e por último as de desenvolvimento", async () => {
+  it("mostra primeiro as frases que ninguém leu, e deixa fechadas as que as regras já conheciam", async () => {
     await show();
     const titles = screen.getAllByRole("heading", { level: 3 }).map((each) => each.textContent);
-    expect(titles).toEqual([
-      copy.unread.title,
-      copy.conversations.title,
-      copy.development.title,
-      copy.misses_title,
-    ]);
+    expect(titles).toEqual([copy.unread.title, copy.conversations.title, copy.misses_title]);
+    for (const summary of [copy.development.title, copy.made.title]) {
+      expect(screen.getByText(summary).closest("details")).not.toHaveAttribute("open");
+    }
+  });
+
+  it("deixa à vista o conjunto mais confiável de cada idioma, e guarda os outros", async () => {
+    await show();
+    for (const [lang, first, second] of [
+      ["pt-BR", "71.3%", "83.3%"],
+      ["en", "72.5%", "80%"],
+    ] as const) {
+      const name = copy.language[lang];
+      const others = language(name, { others: true });
+      expect(language(name).getByText(shown(first), { selector: "strong" })).toBeVisible();
+      expect(others.getByText(shown(second), { selector: "strong" })).not.toBeVisible();
+    }
+  });
+
+  it("diz que os clientes destes testes são brasileiros, e onde estão os americanos", async () => {
+    await show();
+    const link = screen.getByRole("link", { name: new RegExp(/<report>(.+)<\/report>/.exec(copy.country)![1]) });
+    expect(link).toHaveAttribute("href", expect.stringMatching(/evals\/report_us\.json$/));
   });
 
   it("em cada idioma, separa o que entendeu, o que não arriscou e o que entendeu errado", async () => {
     await show();
-    const portuguese = language(copy.language["pt-BR"]);
-    const outcomes = portuguese.getAllByRole("definition").map((each) => each.textContent);
-    expect(outcomes).toEqual([
+    const outcomes = (others: boolean) =>
+      language(copy.language["pt-BR"], { others })
+        .getAllByRole("definition", { hidden: true })
+        .map((each) => each.textContent);
+    expect(outcomes(false)).toEqual([
       `114 ${of} 160${shown("71.3%")}`,
       `35 ${of} 160${shown("21.9%")}`,
       `11 ${of} 160${shown("6.9%")}`,
+    ]);
+    expect(outcomes(true)).toEqual([
       `50 ${of} 60${shown("83.3%")}`,
       `8 ${of} 60${shown("13.3%")}`,
       `2 ${of} 60${shown("3.3%")}`,
@@ -125,9 +147,12 @@ describe.each(LOCALES)("resultados dos testes (%s)", (locale) => {
     // Um papel que a página não conhece também não some.
     const unknown = { ...smaller, file: "novo.jsonl", role: "future" as never, total: 80 };
     await show({ ...report, suites: [...report.suites, unknown, outside] });
-    const names = language(copy.language["pt-BR"])
-      .getAllByText(new RegExp(`^(${Object.values(copy.unread).slice(2, 5).join("|")})$`))
-      .map((each) => each.textContent);
+    const known = [copy.unread.outside, copy.unread.validation, copy.unread.holdout];
+    const names = [false, true].flatMap((others) =>
+      language(copy.language["pt-BR"], { others })
+        .getAllByText((text) => known.includes(text))
+        .map((each) => each.textContent)
+    );
     expect(names).toEqual([
       copy.unread.outside,
       copy.unread.validation,
@@ -139,11 +164,12 @@ describe.each(LOCALES)("resultados dos testes (%s)", (locale) => {
   it("conta à parte as frases sem parente no desenvolvimento, e quantas virariam um pedido", async () => {
     await show();
     const portuguese = language(copy.language["pt-BR"]);
-    expect(portuguese.getByText(new RegExp(`75 ${of} 114 .*${shown("65.8%")}`))).toHaveTextContent(
-      shown("7.5%")
-    );
-    expect(portuguese.getByText(new RegExp(`: 2 ${of} 13\\.`))).toBeInTheDocument();
-    expect(language(copy.language.en).getByText(new RegExp(`: 0 ${of} 13\\.`))).toBeInTheDocument();
+    expect(portuguese.getByText(new RegExp(`75 ${of} 114 .*${shown("65.8%")}`))).toBeInTheDocument();
+    expect(portuguese.getByText(new RegExp(shown("7.5%")))).toBeInTheDocument();
+    for (const [lang, actions] of [["pt-BR", 2], ["en", 0]] as const) {
+      const others = language(copy.language[lang], { others: true });
+      expect(others.getByText(new RegExp(`: ${actions} ${of} 13\\.`))).toBeInTheDocument();
+    }
   });
 
   it("soma os conjuntos de desenvolvimento, com o que valeria pelas anotações originais", async () => {

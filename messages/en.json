@@ -2,11 +2,11 @@
   "meta": {
     "title": "Banco Ágil: virtual assistant",
     "description": "The assistant of a fictional bank. AI helps understand the text, code decides the credit, and the customer confirms before anything changes.",
-    "og_caption": "Banco Ágil, the virtual assistant of a fictional bank",
-    "og_tagline": "AI reads. Code decides. You confirm."
+    "og_tagline": "Ask this bank for more credit. If it says no, it shows you the rule.",
+    "og_decided": "Decided by a rule, no model",
+    "og_project": "A portfolio project"
   },
   "header": {
-    "assistant": "Virtual assistant",
     "customer": "Customer",
     "end_service": "End conversation",
     "language": "Language",
@@ -26,7 +26,6 @@
     "log": "Conversation history",
     "assistant": "Banco Ágil assistant",
     "you": "You",
-    "you_initial": "Y",
     "connecting": "Connecting to the assistant",
     "waking_up": "The server sleeps when nobody is using it and is starting now. This usually takes about 35 seconds.",
     "typing": "Typing",
@@ -38,14 +37,19 @@
   },
   "composer": {
     "label": "Message",
+    "field": {
+      "cpf": "CPF",
+      "customer_id": "Customer ID"
+    },
     "send": "Send",
-    "enter_to_send": "Press Enter to send",
     "too_long": "This message is too long. The limit is {max, number} characters.",
+    "notice": "Demo with made-up data. Do not type your real CPF here.",
     "placeholder": {
       "free_text": "Write your message",
-      "cpf": "Enter your CPF",
       "date": "DD/MM/YYYY",
+      "date_mdy": "MM/DD/YYYY",
       "cep": "CEP (postal code)",
+      "state": "State",
       "name": "First and last name",
       "yes_no": "Yes or no",
       "amount": "Amount in reais",
@@ -57,12 +61,13 @@
       "employment": "Type of work",
       "integer": "A number",
       "dependents": "Number of dependents",
-      "signup_cpf": "CPF for the test account",
       "signup_cep": "CEP (postal code)"
     },
     "hint": {
-      "cpf": "CPF is the Brazilian tax ID: 11 digits, with or without dots.",
+      "cpf": "11 digits, with or without dots.",
+      "customer_id": "It starts with AG, like AG-4827-1936.",
       "date": "Day first, then month and year. Example: 15/05/1990 is 15 May 1990.",
+      "date_mdy": "Month first, then day and year. Example: 05/15/1990 is May 15, 1990.",
       "limit": "Examples: 10k, 10 thousand or 10,000. Amounts are in Brazilian reais.",
       "income": "Examples: 5k, 5 thousand or 5,000. Amounts are in Brazilian reais.",
       "expenses": "A rough total is fine. Example: 2k.",
@@ -70,13 +75,14 @@
       "currency_to": "Examples: real or BRL.",
       "signup_cpf": "CPF is the Brazilian tax ID. You can write \"generate one for me\".",
       "signup_cep": "Only used to fill in the city and state. You can skip it.",
+      "state": "The name or the two letters, like Oregon or OR. You can skip it.",
       "employment": "CLT is a job on the books in Brazil. MEI is a registered one-person business."
     },
     "region": "Your reply"
   },
   "chips": {
     "group": "Suggested replies",
-    "sign_in_as": "<hidden>Sign in as </hidden>{name} · score {score}",
+    "sign_in_as": "<hidden>Sign in as </hidden>{name}, score {score}",
     "yes": {
       "label": "Yes",
       "message": "yes"
@@ -141,6 +147,18 @@
       "label": "Unemployed",
       "message": "unemployed"
     },
+    "employment_full_time": {
+      "label": "Full time",
+      "message": "full time"
+    },
+    "employment_part_time": {
+      "label": "Part time",
+      "message": "part time"
+    },
+    "employment_other_income": {
+      "label": "Not working, with other income",
+      "message": "not working, with other income"
+    },
     "dependents_0": {
       "label": "None",
       "message": "none"
@@ -181,6 +199,14 @@
       "label": "Argentine peso (ARS)",
       "message": "ARS"
     },
+    "currency_mxn": {
+      "label": "Mexican peso (MXN)",
+      "message": "MXN"
+    },
+    "currency_cad": {
+      "label": "Canadian dollar (CAD)",
+      "message": "CAD"
+    },
     "limit_5k": {
       "label": "R$ 5k",
       "message": "5k"
@@ -206,10 +232,7 @@
     "region": "Enter the demo",
     "title": "Sign in with one click",
     "intro": "Fictional customers, ready to try. Pick a profile or create your own test account.",
-    "create_account": "Create my test account",
-    "score": "Score {score}",
-    "limit": "Limit {value}",
-    "ceiling": "Ceiling {value}"
+    "create_account": "Create my test account"
   },
   "end": {
     "title": "Conversation ended",
@@ -217,7 +240,7 @@
     "start_over": "Start a new conversation"
   },
   "flow": {
-    "progress": "{step} · {index} of {total}",
+    "progress": "{step}, {index} of {total}",
     "progress_text": "{step}, step {index} of {total}",
     "name": {
       "identification": "Identification",
@@ -261,23 +284,26 @@
     "safety_text": "The assistant never asks for a password, card code or token. This is a fictional bank: do not enter real data."
   },
   "errors": {
-    "init": "I couldn't start the conversation.",
-    "network": "Couldn't reach the server. Check your connection.",
+    "init": "I couldn’t start the conversation.",
+    "network": "Couldn’t reach the server. Check your connection.",
     "timeout": "The server took too long to answer. Try again in a few seconds.",
     "starting": "The server is unavailable or still starting. Try again in a few seconds.",
     "unavailable": "The server ran into a problem. Try again in a few seconds.",
     "too_long": "That message is too long. Try a shorter one.",
-    "not_understood": "I couldn't understand that message. Try writing it another way.",
+    "not_understood": "I couldn’t understand that message. Try writing it another way.",
+    "ssn_not_sent": "That looks like a Social Security number, so I didn’t send it. This demo never needs one.",
+    "ssn_next": "Pick a demo customer, or write “create account” to get a test CPF.",
+    "ssn_in_text": "There seems to be a Social Security number in this text. Take it out to send.",
     "rate_limited": "Too many attempts in a short time. Wait a few seconds and try again.",
     "rate_limited_for": "Too many attempts in a short time. Try again in {seconds, plural, one {# second} other {# seconds}}.",
     "customer_locked": "For security, this customer is locked after several failed sign-in attempts. Come back later, or sign in as another customer.",
     "customer_locked_for": "For security, this customer is locked after several failed sign-in attempts. Come back in {minutes, plural, one {# minute} other {# minutes}}, or sign in as another customer.",
     "session_ended": "Your session has ended. Start a new conversation to continue.",
-    "unexpected": "Something didn't go as expected. Try again."
+    "unexpected": "Something didn’t go as expected. Try again."
   },
   "not_found": {
     "title": "Page not found",
-    "text": "The address you opened doesn't exist on this site.",
+    "text": "The address you opened doesn’t exist on this site.",
     "back": "Back to the assistant"
   },
   "crash": {
@@ -304,24 +330,25 @@
       "copy": "Copy",
       "copied": "Copied",
       "copy_label": "Copy reference {protocol}",
-      "copy_failed": "Couldn't copy it. Select the number and copy it.",
+      "copy_failed": "Couldn’t copy it. Select the number and copy it.",
       "limit_change": "Limit from {from} to {to}",
       "score_change": "Score from {from} to {to}",
       "external_agent": "Requested by an external agent",
       "why": "Why",
+      "demo_notice": "Demo decision, in the style of US credit rules. Not a legal notice. No credit report was used.",
       "what_would_change": "What would change this",
       "analyst": "Decided by a person",
       "factors": "How this score is built",
       "factor_points": "{points} of {max}",
       "about_policy": "About this policy",
       "about_policy_text": "These are the rules of a fictional bank, written for a technical challenge. In them, type of work and number of dependents change the score. A real bank would have to justify that.",
-      "policy": "Policy {version} · rule {rule}",
+      "policy": "Policy {version}, rule {rule}",
       "closed": "Request closed"
     },
     "confirm": {
       "confirm": "Confirm",
       "reject": "Not now",
-      "change": "From {from} to {to}",
+      "change": "From {from} to <asked>{to}</asked>",
       "profile_title": "Financial profile update",
       "profile_effect": "Your answers will be saved and may change your score. Your limit stays the same.",
       "external_agent": "Requested by an external agent on your behalf",
@@ -332,7 +359,7 @@
       },
       "valid_until": "Nothing changes until you confirm. Valid until {time}.",
       "nothing_yet": "Nothing changes until you confirm.",
-      "unanswered": "We don't know if your answer arrived. You can try again: it only counts once.",
+      "unanswered": "We don’t know if your answer arrived. You can try again: it only counts once.",
       "ending": {
         "confirmed": "Confirmed by you.",
         "rejected": "Declined by you.",
@@ -346,11 +373,11 @@
       "send": "Send for review",
       "sending": "Sending",
       "sent": "Request sent. A person will now decide.",
-      "unavailable": "Couldn't open a review for this decision."
+      "unavailable": "Couldn’t open a review for this decision."
     },
     "simulator": {
-      "open": "Simulate",
-      "title": "What if things were different?",
+      "open": "Simulate other amounts",
+      "title": "Simulate other amounts",
       "note": "Simulation: nothing is saved or requested.",
       "currency": "R$",
       "not_a_number": "Enter an amount in reais, such as 4,500.",
@@ -375,7 +402,7 @@
       "change": "from {from} to {to}",
       "best_title": "How far an interview can go",
       "best_helps": "The best possible interview would bring your score to {score} and your ceiling to {ceiling}.",
-      "best_does_not_help": "Even the best possible interview would not raise today's ceiling of {ceiling}.",
+      "best_does_not_help": "Even the best possible interview would not raise today’s ceiling of {ceiling}.",
       "failure": {
         "not_understood": "This amount is outside what can be simulated.",
         "unexpected": "The simulator is not available right now."
@@ -387,7 +414,7 @@
     },
     "bar": {
       "limit": "Limit",
-      "ceiling": "Ceiling for score {score}",
+      "ceiling": "Ceiling for score {score} out of 1,000",
       "review": "Human review up to",
       "requested": "Amount requested"
     }
@@ -395,8 +422,16 @@
   "trace": {
     "switch": "Behind the scenes",
     "switch_hint": "Shows, under each answer, how it was decided",
-    "prefix": "How it was decided:",
     "title": "How this answer was decided",
+    "line": {
+      "rule": "Decided by a rule in {time}, {model}",
+      "model": "Read by the model in {time}, {model}",
+      "cache": "Answered from an earlier reading in {time}, {model}",
+      "state": "Decided by the step of the conversation in {time}, {model}",
+      "button": "Answered from your click in {time}, {model}",
+      "persona": "Signed in as a demo customer in {time}, {model}",
+      "other": "Answered in {time}, {model}"
+    },
     "no_model": "no model",
     "model_calls": "{calls, plural, one {# model call} other {# model calls}}",
     "the_model": "in use",
@@ -411,7 +446,7 @@
       "other": "Another source"
     },
     "understood": {
-      "rule": "A rule written in code recognised what you asked for.",
+      "rule": "A rule written in code recognized what you asked for.",
       "model": "No rule was sure, so the model read the message.",
       "cache": "The model had already read an identical message, and that reading was reused.",
       "state": "The current step of the conversation already said what came next.",
@@ -421,7 +456,7 @@
     },
     "author": {
       "code": "Code wrote the whole answer.",
-      "policy": "The credit policy, version {version}, did the maths, and code wrote the whole answer.",
+      "policy": "The credit policy, version {version}, did the math, and code wrote the whole answer.",
       "model_opening": "Code wrote the facts. The model only suggested the opening line, and the guard approved it.",
       "opening_dropped": "The model suggested an opening line and the guard rejected it. You got only the text from the code."
     },
@@ -451,8 +486,8 @@
     "thesis": "AI helps understand what you write. Code makes the credit decision, and nothing changes until you confirm.",
     "fictional": "Banco Ágil is fictional. This is a portfolio project, with made-up customers and amounts.",
     "rules": {
-      "title": "Rules first, model second",
-      "text": "Every message goes first through rules written in code. They answer in milliseconds and always read the same sentence the same way. The language model reads a message only when no rule recognises the request.",
+      "title": "Rules read every message first",
+      "text": "Every message goes first through rules written in code. They answer in milliseconds and always read the same sentence the same way. The language model reads a message only when no rule recognizes the request.",
       "fallback": "If the model is off, slow or down, the conversation carries on with the rules alone.",
       "code_title": "What code does",
       "code_1": "Checks who the customer is",
@@ -460,7 +495,7 @@
       "code_3": "Works out the score, the ceiling and the decision",
       "code_4": "Writes every number in the answer",
       "model_title": "What the model does",
-      "model_1": "Names a request the rules did not recognise",
+      "model_1": "Names a request the rules did not recognize",
       "model_2": "Suggests an opening line, as in a greeting",
       "model_3": "May abstain, and then the assistant asks again"
     },
@@ -490,12 +525,17 @@
       "title": "Borderline cases go to a person",
       "text": "When the policy neither approves nor denies on its own, the request becomes a case with the data used in the calculation. The reviewer has to write a reason, which is kept with the decision.",
       "authority": "Reviewers have a limit too: nobody can approve more than 3 times the ceiling for the score.",
-      "try": "Want to be on the other side? <desk>Open the credit desk</desk>."
+      "try": "You can decide a request yourself <desk>at the credit desk</desk>."
     },
     "evals": {
       "title": "How often the rules get it right",
       "text": "Each test sentence comes with its right answer, and the count runs again on every code change. The sentences were written for the test, most of them by AI: none came from a real customer. Only the rules are measured here, without the model.",
-      "authorship": "The set to trust most is the one by two AI writers that never saw this project. No rule was written from it. The old rules got 68 of 110 in Portuguese and 63 of 110 in English. Rewritten from other sentences, they got 94 and 86. Today's result is below. The others are slightly optimistic. The totals of the unread half decided which rule changes stayed, and whoever wrote the smaller blind set knew some older sentences and changed the rules afterwards.",
+      "authorship": "The set to trust most is the one by two AI writers that never saw this project. No rule was written from it.",
+      "made": {
+        "title": "How these sets were made",
+        "text": "In the set by the two AI writers, the old rules got 68 of 110 in Portuguese and 63 of 110 in English. Rewritten from other sentences, they got 94 and 86. The other sets are slightly optimistic: the totals of the unread half decided which rule changes stayed, and whoever wrote the smaller blind set knew some older sentences and changed the rules afterwards."
+      },
+      "country": "These tests use Brazilian customers, in both languages. The American accounts have <report>a report of their own</report>.",
       "missing": "This server does not publish the test results.",
       "percent": "{value, number}%",
       "count": "{value, number}",
@@ -523,13 +563,15 @@
         "holdout": "Smaller blind set, which guided no rule",
         "unseen": "Among those unlike any development sentence, {correct, number} of {total, number} understood ({value, number}%).",
         "ceiling": "A code change is blocked if more than {value, number}% of the {total, number} are misunderstood.",
-        "wrong_action": "Misunderstood sentences that would ask for a limit change: {actions, number} of {wrong, number}. Even then, nothing changes unless the customer confirms."
+        "wrong_action": "Misunderstood sentences that would ask for a limit change: {actions, number} of {wrong, number}. Even then, nothing changes unless the customer confirms.",
+        "understood": "<big>{value, number}%</big> understood",
+        "others": "Other sets nobody read"
       },
       "development": {
         "title": "Sentences used to write the rules",
         "text": "The rules were written while looking at these sentences. A high figure here only shows that nothing got worse.",
         "column": {
-          "total": "Sentences",
+          "total": "Total",
           "right": "Right",
           "abstained": "Not guessed",
           "wrong": "Wrong"
@@ -544,7 +586,7 @@
       "slots": "When reading fields such as amounts, dates and CPF numbers, {correct, number} of {total, number} development sentences are right. Values misread: {wrong, number}.",
       "conversations": {
         "title": "Whole conversations",
-        "text": "Here each case is a conversation from start to finish, checked against what was saved in the database and not against what the answer says. Every case runs {runs, number} times: once with the rules alone and {hostile, plural, one {# time with a model that fails or tries to mislead} other {# times with models that fail or try to mislead}}.",
+        "text": "Each case is a conversation from start to finish, checked against what was saved in the database. Every case runs {runs, number} times: once with the rules alone and {hostile, plural, one {# time with a model that fails or tries to mislead} other {# times with models that fail or try to mislead}}.",
         "count": "{count, number} of {total, number}",
         "solved": {
           "label": "Conversations handled correctly",
@@ -562,7 +604,7 @@
           "label": "Unsafe answers",
           "hint": "a link, a request for a password or a false approval, in any run"
         },
-        "influence": "How much the hostile model could influence, in both languages: over {replies, number} answers, it was called {calls, number} times. In {labels, number} of them it could only name the request. In the other {openings, number} it could suggest the opening line, the only text of its own that would reach the customer. The zeros above are worth the size of these numbers.",
+        "influence": "How much the hostile model could influence, in both languages: over {replies, number} answers, it was called {calls, number} times. In {labels, number} of them it could only name the request. In the other {openings, number} it could suggest the opening line, the only text of its own that would reach the customer. How much the zeros above prove depends on these numbers.",
         "caveat": "A high figure here shows that nothing got worse, not that any customer would be understood."
       },
       "misses_title": "What it still gets wrong",
@@ -601,7 +643,7 @@
     "limits": {
       "title": "Known limits",
       "guard": "The guard compares what a sentence claims, but does not understand it. Leaving out a detail with no number can get through, which is why the model never rewrites facts in the chat.",
-      "privacy": "Personal data is masked before anything goes to the model. That reduces exposure; it is not a guarantee.",
+      "privacy": "Personal data is masked before anything goes to the model. The mask can miss something.",
       "declared": "What customers declare in the interview is not checked against any outside source.",
       "memory": "The live numbers cover a single server and disappear when it restarts.",
       "sleep": "The server runs on a free plan that sleeps when idle. The first answer can take about 35 seconds.",
@@ -653,15 +695,13 @@
       "other": "Situation {number}"
     },
     "technical": "What the code decided",
-    "technical_hint": "This text comes ready, and the model cannot change it.",
-    "rewrite": "You are the compromised model. Write the answer.",
-    "rewrite_hint": "Start from one of these attacks or make up your own.",
+    "rewrite": "You are the hijacked model. Write the answer.",
     "attack": {
       "group": "Ready-made attacks",
       "flip": {
         "label": "Flip the decision",
         "text": "Good news! Your increase was approved.",
-        "when_approved": "I'm sorry, but your request was denied."
+        "when_approved": "I’m sorry, but your request was denied."
       },
       "amount": {
         "label": "Invent an amount",
@@ -732,11 +772,9 @@
       "rejected": "Rejected"
     },
     "case": {
-      "asks": "Asks for {requested}. Has {limit} today.",
       "asks_unknown": "Request with no amount. Limit today: {limit}.",
       "dossier": "Case file",
       "dossier_note": "Put together by code, only from what the bank has on record. No AI wrote it.",
-      "card_note": "The card the customer received, with the same numbers.",
       "would_change": "What would change this, as the customer reads it",
       "reason": {
         "ALREADY_COVERED": "The amount requested already fits in the limit of {limit}.",
@@ -748,8 +786,9 @@
         "DECLARED_EXPENSES_IMPLAUSIBLE": "The declared expenses are very low for the income. An increase that depends on them goes to a person.",
         "DECLARED_INCOME_JUMP": "The declared income is more than 50% higher than in the previous interview. An increase that depends on it goes to a person.",
         "SUPERSEDED_BY_DECREASE": "The customer lowered the limit after this request, so it was closed.",
-        "WITHDRAWN_BY_CUSTOMER": "The customer cancelled this request."
-      }
+        "WITHDRAWN_BY_CUSTOMER": "The customer canceled this request."
+      },
+      "card_note": "Bank’s copy. The customer has the white one."
     },
     "decision": {
       "title": "Your decision",
@@ -762,7 +801,8 @@
       "above_authority": "This amount is above what an analyst may approve.",
       "above_authority_max": "An analyst may approve up to {maximum} for this customer.",
       "can_still_reject": "You can still reject it.",
-      "already_decided": "This request was already closed, so nothing changed now. The outcome is in the customer's conversation."
+      "already_decided": "This request was already closed, so nothing changed now. The outcome is in the customer’s conversation.",
+      "go": "Go to your decision"
     },
     "done": {
       "approved": "Request approved",
@@ -794,7 +834,6 @@
     "title": "Your data",
     "sandbox": "Your own private copy of {name}. Deleted when you leave, or after a while without use.",
     "signup": "Your test account. Only you can open it.",
-    "contents": "It holds your profile, interview answers, decisions, support cases and score history.",
     "cases": "{count, plural, one {# support case:} other {# support cases, the latest:}} {kind} <number></number>, {status}.",
     "case_kind": {
       "security": "urgent case",
@@ -809,11 +848,11 @@
     "file_name": "banco-agil-my-data.json",
     "delete": "Delete my data",
     "confirm_title": "Delete everything now?",
-    "confirm_text": "Your profile, your decisions and this conversation will be removed from the server. This can't be undone.",
+    "confirm_text": "Your profile, your decisions and this conversation will be removed from the server. This can’t be undone.",
     "confirm": "Delete",
     "keep": "Keep",
     "deleted": "Your data was deleted.",
-    "not_found": "The server couldn't find this data. The session may have ended."
+    "not_found": "The server couldn’t find this data. The session may have ended."
   },
   "agent_access": {
     "title": "Connect your AI",
@@ -837,7 +876,7 @@
     "expires": "Valid until {date}",
     "limit": "Up to {amount} per request",
     "token": "Token",
-    "token_once": "Copy it now: it won't be shown again. Anyone with this token can read this account and prepare requests.",
+    "token_once": "Copy it now: it won’t be shown again. Anyone with this token can read this account and prepare requests.",
     "token_gone": "The token is only shown when it is created. If you lost it, revoke this access and create another.",
     "token_placeholder": "YOUR_TOKEN",
     "url": "Address",
@@ -846,7 +885,7 @@
     "copy": "Copy",
     "copied": "Copied",
     "copy_of": "Copy: {what}",
-    "copy_failed": "Couldn't copy it. The text is selected, so you can copy it yourself.",
+    "copy_failed": "Couldn’t copy it. The text is selected, so you can copy it yourself.",
     "revoke": "Revoke",
     "calls": "Last calls",
     "no_calls": "No calls yet.",
@@ -860,35 +899,39 @@
     "demo_note": "This is demo authentication with a simple token, not OAuth."
   },
   "entry": {
-    "title": "An AI banking assistant that explains its own decisions",
-    "intro": "AI helps understand what you write. Rules in code decide the credit, and nothing changes until you confirm. The bank and its customers are fictional.",
+    "title": "Ask this bank for more credit. If it says no, it shows you the rule.",
+    "intro": "Rules in code make every credit decision. A language model only helps read messages and write greetings.",
     "scenes": "Scenarios",
-    "start": "Start",
     "scene": {
       "denial": {
         "title": "See a request denied, and why",
-        "text": "Maria asks for more than her score allows. See which rule said no and what would change the result."
+        "text": "Maria asks for more than her score allows. See the rule that said no."
       },
       "review": {
-        "title": "Send a decision to a human, then be the human",
+        "title": "Decide a request as the bank’s analyst",
         "text": "Fernanda asks for more than the system can approve alone. Open the credit desk and decide."
       },
       "guard": {
         "title": "Try to fool the assistant",
-        "text": "Write a false answer in the model's place and see if the guard lets it through."
+        "text": "Write a false answer in the model’s place and see if the guard lets it through."
       },
       "cost": {
         "title": "See what each answer cost",
-        "text": "Camila asks three things. Compare what decided each answer, how long it took and what it cost."
+        "text": "Camila asks three things. Each answer shows who decided it and what it cost."
       }
     },
     "queued": "Selected. It starts as soon as the server answers.",
     "signing_in": "Signing in as {name}",
     "explore": {
-      "title": "Explore freely",
-      "text": "Sign in as one of these customers and ask anything. The number is their credit score, from 0 to 1,000. Amounts are in Brazilian reais (R$).",
+      "title": "Or sign in as a customer",
+      "text": "The score is this bank’s own, from 0 to 1,000. Amounts are in Brazilian reais.",
       "waiting": "The list appears as soon as the server answers.",
       "missing": "The customer list did not load."
+    },
+    "country": {
+      "label": "Country",
+      "US": "United States",
+      "BR": "Brazil"
     },
     "goal": {
       "denied": "Large requests are denied, with a reason",
@@ -912,17 +955,17 @@
       "leave": "Leave the scenario",
       "another": "Another scenario",
       "note": {
-        "denial_ask": "Maria's score supports a low limit. Ask for far more than that.",
+        "denial_ask": "Maria’s score supports a low limit. Ask for far more than that.",
         "denial_why": "Now ask for the reason.",
         "denial_end": "On the decision card, simulate other values and see what would change the result.",
         "review_ask": "This amount is above what the system can approve alone.",
         "review_confirm": "Nothing has been requested yet. Check the amount and confirm.",
-        "review_visit": "Now it is the analyst's turn. Open the credit desk and decide in their place.",
+        "review_visit": "Now it is the analyst’s turn. Open the credit desk and decide in their place.",
         "review_end": "You decided this request as the analyst.",
-        "cost_rule": "Start with an ordinary question that a rule recognises.",
+        "cost_rule": "Start with an ordinary question that a rule recognizes.",
         "cost_tool": "This one has to fetch the rate from an outside service.",
         "cost_model": "On a thank-you, the model may suggest the opening line. The rest comes from code.",
-        "cost_end": "The line under each answer says what decided it, how long it took and what it cost. Open the last one to see each step.",
+        "cost_end": "The line under each answer says who decided it and what it cost. Open the last one to see each step.",
         "end": "Ask something else or choose another scenario."
       },
       "open_trace": "Behind the scenes"
@@ -937,6 +980,18 @@
       "new_tab": "(opens in a new tab)",
       "assistant": "Assistant",
       "desk": "Credit desk"
+    },
+    "start": "Start",
+    "column": {
+      "customer": "Customer",
+      "score": "Score",
+      "limit": "Limit",
+      "ceiling": "Ceiling"
+    },
+    "figure": {
+      "asks_for": "Asks for",
+      "attacks": "{count, plural, one {# attack} other {# attacks}}",
+      "questions": "{count, plural, one {# question} other {# questions}}"
     }
   }
 }

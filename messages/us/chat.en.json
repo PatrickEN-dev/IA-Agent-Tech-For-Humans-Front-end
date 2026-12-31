@@ -1,0 +1,51 @@
+{
+  "chips": {
+    "employment_none": {
+      "label": "No income",
+      "message": "no income"
+    },
+    "limit_5k": {
+      "label": "$5k",
+      "message": "5k"
+    },
+    "limit_10k": {
+      "label": "$10k",
+      "message": "10k"
+    },
+    "limit_20k": {
+      "label": "$20k",
+      "message": "20k"
+    }
+  },
+  "composer": {
+    "notice": "Demo with made-up data. Never type your Social Security number here.",
+    "placeholder": {
+      "cep": "State",
+      "amount": "Amount in dollars",
+      "income": "Income before taxes",
+      "signup_cep": "State"
+    },
+    "hint": {
+      "cpf": "It starts with AG, like AG-4827-1936.",
+      "date": "Day first, then month and year. Example: 15/05/1990 is May 15, 1990.",
+      "limit": "Examples: 5k, 5 thousand or 5,000.",
+      "income": "Per year or per month. You can leave out alimony or child support.",
+      "expenses": "A rough monthly total, housing included. Example: 2k.",
+      "currency": "Examples: euro, pound or EUR.",
+      "currency_to": "Examples: dollar or USD.",
+      "signup_cpf": "The bank gives you one.",
+      "signup_cep": "The name or the two letters, like Oregon or OR. You can skip it.",
+      "employment": "Pick the one that describes you best."
+    }
+  },
+  "errors": {
+    "ssn_next": "Pick a demo customer, or write “create account” to get a test Customer ID."
+  },
+  "flow": {
+    "step": {
+      "cpf": "Customer ID",
+      "cep": "State",
+      "income": "Income before taxes"
+    }
+  }
+}

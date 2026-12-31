@@ -1,11 +1,30 @@
-import { cleanup, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REAL } from "@/test/realAnswers";
 import { LOCALES, MESSAGES, renderIn } from "@/test/render";
 import type { ReviewCase } from "@/types/api";
 import { CaseView } from "./CaseView";
 
-afterEach(cleanup);
+/** Diz se a decisão está na tela, que é o que o navegador diria ao rolar. */
+let onScroll: (isIntersecting: boolean) => void;
+
+beforeEach(() => {
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(report: (entries: { isIntersecting: boolean }[]) => void) {
+        onScroll = (isIntersecting) => act(() => report([{ isIntersecting }]));
+      }
+      observe() {}
+      disconnect() {}
+    }
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 /** Um caso de verdade, gravado de uma API: os motivos dele dizem "do seu score". */
 const [WAITING] = REAL.cases.waiting.items;
@@ -31,6 +50,22 @@ describe.each(LOCALES)("o pedido na mesa de crédito (%s)", (locale) => {
   it("o que mudaria a decisão continua nas palavras do cliente, e o título avisa isso", () => {
     why();
     expect(screen.getByRole("heading", { name: review.case.would_change })).toBeInTheDocument();
+  });
+
+  it("o atalho leva o foco à decisão, e some quando ela está na tela ou já foi tomada", () => {
+    const open = () => screen.queryByRole("button", { name: review.decision.go });
+    Element.prototype.scrollIntoView = vi.fn();
+    why();
+    fireEvent.click(open()!);
+    expect(screen.getByRole("region", { name: review.decision.title })).toHaveFocus();
+    onScroll(true);
+    expect(open()!.parentElement).toHaveClass("invisible");
+    onScroll(false);
+    expect(open()!.parentElement).not.toHaveClass("invisible");
+
+    cleanup();
+    why({ outcome: "approved" });
+    expect(open()).toBeNull();
   });
 
   it("um motivo sem versão própria, ou sem o número dela, fica como o servidor escreveu", () => {

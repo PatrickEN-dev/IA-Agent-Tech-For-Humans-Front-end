@@ -277,11 +277,11 @@ describe("clientes de demonstração", () => {
   it("a lista acompanha o idioma, e a resposta do idioma anterior não vence a do atual", async () => {
     const { api, store } = openStore();
     const portuguese = deferred<Awaited<ReturnType<ChatApi["getPersonas"]>>>();
-    const demo = (aviso: string) => ({
+    const demo = (perfil: string) => ({
       demo_mode: true,
       signup_enabled: true,
-      aviso,
-      personas: [persona()],
+      aviso: "",
+      personas: [persona({ perfil })],
     });
     api.getPersonas.mockReturnValueOnce(portuguese.promise);
     api.getPersonas.mockResolvedValueOnce(demo("Fictional data"));
@@ -292,7 +292,7 @@ describe("clientes de demonstração", () => {
     await first;
     await store.loadDemo("en");
 
-    expect(store.getState().demo.notice).toBe("Fictional data");
+    expect(store.getState().demo.personas[0].perfil).toBe("Fictional data");
     expect(api.getPersonas).toHaveBeenCalledTimes(2);
   });
 });

@@ -4,9 +4,9 @@
 
 [![CI](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Front-end/actions/workflows/ci.yml/badge.svg)](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Front-end/actions/workflows/ci.yml)
 
-A interface web do assistente de IA de um banco fictício, em português e inglês: a IA ajuda a ler a
-mensagem, o código decide o crédito, o cliente confirma, uma pessoa pode revisar, e dá para conferir cada
-passo.
+A interface web do assistente de IA de um banco fictício, em português e inglês, com clientes no Brasil e
+nos Estados Unidos: a IA ajuda a ler a mensagem, o código decide o crédito, o cliente confirma, uma pessoa
+pode revisar, e dá para conferir cada passo.
 
 **[Abrir a demonstração](https://ia-agent-tech-for-humans-frontend.vercel.app)**. Não precisa criar conta.
 A API usa um plano gratuito que dorme, então a primeira resposta pode levar cerca de 35 segundos.
@@ -20,8 +20,8 @@ Cada link já entra como um cliente fictício e mostra onde clicar.
 | Roteiro | O que acontece |
 |---|---|
 | [Ver um pedido negado, e por quê](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=denial) | Maria pede R$ 15.000 com um score que permite R$ 1.000. O cartão mostra a regra que negou e o que mudaria o resultado |
-| [Enviar um pedido ao analista, e ser o analista](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=review) | Fernanda pede mais do que o sistema aprova sozinho. Você confirma o pedido, decide na mesa de crédito e encontra a resposta na conversa |
-| [Ver quanto custou cada resposta](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=cost) | Camila faz três perguntas. Embaixo de cada resposta: o que a decidiu, em quanto tempo e a que custo |
+| [Decidir um pedido no lugar do analista](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=review) | Fernanda pede mais do que o sistema aprova sozinho. Você confirma o pedido, decide na mesa de crédito e encontra a resposta na conversa |
+| [Ver quanto custou cada resposta](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=cost) | Camila faz três perguntas. Cada resposta mostra quem a decidiu e quanto custou |
 
 Com mais tempo, a página [Como funciona](https://ia-agent-tech-for-humans-frontend.vercel.app/pt/how-it-works)
 tem números ao vivo, o resultado dos testes com os erros à mostra e um laboratório em que você escreve no
@@ -31,8 +31,28 @@ lugar do modelo e tenta passar pelo guarda.
 |---|---|---|---|
 | ![Primeira tela no celular](docs/screenshots/first-screen-375-pt.png) | ![Decisão no celular](docs/screenshots/decision-375-pt.png) | ![O que decidiu a resposta, no celular](docs/screenshots/trace-375-pt.png) | ![Mesa de crédito no celular](docs/screenshots/desk-375-pt.png) |
 
+Uma regra vale em todas as telas: uma folha branca é um documento do banco, azul é o que você escreveu ou
+pode apertar, e o resto são palavras na página. Na mesa de crédito a folha é amarela, porque é a via do banco.
+
 Este repositório é a interface. A conversa, a política de crédito e as avaliações ficam no
 [back-end](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end).
+
+## Dois países
+
+O país é da conta e o idioma é da tela, então dá para ler em português uma conta em dólares. O site em
+português abre com os clientes brasileiros e o site em inglês, com os americanos, e a primeira tela deixa
+escolher o outro país.
+[table.ts](src/lib/country/table.ts),
+[teste](src/lib/country/country.test.tsx "a conta em uso manda sobre a escolha, e trocar de idioma não a muda")
+
+| | Brasil | Estados Unidos |
+|---|---|---|
+| Quem você é | O CPF | Um ID do cliente criado por este banco, como AG-4827-1936 |
+| Dinheiro | Reais | Dólares, com tetos próprios. Nada é convertido |
+| Entrevista | Renda por mês, com CLT, MEI e os outros tipos de trabalho daqui | Renda antes dos impostos, por ano ou por mês. Não pergunta por dependentes |
+| Uma recusa | O teto para o score | Até quatro motivos principais, antes do teto |
+
+![Um pedido negado em uma conta americana, em inglês e em dólares](docs/screenshots/decision-1280-en.png)
 
 ## O que vale o seu tempo
 
@@ -41,45 +61,50 @@ Passe o mouse sobre o link de um teste para ver o nome dele.
 1. **A tela nunca lê as frases do assistente.** Botões, teclado e máscaras saem de campos tipados, porque
    uma versão antiga procurava a palavra "deseja" na resposta e ficou sem os botões Sim e Não quando a
    resposta veio em inglês.
-   [chips.ts](src/components/chat/chips.ts) ·
+   [chips.ts](src/components/chat/chips.ts),
    [teste](src/components/chat/chips.test.ts "o texto da mensagem nunca cria botões")
 2. **Uma resposta perdida nunca vira um segundo pedido.** O reenvio leva o mesmo id, então a API pode
    devolver a resposta que guardou, e a tela diz "Sem resposta" em vez de "Não enviada", porque o pedido
    pode ter sido atendido.
-   [store.ts](src/lib/conversation/store.ts) ·
-   [teste do reenvio](src/lib/conversation/store.turns.test.ts "uma mensagem que falhou é reenviada com o mesmo id e vai para o fim da conversa") ·
+   [store.ts](src/lib/conversation/store.ts),
+   [teste do reenvio](src/lib/conversation/store.turns.test.ts "uma mensagem que falhou é reenviada com o mesmo id e vai para o fim da conversa"),
    [teste da confirmação](e2e/credit.spec.ts "sem resposta do servidor, a proposta continua e repetir usa o mesmo id")
 3. **A conversa mora fora do React, e encerrar é definitivo.** Trocar de idioma desmonta a página sem perder
    nenhuma mensagem, e uma resposta que chega depois do fim não traz de volta os dados do cliente anterior.
-   [store.ts](src/lib/conversation/store.ts) ·
-   [teste do idioma](e2e/languages.spec.ts "trocar de idioma mantém a conversa, e o próximo turno já vai no idioma novo") ·
+   [store.ts](src/lib/conversation/store.ts),
+   [teste do idioma](e2e/languages.spec.ts "trocar de idioma mantém a conversa, e o próximo turno já vai no idioma novo"),
    [teste do fim](e2e/failures.spec.ts "encerrar com uma resposta a caminho não traz o cliente anterior de volta")
 4. **API dormindo é um caso normal.** As páginas saem prontas do build, um roteiro escolhido cedo demais
    começa sozinho, e os prazos crescem de dentro para fora (50 s no proxy, 60 s na função, 65 s no
    navegador), para o visitante receber a explicação, e não uma falha qualquer.
-   [timeouts.ts](src/lib/proxy/timeouts.ts) ·
-   [teste do roteiro](e2e/entry.spec.ts "um roteiro escolhido com o servidor dormindo começa sozinho quando ele acorda") ·
+   [timeouts.ts](src/lib/proxy/timeouts.ts),
+   [teste do roteiro](e2e/entry.spec.ts "um roteiro escolhido com o servidor dormindo começa sozinho quando ele acorda"),
    [teste dos prazos](src/lib/proxy/headers.test.ts "cada camada espera mais que a de dentro, e todas mais que o servidor leva para acordar")
 5. **A API sabe qual visitante está chamando, e o navegador não consegue forjar isso.** O `/api` passa por
    uma rota no servidor que descarta todo cabeçalho fora de uma lista curta e acrescenta um segredo
    compartilhado e o endereço escrito pela Vercel. Sem isso, um visitante poderia gastar o limite de uso de
    todos.
-   [headers.ts](src/lib/proxy/headers.ts) ·
+   [headers.ts](src/lib/proxy/headers.ts),
    [teste](e2e/proxy.spec.ts "o pedido chega inteiro à API, sem o que o navegador tentou forjar")
 6. **O site mostra os próprios erros.** A página Como funciona lista frases que as regras ainda leem errado
    e diz em qual número confiar, porque não dá para conferir uma página que só tem números bons.
-   [evalSummary.ts](src/components/how/evalSummary.ts) ·
-   [teste da lista](src/components/how/numbers.test.tsx "lista as frases erradas quando o relatório as traz") ·
+   [evalSummary.ts](src/components/how/evalSummary.ts),
+   [teste da lista](src/components/how/numbers.test.tsx "lista as frases erradas quando o relatório as traz"),
    [teste da ordem](src/components/how/numbers.test.tsx "todo conjunto não lido aparece, e o de quem nunca viu o projeto vem na frente")
 7. **As máscaras nunca trocam um dígito de lugar.** `5/3/1990`, `1990-05-15` e `15051990` são datas que as
    pessoas digitam, então um teste digita datas de nascimento de 1901 a 2015 em sete formatos, tecla a tecla.
-   [masks.ts](src/lib/masks.ts) ·
+   [masks.ts](src/lib/masks.ts),
    [teste](src/lib/masks.test.ts "nenhuma data de nascimento plausível muda de valor, em nenhum formato aceito")
 8. **A política de conteúdo diz o que ela não segura.** Página que sai pronta do build não pode levar um
    nonce, então scripts dentro do HTML continuam permitidos, e o arquivo explica o que ainda fica protegido e
    o que não.
-   [next.config.mjs](next.config.mjs) ·
+   [next.config.mjs](next.config.mjs),
    [teste](e2e/security.spec.ts "fetch, beacon, imagem, formulário e script de fora são barrados")
+9. **O laboratório se recusa a enviar um número de Social Security.** A demonstração nunca pede esse número,
+   mas as pessoas digitam o que estão acostumadas a digitar. O texto fica no campo, o botão espera, e o número
+   não sai do navegador.
+   [ssn.ts](src/lib/country/ssn.ts),
+   [teste](src/components/lab/GuardLab.test.tsx "um número de Social Security não sai do navegador, e o resto do texto fica no campo")
 
 ## Arquitetura
 
@@ -122,7 +147,7 @@ npx playwright install chromium webkit   # só na primeira vez
 npm run test:e2e                         # testes de tela (Playwright)
 ```
 
-São mais de 700 testes unitários e 400 de tela, e cada comando mostra a contagem do dia. Todo teste de tela
+São mais de 900 testes unitários e 500 de tela, e cada comando mostra a contagem do dia. Todo teste de tela
 roda no Chromium uma vez em cada idioma, e os de celular, janelas, foco, primeira tela e um roteiro inteiro
 rodam de novo no WebKit, o motor do Safari. As telas principais são conferidas em 320, 375, 768 e 1280 px, no
 claro e no escuro, para ver se algo fica cortado e com o axe (WCAG 2.2 AA). O CI roda tudo isso em cada pull
@@ -160,7 +185,7 @@ O back-end explica por que não há resposta palavra por palavra, framework de a
 
 | Aqui | Em um banco de verdade |
 |---|---|
-| Entrada com CPF e data de nascimento, ou um clique em um cliente fictício | Autenticação forte, com pelo menos um segundo fator |
+| Entrada com CPF, ou com um ID inventado, e data de nascimento, ou um clique em um cliente fictício | Autenticação forte, com pelo menos um segundo fator |
 | Quem fez o pedido pode abrir a mesa de crédito e decidir | Um sistema separado, com login de funcionário e regras de quem decide o quê |
 | Um assistente de fora se conecta por MCP com um token copiado à mão, e só se a API estiver com isso ligado | OAuth, com o consentimento na página do próprio banco |
 | Uma API gratuita que dorme e guarda as sessões em memória: se ela reinicia, as conversas acabam | Um servidor sempre no ar, com as sessões em um armazenamento compartilhado |

@@ -13,6 +13,12 @@ import type {
  * manda de verdade: contract.test.ts compara cada um com as respostas gravadas.
  */
 
+/** Todo registro diz de que país é. */
+export const BRAZIL = { country: "BR", currency: "BRL" } as const;
+
+/** Um back-end de antes dos países: os mesmos registros, sem estes campos. */
+export const OLD_API = { country: undefined, currency: undefined, date_order: undefined };
+
 /** Cada resposta tem o seu id: com um repetido, o app acha que já a mostrou. */
 let sent = 0;
 
@@ -24,6 +30,8 @@ export function chatResponse(overrides: Partial<ChatResponse> = {}): ChatRespons
     state: "collecting_cpf",
     authenticated: false,
     locale: "pt-BR",
+    ...BRAZIL,
+    date_order: "dmy",
     user_name: null,
     current_agent: "triage",
     available_actions: ["autenticar"],
@@ -46,6 +54,8 @@ export function snapshot(overrides: Partial<SessionSnapshot> = {}): SessionSnaps
     state,
     authenticated,
     locale,
+    ...BRAZIL,
+    date_order: "dmy",
     user_name,
     current_agent,
     available_actions: [],
@@ -66,13 +76,16 @@ export function persona(overrides: Partial<DemoPersona> = {}): DemoPersona {
     primeiro_nome: "Maria",
     cpf: "52998224725",
     cpf_formatado: "529.982.247-25",
+    document: "52998224725",
+    document_formatted: "529.982.247-25",
     data_nascimento: "1990-05-15",
     score: 315,
     limite_atual: 500,
     max_limit_for_score: 1000,
     perfil:
-      "Score 315 · limite R$ 500,00 · teto R$ 1.000,00: pedidos até R$ 1.000,00 são aprovados na hora; acima disso, negados e explicados",
+      "Score 315, limite R$ 500,00, teto R$ 1.000,00: pedidos até R$ 1.000,00 são aprovados na hora; acima disso, negados e explicados",
     goal_code: "denied",
+    ...BRAZIL,
     ...overrides,
   };
 }
@@ -80,6 +93,7 @@ export function persona(overrides: Partial<DemoPersona> = {}): DemoPersona {
 /** Camila pede R$ 4.500 com teto de R$ 5.000: aprovado assim que ela confirmar. */
 export function proposal(overrides: Partial<ProposedAction> = {}): ProposedAction {
   return {
+    ...BRAZIL,
     id: "acao-1",
     type: "limit_increase",
     current: 3000,
@@ -94,6 +108,7 @@ export function proposal(overrides: Partial<ProposedAction> = {}): ProposedActio
 /** Maria pede R$ 15.000 com score 315: números e motivos que a política de verdade devolve. */
 export function decision(overrides: Partial<Decision> = {}): Decision {
   return {
+    ...BRAZIL,
     protocol: "BA-2026-7F3K9Q",
     kind: "limit_increase",
     outcome: "denied",
@@ -117,6 +132,7 @@ export function decision(overrides: Partial<Decision> = {}): Decision {
         text: "Um pedido acima do teto só vai direto para análise humana a partir do score 600.",
       },
     ],
+    principal_reasons: [],
     factors: [],
     counterfactuals: [
       {

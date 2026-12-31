@@ -68,73 +68,64 @@ export function SceneGuide({
     if (id === "cost") setBehindTheScenes(true);
   }, [id]);
 
-  // Em tela larga cabe tudo em uma linha: texto, saída e ação. O painel lateral estreita a conversa
-  // no tablet, então lá vale o mesmo empilhado do celular. Dois botões também não cabem.
-  const inline = step?.kind !== "confirm" && !lastTrace;
-  const button = "h-auto min-h-11 px-4 py-2";
-  const action = cn(
-    button,
-    "max-lg:col-span-2 max-lg:mt-2.5 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:max-w-sm lg:self-center"
-  );
+  // Em tela larga cabe tudo em uma linha: onde se está, o que fazer, a saída e a ação. Uma frase comprida
+  // quebra dentro do botão, para sobrar lugar para o texto do passo.
+  const action =
+    "col-span-full min-[1100px]:beside:col-span-1 min-[1100px]:beside:ml-5 min-[1100px]:beside:max-w-[19rem]";
 
   return (
-    <section
-      aria-label={t("guide.region")}
-      className={cn(
-        "grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 border-b border-line bg-navy-tint px-4 py-3 short:py-2 md:px-6",
-        inline && "lg:grid-cols-[1fr_auto_auto]"
-      )}
-    >
-      <p className="text-xs font-medium text-ink">
-        {step ? t("guide.position", { step: index + 1, total }) : t("guide.finished")}
-      </p>
-      <button
-        type="button"
-        onClick={onLeave}
-        className="-my-3.5 min-h-11 rounded-sm text-xs text-ink-muted underline underline-offset-4 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy-ink lg:row-span-2 lg:my-0 lg:self-center lg:px-1"
-      >
-        {t("guide.leave")}
-      </button>
-      {/* Com pouca altura o botão, que já traz a frase inteira, basta. Quem ouve a tela não perde nada. */}
-      <p className="text-pretty text-sm leading-relaxed text-ink max-lg:col-span-2 lg:col-start-1 max-lg:short:sr-only">
-        {t(`guide.note.${note}`)}
-      </p>
-
-      {step?.kind === "message" && (
-        <Button
-          data-next-step
-          aria-disabled={blocked}
-          onClick={() => {
-            if (!blocked) onSend();
-          }}
-          className={action}
-        >
-          {t("guide.send", { message: step.text[locale] })}
-        </Button>
-      )}
-      {step?.kind === "visit" && (
-        <Link href={step.path} data-next-step className={cn(buttonVariants(), action)}>
-          {t("guide.open_review")}
-        </Link>
-      )}
-      {lastTrace ? (
-        <div className="col-span-2 mt-2.5 flex flex-wrap gap-2">
-          <OpenTrace trace={lastTrace} className={cn(button, "max-sm:flex-1 max-sm:px-3")} />
-          <Button
-            variant="secondary"
-            onClick={onAnother}
-            className={cn(button, "max-sm:flex-1 max-sm:px-3")}
+    <section aria-label={t("guide.region")} className="column">
+      <div className="[container-type:inline-size]">
+        <div className="grid grid-cols-[1fr_auto] items-center gap-x-3.5 gap-y-1.5 pt-2 beside:grid-cols-[auto_1fr_auto] beside:pt-3.5 min-[1100px]:beside:grid-cols-[100px_1fr_auto_auto] min-[1100px]:beside:gap-x-0 short:py-1">
+          {/* Na margem de 100 px "Fim do roteiro" em inglês não cabe em uma linha, e passava por cima do texto. */}
+          <p className="whitespace-nowrap text-sm font-semibold min-[1100px]:beside:whitespace-normal min-[1100px]:beside:pr-3">
+            {step ? t("guide.position", { step: index + 1, total }) : t("guide.finished")}
+          </p>
+          <button
+            type="button"
+            onClick={onLeave}
+            className="min-h-11 text-right text-sm text-ink-2 underline underline-offset-[0.22em] hover:text-ink beside:col-start-3 beside:row-start-1 min-[1100px]:beside:pl-5"
           >
-            {t("guide.another")}
-          </Button>
+            {t("guide.leave")}
+          </button>
+          {/* Com pouca altura o botão, que já traz a frase inteira, basta. Quem ouve a tela não perde nada. */}
+          <p className="col-span-full -mt-2 text-pretty beside:col-span-1 beside:col-start-2 beside:row-start-1 beside:mt-0 max-lg:short:sr-only">
+            {t(`guide.note.${note}`)}
+          </p>
+
+          {step?.kind === "message" && (
+            <Button
+              data-next-step
+              aria-disabled={blocked}
+              onClick={() => {
+                if (!blocked) onSend();
+              }}
+              className={action}
+            >
+              {t("guide.send", { message: step.text[locale] })}
+            </Button>
+          )}
+          {step?.kind === "visit" && (
+            <Link href={step.path} data-next-step className={cn(buttonVariants(), action)}>
+              {t("guide.open_review")}
+            </Link>
+          )}
+          {lastTrace ? (
+            <div className="col-span-full flex flex-wrap gap-2 min-[1100px]:beside:col-start-2">
+              <OpenTrace trace={lastTrace} className="max-sm:grow" />
+              <Button variant="secondary" onClick={onAnother} className="max-sm:grow">
+                {t("guide.another")}
+              </Button>
+            </div>
+          ) : (
+            !step && (
+              <Button variant="secondary" data-next-step onClick={onAnother} className={action}>
+                {t("guide.another")}
+              </Button>
+            )
+          )}
         </div>
-      ) : (
-        !step && (
-          <Button variant="secondary" data-next-step onClick={onAnother} className={action}>
-            {t("guide.another")}
-          </Button>
-        )
-      )}
+      </div>
     </section>
   );
 }
