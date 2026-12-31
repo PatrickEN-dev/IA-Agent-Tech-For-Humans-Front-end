@@ -10,7 +10,7 @@ export function FoldButton({ className, children, ...props }: ComponentProps<"bu
   return (
     <button type="button" {...props} className={cn("group", FOLD, className)}>
       {/* O sinal vai no fim do texto, preso à última palavra: ao lado, com a frase em duas linhas, ele ficava
-          longe dela, no meio da folha. */}
+          longe dela. */}
       <span className="min-w-0 text-balance">
         {/* O espaço que não quebra vem do CSS, para não entrar no nome do botão. */}
         <span className="after:content-['\00a0']">{children}</span>

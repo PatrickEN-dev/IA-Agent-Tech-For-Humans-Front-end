@@ -31,8 +31,8 @@ export function CounterfactualList({ items, lang }: CounterfactualListProps) {
         ({ key, icon: Icon, items: found }) =>
           found.length > 0 && (
             <div key={key} className={cn(key === "unreachable" && "text-ink-2")}>
-              <h4 className="flex items-center gap-2 font-semibold">
-                <Icon size={18} strokeWidth={2.8} className="shrink-0" aria-hidden="true" />
+              <h4 className="flex items-center gap-1.5 text-md font-semibold">
+                <Icon size={16} strokeWidth={2.6} className="shrink-0" aria-hidden="true" />
                 {t(key)}
               </h4>
               {/* role: o Safari deixa de anunciar como lista a que não tem o marcador do navegador. */}

@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { useLocale } from "next-intl";
+import { setBehindTheScenes } from "@/components/trace/behindTheScenes";
 import { store } from "@/hooks/useChat";
 import { isAtTheDoor } from "@/lib/conversation/selectors";
 import type { ConversationState } from "@/lib/conversation/state";
@@ -14,6 +15,7 @@ import {
   type SceneStorage,
 } from "@/lib/scenes/runner";
 import { clearSceneFromUrl, sceneFromUrl } from "@/lib/scenes/url";
+import type { Locale } from "@/types/api";
 
 const SCENE_KEY = "chat_scene";
 
@@ -37,6 +39,12 @@ const sceneStorage: SceneStorage = {
 
 const runner = new SceneRunner(store, sceneStorage);
 
+function choose(id: SceneId, locale: Locale): void {
+  // Este roteiro é sobre a linha de bastidores: quem não a ligou não veria nada nele.
+  if (id === "cost") setBehindTheScenes(true);
+  runner.choose(id, locale);
+}
+
 /** Liga os roteiros da tela inicial à conversa e ao endereço da página. */
 export function useScenes(chat: ConversationState) {
   const locale = useLocale();
@@ -47,7 +55,7 @@ export function useScenes(chat: ConversationState) {
     runner.setLocale(locale);
     // Lido aqui, e não com useSearchParams: aquele hook tiraria a tela inicial do HTML pronto.
     const requested = sceneFromUrl();
-    if (requested) runner.choose(requested, locale);
+    if (requested) choose(requested, locale);
   }, [locale]);
 
   // Qualquer conversa apaga o pedido do endereço, e não só a do roteiro: com ele lá, a recarga
@@ -59,8 +67,9 @@ export function useScenes(chat: ConversationState) {
   return {
     queued: scene.queued,
     progress: progressOf(scene, chat),
-    choose: (id: SceneId) => runner.choose(id, locale),
+    choose: (id: SceneId) => choose(id, locale),
     sendStep: () => runner.sendStep(locale),
+    sendOwn: (text: string) => runner.sendOwn(text, locale),
     leave: () => runner.leave(),
   };
 }

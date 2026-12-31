@@ -1,99 +1,72 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
-import type { DemoOptions, SessionView } from "@/lib/conversation/state";
+import type { SessionView } from "@/lib/conversation/state";
 import { cn } from "@/lib/utils";
 import { chipsFor, type ChipKey } from "./chips";
 
+/** No celular, mais que isto passa de duas linhas. */
+const FEW = 4;
+
 interface QuickRepliesProps {
   session: SessionView;
-  demo: DemoOptions;
+  signupEnabled: boolean;
   /** Os botões continuam na tela enquanto a resposta não chega: sumir com eles roubava o foco. */
   disabled: boolean;
   onChip: (chip: ChipKey) => void;
-  onSelectPersona: (personaId: string) => void;
+  /** Depois das respostas, o que o roteiro oferece. */
+  children?: ReactNode;
 }
 
-interface ReplyProps {
-  children: ReactNode;
-  /** Uma saída, e não uma resposta: fica à vista, sem o contorno de botão. */
-  subtle?: boolean;
-  disabled: boolean;
-  onClick: () => void;
-}
-
-function Reply({ children, subtle, disabled, onClick }: ReplyProps) {
-  const props = {
-    "aria-disabled": disabled,
-    onClick: () => {
-      if (!disabled) onClick();
-    },
-    children,
-  };
-  // Com pouca altura as respostas ficam em uma linha que rola, e nenhuma pode encolher.
-  return subtle ? (
-    // A margem negativa põe a palavra, e não a folga dela, na borda esquerda de todo o resto.
-    <button
-      type="button"
-      {...props}
-      className="link px-1.5 first:-ml-1.5 short:shrink-0 short:whitespace-nowrap"
-    />
-  ) : (
-    <Button
-      {...props}
-      variant="secondary"
-      // Com a margem normal do botão, o quarto serviço caía sozinho em outra linha por poucos pixels.
-      className="px-3.5 aria-disabled:animate-hold-look max-md:px-2.5 short:shrink-0 short:whitespace-nowrap"
-    />
-  );
-}
-
+/** O que o cliente pode dizer agora: balões dele que ainda não foram enviados. */
 export function QuickReplies({
   session,
-  demo,
+  signupEnabled,
   disabled,
   onChip,
-  onSelectPersona,
+  children,
 }: QuickRepliesProps) {
   const t = useTranslations("chips");
-  const chips = chipsFor(session, demo.signupEnabled);
-  const atTheDoor = session.state === "welcome" || session.state === "collecting_cpf";
-  const personas = atTheDoor ? demo.personas : [];
+  const [openedFor, setOpenedFor] = useState<string | null>(null);
+  // Cancelar não é uma resposta: fica na linha que diz em que pergunta se está (ver FlowProgress).
+  const chips = chipsFor(session, signupEnabled).filter(({ key }) => key !== "cancel");
+  if (chips.length === 0 && !children) return null;
 
-  if (chips.length === 0 && personas.length === 0) return null;
+  const showsAll = openedFor === session.state;
+  const hasMore = chips.length > FEW + 1 && !showsAll;
 
   return (
-    // Em tela larga as entradas estão no painel lateral; no celular, esta é a única porta.
     <div
-      className={cn(
-        personas.length > 0
-          ? "grid w-full grid-cols-2 gap-2"
-          : // Com pouca altura, uma linha só, que rola para o lado: três linhas de botões deixavam à
-            // vista uma frase da conversa. A folga em volta é a do contorno do foco, que seria cortado.
-            "flex flex-wrap items-center gap-2 short:-m-1.5 short:max-w-[calc(100%+0.75rem)] short:flex-nowrap short:overflow-x-auto short:p-1.5 short:[scrollbar-width:none]",
-        // Uma ou duas respostas ficam na linha do campo. Mais que isso vai para cima dele.
-        chips.length > 2 && "w-full short:w-auto",
-        atTheDoor && "md:hidden"
-      )}
       role="group"
       aria-label={t("group")}
+      // Com pouca altura, uma linha só, que rola para o lado. A folga em volta é a do contorno do foco.
+      className="flex flex-wrap justify-end gap-2 pb-2.5 pt-0.5 short:-mx-1 short:flex-nowrap short:justify-start short:overflow-x-auto short:px-1 short:[scrollbar-width:none] short:[&>*]:shrink-0 short:[&>*]:whitespace-nowrap"
     >
-      {personas.map((persona) => (
-        <Reply key={persona.id} disabled={disabled} onClick={() => onSelectPersona(persona.id)}>
-          {t.rich("sign_in_as", {
-            name: persona.primeiro_nome,
-            score: persona.score,
-            hidden: (prefix) => <span className="sr-only">{prefix}</span>,
-          })}
-        </Reply>
-      ))}
-      {chips.map(({ key, subtle }) => (
-        <Reply key={key} subtle={subtle} disabled={disabled} onClick={() => onChip(key)}>
+      {chips.map(({ key }, index) => (
+        <Button
+          key={key}
+          variant="reply"
+          aria-disabled={disabled}
+          onClick={() => {
+            if (!disabled) onChip(key);
+          }}
+          className={cn(
+            // Uma espera curta não muda a cara do botão: ele só se apaga se ela durar.
+            "aria-disabled:delay-500",
+            hasMore && index >= FEW && "max-md:hidden"
+          )}
+        >
           {t(`${key}.label`)}
-        </Reply>
+        </Button>
       ))}
+      {hasMore && (
+        <Button variant="reply" onClick={() => setOpenedFor(session.state)} className="md:hidden">
+          {t("all")}
+        </Button>
+      )}
+      {children}
     </div>
   );
 }

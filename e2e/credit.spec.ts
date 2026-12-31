@@ -58,9 +58,9 @@ test.describe("proposta em aberto, no celular", SAFARI, () => {
     await field.fill("4500");
     await field.press("Enter");
 
-    const card = page.getByRole("group", { name: copy.credit.kind.limit_increase });
+    const card = page.getByRole("group", { name: copy.credit.confirm.title.limit_increase });
     const confirm = card.getByRole("button", { name: copy.credit.confirm.confirm });
-    await expect(card).toContainText(copy.credit.confirm.expected.approved);
+    await expect(card).toContainText(copy.credit.confirm.nothing_yet);
     await expect(confirm).toBeInViewport();
     expect((await confirm.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     // Um "Sim" nos atalhos seria um segundo caminho para a mesma confirmação.
@@ -106,7 +106,7 @@ test.describe("proposta em aberto, no celular", SAFARI, () => {
   test("vence na tela parada, e a conversa continua", async ({ page, api, copy, home }) => {
     await page.clock.install();
     await resume(page, api, home, { proposed_action: proposal() });
-    const card = page.getByRole("group", { name: copy.credit.kind.limit_increase });
+    const card = page.getByRole("group", { name: copy.credit.confirm.title.limit_increase });
     await expect(card.getByRole("button")).toHaveCount(2);
 
     await page.clock.fastForward("11:00");
@@ -125,7 +125,7 @@ test("sem resposta do servidor, a proposta continua e repetir usa o mesmo id", a
   const proposed_action = proposal();
   await resume(page, api, home, { proposed_action });
   await api.reply("unified/actions/acao-1", { detail: "" }, 503);
-  const card = page.getByRole("group", { name: copy.credit.kind.limit_increase });
+  const card = page.getByRole("group", { name: copy.credit.confirm.title.limit_increase });
   const confirm = card.getByRole("button", { name: copy.credit.confirm.confirm });
   await confirm.click();
   await expect(card).toContainText(copy.credit.confirm.unanswered);
@@ -140,7 +140,7 @@ test("sem resposta do servidor, a proposta continua e repetir usa o mesmo id", a
 
 test("um erro depois do clique não vira promessa de que nada mudou", async ({ page, api, copy, home }) => {
   await resume(page, api, home, { proposed_action: proposal() });
-  const card = page.getByRole("group", { name: copy.credit.kind.limit_increase });
+  const card = page.getByRole("group", { name: copy.credit.confirm.title.limit_increase });
   const confirm = card.getByRole("button", { name: copy.credit.confirm.confirm });
   const answers = [
     { status: 500, body: '{"detail":{"code":"internal_error","message":"Falhou."}}' },
@@ -178,7 +178,7 @@ test("depois da despedida o comprovante fica, sem botões que só dariam erro", 
   home,
 }) => {
   await resume(page, api, home, { decision: decision() });
-  await expect(page.getByRole("button", { name: copy.credit.simulator.open })).toBeVisible();
+  await expect(page.getByRole("button", { name: copy.credit.decision.see_why })).toBeVisible();
   const bye = { state: "goodbye", authenticated: false, message: api.replies.goodbye } as const;
   await api.reply("unified/chat", api.signedIn(bye));
   const field = page.getByRole("textbox", { name: copy.composer.label });
@@ -186,7 +186,7 @@ test("depois da despedida o comprovante fica, sem botões que só dariam erro", 
   await field.press("Enter");
   await expect(page.getByRole("log")).toContainText(api.replies.goodbye.slice(0, 20));
   await expect(page.getByRole("article")).toBeVisible();
-  await expect(page.getByRole("button", { name: copy.credit.simulator.open })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: copy.credit.decision.see_why })).toHaveCount(0);
   await expect(page.getByRole("button", { name: copy.credit.review.open })).toHaveCount(0);
 });
 
@@ -210,7 +210,7 @@ for (const [width, height] of [[320, 568], [375, 812], [768, 1024], [1280, 800]]
         await page.getByRole("button", { name: copy.credit.review.open }).click();
         await expectAccessible(page);
 
-        await page.getByRole("button", { name: copy.credit.simulator.open }).click();
+        await page.getByRole("button", { name: copy.credit.decision.see_why }).click();
         // A primeira conta chega e a folha cresce. Um clique no meio disso cai onde a caixa estava.
         await expect(page.getByText(copy.credit.simulator.outcome.denied)).toBeInViewport();
         await page.getByRole("checkbox", { name: copy.credit.simulator.with_interview }).check();
@@ -254,7 +254,7 @@ for (const width of [320, 1280]) {
     await expect(receipt.locator("dl").first()).toContainText(api.locale === "en" ? "$5,000.00" : "US$\u00a05.000,00");
     await expectSound(page);
 
-    await page.getByRole("button", { name: copy.credit.simulator.open }).click();
+    await page.getByRole("button", { name: copy.credit.decision.see_why }).click();
     await expect(page.getByText(copy.credit.simulator.outcome.denied)).toBeInViewport();
     await page.getByRole("checkbox", { name: copy.credit.simulator.with_interview }).check();
     const work = page.getByRole("group", { name: copy.credit.simulator.employment });
@@ -271,7 +271,7 @@ test("com a letra em 200%, o resultado da simulação não cobre os campos", asy
   await page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
   await expectNoSidewaysScroll(page);
 
-  await page.getByRole("button", { name: copy.credit.simulator.open }).click();
+  await page.getByRole("button", { name: copy.credit.decision.see_why }).click();
   const amount = page.getByRole("textbox", { name: copy.credit.simulator.amount });
   await expect(page.getByText(copy.credit.simulator.outcome.denied)).toBeAttached();
   const onTop = await amount.evaluate((field) => {
@@ -339,10 +339,10 @@ test.describe("simulador", SAFARI, () => {
     });
     await resume(page, api, home, { decision: decision() });
 
-    const open = page.getByRole("button", { name: copy.credit.simulator.open });
+    const open = page.getByRole("button", { name: copy.credit.decision.see_why });
     await open.focus();
     await page.keyboard.press("Enter");
-    const sheet = page.getByRole("dialog", { name: copy.credit.simulator.title });
+    const sheet = page.getByRole("dialog", { name: copy.credit.decision.why });
     await expect(sheet).toContainText(copy.credit.simulator.note);
     await expect.poll(() => api.callsTo("credit/simulate").length).toBe(1);
 
@@ -369,7 +369,7 @@ test.describe("simulador", SAFARI, () => {
   }) => {
     await api.reply("credit/simulate", SIMULATION);
     await resume(page, api, home, { decision: decision() });
-    await page.getByRole("button", { name: copy.credit.simulator.open }).click();
+    await page.getByRole("button", { name: copy.credit.decision.see_why }).click();
     const sheet = page.getByRole("dialog");
     await expect(sheet).toContainText(copy.credit.simulator.outcome.denied);
 
@@ -392,7 +392,7 @@ test.describe("simulador", SAFARI, () => {
   }) => {
     await api.notOffered("credit/simulate");
     await resume(page, api, home, { decision: decision() });
-    await page.getByRole("button", { name: copy.credit.simulator.open }).click();
+    await page.getByRole("button", { name: copy.credit.decision.see_why }).click();
     const alert = page.getByRole("dialog").getByRole("alert");
     await expect(alert).toContainText(copy.credit.simulator.failure.unexpected);
     await page.getByRole("button", { name: copy.sheet.close }).click();

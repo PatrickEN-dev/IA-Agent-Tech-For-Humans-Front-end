@@ -1,106 +1,104 @@
 "use client";
 
-import type { ComponentProps } from "react";
-import { useLocale, useTranslations } from "next-intl";
-import { formatAmount } from "@/lib/format";
+import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { useMoney } from "@/lib/country/CountryProvider";
 import { cn } from "@/lib/utils";
 import type { DemoPersona } from "@/types/api";
 
 const GOALS = ["denied", "review", "approved", "at_ceiling"] as const;
 
-/**
- * As medidas são em letras, para a tabela crescer com o texto. Sem lugar para as quatro colunas, os números
- * vão para baixo do nome. Sem lugar nem para eles, cada um tem a sua linha, com o nome da coluna à vista.
- */
-const COLUMNS =
-  "gap-x-1.5 text-md leading-[1.4] [@container_(min-width:13em)]:grid-cols-[2.6em_1fr_1fr] [@container_(min-width:19em)]:grid-cols-[minmax(0,1fr)_2.6em_4.6em_4.6em]";
-const FIGURE = "whitespace-nowrap text-right tabular-nums";
-const FIRST_FIGURE = "[@container_(min-width:13em)_and_(max-width:18.99em)]:text-left";
-
-function Figure({ label, className, children }: ComponentProps<"span"> & { label: string }) {
-  return (
-    <span className={cn(FIGURE, className)}>
-      <span className="float-left text-ink-2 [@container_(min-width:13em)]:sr-only">{label}</span>{" "}
-      {children}
-    </span>
-  );
-}
-
-interface PersonaRowProps {
-  persona: DemoPersona;
+interface ContactRowProps {
+  /** O que vai no círculo: a inicial de um cliente, ou um desenho. */
+  mark: ReactNode;
+  name: string;
+  /** A conversa é com este cliente. */
+  current?: boolean;
   disabled?: boolean;
-  onSelect: (personaId: string) => void;
+  onClick: () => void;
+  children?: ReactNode;
 }
 
-function PersonaRow({ persona, disabled, onSelect }: PersonaRowProps) {
-  const t = useTranslations("entry");
-  const locale = useLocale();
-  const goal = GOALS.find((known) => known === persona.goal_code);
-
+/** Uma linha da lista, como a de um contato: a linha inteira se aperta. */
+export function ContactRow({
+  mark,
+  name,
+  current,
+  disabled,
+  onClick,
+  children,
+}: ContactRowProps) {
+  const t = useTranslations("persona");
   return (
     <button
       type="button"
+      aria-current={current || undefined}
       aria-disabled={disabled}
       onClick={() => {
-        if (!disabled) onSelect(persona.id);
+        if (!disabled) onClick();
       }}
       className={cn(
-        "grid",
-        COLUMNS,
-        // O realce passa da coluna dos dois lados, para o texto dentro dele ficar na linha do resto. Em `px`,
-        // como a margem da página: em `rem`, com a letra em 200%, ele passava dela e a tela rolava de lado.
-        "-mx-[12px] w-[calc(100%+24px)] px-[12px] pb-[9px] pt-2 text-left focus-visible:outline-offset-[-3px]",
+        "flex min-h-16 w-full items-center gap-3.5 px-5 py-2 text-left focus-visible:outline-offset-[-3px] md:px-6",
         disabled ? "cursor-default text-ink-2" : "hover:bg-quiet"
       )}
     >
-      <span className="col-span-full [@container_(min-width:19em)]:col-span-1">
-        <span className={cn("font-semibold [overflow-wrap:anywhere]", !disabled && "link-inline")}>
-          {persona.nome}
+      <span
+        aria-hidden="true"
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-bubble font-semibold forced-colors:border"
+      >
+        {mark}
+      </span>
+      <span className="min-w-0 flex-1 text-sm text-ink-2">
+        <span
+          className={cn("text-base font-semibold [overflow-wrap:anywhere]", !disabled && "text-ink")}
+        >
+          {name}
         </span>
-      </span>{" "}
-      <Figure label={t("column.score")} className={FIRST_FIGURE}>
-        {persona.score}
-      </Figure>{" "}
-      <Figure label={t("column.limit")}>{formatAmount(persona.limite_atual, locale)}</Figure>{" "}
-      <Figure label={t("column.ceiling")}>
-        {formatAmount(persona.max_limit_for_score, locale)}
-      </Figure>{" "}
-      {goal && <span className="col-span-full text-sm text-ink-2">{t(`goal.${goal}`)}</span>}
+        {current && <span> · {t("current")}</span>}
+        {children}
+      </span>
     </button>
   );
 }
 
-interface PersonaListProps extends Pick<PersonaRowProps, "disabled" | "onSelect"> {
-  personas: DemoPersona[];
+function PersonaRow({
+  persona,
+  ...row
+}: { persona: DemoPersona } & Pick<ContactRowProps, "current" | "disabled" | "onClick">) {
+  const t = useTranslations();
+  const money = useMoney(persona.country);
+  const goal = GOALS.find((known) => known === persona.goal_code);
+
+  return (
+    <ContactRow {...row} mark={persona.nome.charAt(0)} name={persona.nome}>
+      {goal && <span className="block">{t(`entry.goal.${goal}`)}</span>}
+      <span className="block">{t("persona.limit", { amount: money(persona.limite_atual) })}</span>
+    </ContactRow>
+  );
 }
 
-/**
- * Os clientes de demonstração, cada um com os números e o que ele mostra. A moeda está no texto acima da
- * lista. Os nomes das colunas são só para os olhos: cada botão diz os seus ao leitor de tela.
- */
-export function PersonaList({ personas, disabled, onSelect }: PersonaListProps) {
-  const t = useTranslations("entry.column");
+interface PersonaListProps {
+  personas: DemoPersona[];
+  /** O primeiro nome de quem está dentro. */
+  current: string | null;
+  disabled?: boolean;
+  onSelect: (persona: DemoPersona) => void;
+}
+
+/** Os clientes de demonstração, cada um com o que ele mostra e o limite de hoje. */
+export function PersonaList({ personas, current, disabled, onSelect }: PersonaListProps) {
   return (
-    <div className="[container-type:inline-size]">
-      <div
-        aria-hidden="true"
-        className={cn(
-          COLUMNS,
-          "hidden border-b-2 border-ink pb-1.5 text-ink-2 [@container_(min-width:13em)]:grid"
-        )}
-      >
-        <span className="hidden text-sm [@container_(min-width:19em)]:inline">{t("customer")}</span>
-        <span className={cn(FIGURE, FIRST_FIGURE, "text-sm")}>{t("score")}</span>
-        <span className={cn(FIGURE, "text-sm")}>{t("limit")}</span>
-        <span className={cn(FIGURE, "text-sm")}>{t("ceiling")}</span>
-      </div>
-      <ul className="mt-1.5">
-        {personas.map((persona) => (
-          <li key={persona.id}>
-            <PersonaRow persona={persona} disabled={disabled} onSelect={onSelect} />
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ul role="list">
+      {personas.map((persona) => (
+        <li key={persona.id}>
+          <PersonaRow
+            persona={persona}
+            current={persona.primeiro_nome === current}
+            disabled={disabled}
+            onClick={() => onSelect(persona)}
+          />
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -21,10 +21,10 @@ export function CaseResult({ item }: { item: ReviewCase }) {
 
   return (
     <div>
-      <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-bold">
+      <h2 ref={headingRef} tabIndex={-1} className="text-xl font-semibold">
         {t(statusOf(item) === "approved" ? "done.approved" : "done.rejected")}
       </h2>
-      <p className="mt-2">
+      <p className="mt-1.5">
         {after === before
           ? t("done.limit_kept", { limit: money(after) })
           : t("done.limit_changed", { before: money(before), after: money(after) })}{" "}

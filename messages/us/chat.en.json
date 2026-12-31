@@ -18,7 +18,7 @@
     }
   },
   "composer": {
-    "notice": "Demo with made-up data. Never type your Social Security number here.",
+    "notice": "Never type your Social Security number.",
     "placeholder": {
       "cep": "State",
       "amount": "Amount in dollars",
@@ -26,7 +26,6 @@
       "signup_cep": "State"
     },
     "hint": {
-      "cpf": "It starts with AG, like AG-4827-1936.",
       "date": "Day first, then month and year. Example: 15/05/1990 is May 15, 1990.",
       "limit": "Examples: 5k, 5 thousand or 5,000.",
       "income": "Per year or per month. You can leave out alimony or child support.",

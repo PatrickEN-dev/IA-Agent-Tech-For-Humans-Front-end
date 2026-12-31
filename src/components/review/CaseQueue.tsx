@@ -21,26 +21,24 @@ function QueuedCase({ item, isSelected, onSelect }: QueuedCaseProps) {
       aria-current={isSelected ? "true" : undefined}
       onClick={onSelect}
       className={cn(
-        // O fundo passa da coluna, para o texto dentro dele ficar na linha do título da página. Em `px`, como a
-        // margem que ele ocupa.
-        "-ml-gutter block w-[calc(100%+40px)] px-gutter pb-4 pt-3.5 text-left leading-[1.4] md:ml-[-16px] md:w-[calc(100%+16px)] md:px-[16px]",
-        isSelected
-          ? // A orelha da folha aberta. O foco fica por dentro: a tinta dela não se lê na mesa escura.
-            "paper paper-copy focus-visible:outline-offset-[-6px]"
-          : "hover:bg-quiet"
+        "block w-full rounded-lg px-[16px] py-3 text-left",
+        isSelected ? "forced-fill bg-bubble" : "hover:bg-bubble/60"
       )}
     >
-      <span
-        className={cn("block font-bold [overflow-wrap:anywhere]", !isSelected && "link-inline")}
-      >
+      <span className="block font-semibold [overflow-wrap:anywhere]">
         {item.customer_name || t("unnamed")}
       </span>
       {item.requested !== null && (
         <span className="block tabular-nums [overflow-wrap:anywhere]">{money(item.requested)}</span>
       )}
-      <span className="block text-sm leading-[1.4] text-ink-2">{t(`status.${statusOf(item)}`)}</span>
-      <span className="block text-sm leading-[1.4] tabular-nums text-ink-2">
-        {dateTime(item.created_at)}
+      <span
+        className={cn(
+          "flex flex-wrap justify-between gap-x-3 text-sm text-ink-2",
+          isSelected && "forced-colors:text-inherit"
+        )}
+      >
+        <span>{t(`status.${statusOf(item)}`)}</span>
+        <span className="tabular-nums">{dateTime(item.created_at)}</span>
       </span>
     </button>
   );
@@ -52,18 +50,15 @@ interface CaseQueueProps {
   onSelect: (protocol: string) => void;
 }
 
-/** Os pedidos soltos na mesa. O que está aberto tem a cor da folha dele, e encosta nela. */
+/** Os pedidos como uma lista de conversas. O que está aberto fica em cinza. */
 export function CaseQueue({ cases, selected, onSelect }: CaseQueueProps) {
   const t = useTranslations("review");
   return (
-    // No celular, um pedido só repetiria o cabeçalho que vem logo abaixo.
-    <nav
-      aria-label={t("queue")}
-      className={cn("min-[1100px]:pt-[26px]", cases.length === 1 && "max-md:hidden")}
-    >
-      <ul className="md:flex md:flex-wrap md:items-end md:gap-x-4 min-[1100px]:block">
+    // Sem lugar ao lado, um pedido só repetiria o cabeçalho que vem logo abaixo.
+    <nav aria-label={t("queue")} className={cn(cases.length === 1 && "max-[1099px]:hidden")}>
+      <ul className="space-y-1">
         {cases.map((item) => (
-          <li key={item.protocol} className="min-w-0">
+          <li key={item.protocol}>
             <QueuedCase
               item={item}
               isSelected={item.protocol === selected}

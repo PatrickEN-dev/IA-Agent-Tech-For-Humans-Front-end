@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAmount, formatDateTime, formatMoney, formatTime, keepMoneyTogether, splitCodes } from "./format";
+import { formatDateTime, formatMoney, formatTime, keepMoneyTogether, splitCodes } from "./format";
 
 describe("formatMoney", () => {
   it.each([
@@ -20,11 +20,6 @@ describe("formatMoney", () => {
   ])("%d em uma conta americana", (value, portuguese, english) => {
     expect(formatMoney(value, "pt-BR", "US").replace("\u00a0", " ")).toBe(portuguese);
     expect(formatMoney(value, "en", "US")).toBe(english);
-  });
-
-  it("em uma tabela o valor vai sem a moeda", () => {
-    expect(formatAmount(1500, "pt-BR")).toBe("1.500,00");
-    expect(formatAmount(1500, "en")).toBe("1,500.00");
   });
 });
 

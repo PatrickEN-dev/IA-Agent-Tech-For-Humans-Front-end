@@ -23,18 +23,18 @@ export function ConversationResults({ report }: { report: ConversationReport }) 
 
   return (
     <section>
-      <h3 className="mb-1 text-2xl font-bold">{t("conversations.title")}</h3>
+      <h3 className="mb-1 text-xl font-semibold">{t("conversations.title")}</h3>
       <Text>{t("conversations.text", { runs: report.modes.length, hostile: runs })}</Text>
       <table role="table" className="mt-4 w-full text-left max-sm:block">
         <thead role="rowgroup" className="max-sm:block">
-          <tr role="row" className={`border-b-2 border-ink ${ROW}`}>
+          <tr role="row" className={`border-b border-line ${ROW}`}>
             <td role="cell" className="max-sm:hidden" />
             {LANGUAGES.map((lang) => (
               <th
                 key={lang}
                 role="columnheader"
                 scope="col"
-                className="p-0 pb-1.5 font-bold sm:pl-6 sm:text-right"
+                className="p-0 pb-2 font-semibold sm:pl-6 sm:text-right"
               >
                 {t(`language.${lang}`)}
               </th>
@@ -47,7 +47,7 @@ export function ConversationResults({ report }: { report: ConversationReport }) 
               <th
                 role="rowheader"
                 scope="row"
-                className="px-0 pb-2.5 pt-2 font-normal max-sm:col-span-2 max-sm:pb-0"
+                className="px-0 py-3 font-normal max-sm:col-span-2 max-sm:pb-0"
               >
                 {t(`conversations.${row}.label`)}
                 <span className="block text-sm text-ink-2">{t(`conversations.${row}.hint`)}</span>
@@ -56,7 +56,7 @@ export function ConversationResults({ report }: { report: ConversationReport }) 
                 <td
                   key={LANGUAGES[index]}
                   role="cell"
-                  className="p-0 font-semibold tabular-nums max-sm:pb-2 max-sm:pt-1 sm:whitespace-nowrap sm:pl-6 sm:text-right"
+                  className="p-0 font-semibold tabular-nums max-sm:pb-3 max-sm:pt-1 sm:whitespace-nowrap sm:pl-6 sm:text-right"
                 >
                   {t("conversations.count", counts[row])}
                 </td>

@@ -11,7 +11,7 @@ import { exportFor } from "@/lib/country/export";
 import { saveJson } from "@/lib/download";
 import { accountApi } from "@/services/people.service";
 import type { SupportCase } from "@/types/api";
-import { PanelAction } from "./PanelAction";
+import { SheetRow } from "./SheetRow";
 
 interface YourDataProps {
   session: SessionView;
@@ -43,9 +43,9 @@ function ConfirmDelete({
       tabIndex={-1}
       role="group"
       aria-labelledby={titleId}
-      className="paper hang mt-3 scroll-mb-4 py-4"
+      className="paper mx-5 mt-2 scroll-mb-4 p-4 md:mx-6"
     >
-      <p id={titleId} className="font-bold">
+      <p id={titleId} className="font-semibold">
         {t("confirm_title")}
       </p>
       <p className="mt-1 text-sm">{t("confirm_text")}</p>
@@ -95,7 +95,7 @@ function SupportCases({ cases }: { cases: SupportCase[] }) {
   const [latest] = cases;
   if (!latest) return null;
   return (
-    <p className="mt-1.5 text-sm">
+    <p className="mt-1.5 text-sm text-ink-2">
       {t.rich("cases", {
         count: cases.length,
         kind: t(`case_kind.${latest.kind}`),
@@ -154,34 +154,35 @@ export function YourData({ session, pending, onReset, onDeleted }: YourDataProps
     });
 
   return (
-    <section>
-      <h2 className="font-bold">{t("title")}</h2>
-      <p className="mt-0.5 text-sm text-ink-2 [overflow-wrap:anywhere]">
-        {account === "sandbox" && name ? t("sandbox", { name }) : t("signup")}
-      </p>
-      <SupportCases cases={cases} />
-      <ul className="mt-1">
+    <section className="pb-6">
+      <div className="px-5 pb-3 md:px-6">
+        <p className="text-ink-2 [overflow-wrap:anywhere]">
+          {account === "sandbox" && name ? t("sandbox", { name }) : t("signup")}
+        </p>
+        <SupportCases cases={cases} />
+      </div>
+      <ul role="list">
+        <li>
+          <SheetRow aria-disabled={waiting} onClick={download}>
+            {t("download")}
+          </SheetRow>
+        </li>
         {account === "sandbox" && (
           <li>
-            <PanelAction aria-disabled={waiting} onClick={() => !waiting && onReset()}>
+            <SheetRow aria-disabled={waiting} onClick={() => !waiting && onReset()}>
               {t("reset")}
-            </PanelAction>
+            </SheetRow>
           </li>
         )}
         <li>
-          <PanelAction aria-disabled={waiting} onClick={download}>
-            {t("download")}
-          </PanelAction>
-        </li>
-        <li>
-          <PanelAction
+          <SheetRow
             ref={deleteRef}
             aria-disabled={waiting}
             aria-expanded={confirming}
             onClick={() => !waiting && setConfirming(true)}
           >
             {t("delete")}
-          </PanelAction>
+          </SheetRow>
         </li>
       </ul>
       {confirming && (
@@ -196,7 +197,7 @@ export function YourData({ session, pending, onReset, onDeleted }: YourDataProps
         />
       )}
       {notice && (
-        <p role="alert" className="mt-2 text-sm font-semibold text-fail">
+        <p role="alert" className="px-5 pt-2 font-semibold text-fail md:px-6">
           {notice}
         </p>
       )}

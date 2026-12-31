@@ -72,9 +72,9 @@ test.describe("em um celular pequeno", () => {
 
   const WELCOME = {
     "/pt":
-      "Olá! Bem-vindo ao Banco Ágil!\n\nSou seu assistente virtual e posso ajudar com:\n- Consultar limite de crédito\n- Solicitar aumento de limite\n- Cotação de moedas\n- Atualizar perfil financeiro\n\nPara começar, preciso validar sua identidade.\nQual é o seu CPF?",
+      "Olá! Bem-vindo ao Cimbre!\n\nSou seu assistente virtual e posso ajudar com:\n- Consultar limite de crédito\n- Solicitar aumento de limite\n- Cotação de moedas\n- Atualizar perfil financeiro\n\nPara começar, preciso validar sua identidade.\nQual é o seu CPF?",
     "/en":
-      "Hello! Welcome to Banco Ágil!\n\nI'm your virtual assistant and I can help you with:\n- Check your credit limit\n- Request a limit increase\n- Exchange rates\n- Update your financial profile\n\nFirst, I need to confirm who you are.\nWhat is your CPF (Brazilian tax ID)?",
+      "Hello! Welcome to Cimbre!\n\nI'm your virtual assistant and I can help you with:\n- Check your credit limit\n- Request a limit increase\n- Exchange rates\n- Update your financial profile\n\nFirst, I need to confirm who you are.\nWhat is your CPF (Brazilian tax ID)?",
   };
 
   /** Distância entre o fim do texto e o fim da área visível da lista: negativa se está escondido. */
@@ -158,7 +158,7 @@ test("em um notebook baixo, o fim do painel lateral ainda é alcançável", asyn
   await page.goto(home);
   await page.getByRole("button", { name: /Patricia Souza/ }).click();
   // O que o assistente nunca pede é o último texto do painel de quem já entrou.
-  const safety = page.getByText(copy.panel.safety_text);
+  const safety = page.getByText(copy.about.safety);
   await safety.scrollIntoViewIfNeeded();
   await expect(safety).toBeInViewport({ ratio: 1 });
 });

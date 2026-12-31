@@ -1,7 +1,7 @@
 import { readableTrace } from "@/lib/demo/trace";
 import type { Decision } from "@/types/api";
 import type { ChatMessage } from "@/types/chat";
-import type { ConversationState, SessionView } from "./state";
+import type { ConversationState } from "./state";
 
 export type ConnectionStatus = "connecting" | "online" | "offline";
 
@@ -14,10 +14,6 @@ export function connectionOf(state: ConversationState): ConnectionStatus {
   return state.phase === "ready" ? "online" : "connecting";
 }
 
-export function isFlowOpen(session: SessionView): boolean {
-  return session.available_actions.includes(CANCEL_ACTION);
-}
-
 /** Se há bastidores para mostrar. Fora do modo demo o back-end nunca manda. */
 export function hasTrace(messages: ChatMessage[]): boolean {
   return messages.some(
@@ -28,11 +24,6 @@ export function hasTrace(messages: ChatMessage[]): boolean {
 export function lastDecisionOf(messages: ChatMessage[]): Decision | null {
   const decided = messages.findLast((message) => message.role === "assistant" && message.decision);
   return decided?.role === "assistant" ? decided.decision : null;
-}
-
-/** Protocolo da última decisão, que dá para consultar na API. Sem decisão, não há protocolo. */
-export function lastProtocolOf(messages: ChatMessage[]): string | null {
-  return lastDecisionOf(messages)?.protocol ?? null;
 }
 
 /** Alguém já escreveu ou entrou. Antes disso a conversa não é de ninguém, e pode trocar de país. */

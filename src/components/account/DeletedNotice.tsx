@@ -12,7 +12,7 @@ export function DeletedNotice() {
     <p
       ref={ref}
       tabIndex={-1}
-      className="column shrink-0 py-3 font-semibold focus-visible:outline-offset-[-3px]"
+      className="shrink-0 px-4 py-3 text-center text-sm font-semibold focus-visible:outline-offset-[-3px]"
     >
       {t("deleted")}
     </p>

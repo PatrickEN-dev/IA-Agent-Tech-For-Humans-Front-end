@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { FullPageNotice } from "@/components/ui/FullPageNotice";
 import { applyTheme } from "@/lib/theme";
 import type { Locale } from "@/types/api";
-import { archivo } from "./fonts";
+import { figtree } from "./fonts";
 import "./globals.css";
 
 /**
@@ -38,7 +38,7 @@ export default function GlobalError() {
   useLayoutEffect(applyTheme, []);
 
   return (
-    <html lang={locale} className={archivo.variable} suppressHydrationWarning>
+    <html lang={locale} className={figtree.variable} suppressHydrationWarning>
       <head>
         <title>{title}</title>
       </head>

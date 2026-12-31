@@ -38,7 +38,7 @@ export function pageMetadata(page: {
     url: `${getPathname({ href: "/", locale })}/opengraph-image`,
     width: 1200,
     height: 630,
-    alt: "Banco Ágil",
+    alt: "Cimbre",
   };
 
   return {
@@ -47,7 +47,7 @@ export function pageMetadata(page: {
     alternates: { canonical: url, languages: languageAlternates(path) },
     openGraph: {
       type: "website",
-      siteName: "Banco Ágil",
+      siteName: "Cimbre",
       title,
       description,
       url,

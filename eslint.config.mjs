@@ -12,7 +12,7 @@ export default defineConfig([
     files: ["src/app/**/*.tsx", "src/components/**/*.tsx"],
     rules: {
       // Texto fixo no JSX não passa pelo catálogo e aparece em português para todo mundo.
-      "react/jsx-no-literals": ["error", { allowedStrings: ["Banco Ágil", "BA", "·", "…", ".", " "] }],
+      "react/jsx-no-literals": ["error", { allowedStrings: ["Cimbre", "BA", "·", "…", ".", " "] }],
       // A regra acima não olha atributos, e estes também são lidos ou vistos pelo cliente.
       "no-restricted-syntax": [
         "error",

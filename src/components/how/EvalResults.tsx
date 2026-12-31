@@ -25,22 +25,22 @@ import {
 import { RemoteNotice } from "./RemoteNotice";
 import { Text } from "./Section";
 
-/** Cheio é o que a regra respondeu. Só o contorno é o que ela deixou em aberto. */
+/** Escuro é o que a regra acertou, claro o que ela deixou em aberto e vermelho o que errou. */
 const FILL = {
   right: "forced-fill bg-ink",
-  abstained: "border-[1.5px] border-control",
+  abstained: "bg-band forced-colors:border",
   wrong: "bg-fail forced-colors:border-[3px]",
 };
 
 /** O texto que acompanha um número: a margem, a ressalva, o que ele não diz. */
 function Note({ children }: { children: ReactNode }) {
-  return <p className="max-w-[45em] text-pretty text-sm text-ink-2">{children}</p>;
+  return <p className="max-w-[45em] text-sm text-ink-2">{children}</p>;
 }
 
 /** Desenho: os mesmos números estão escritos logo abaixo. */
 function OutcomeBar({ counts }: { counts: Counts }) {
   return (
-    <div className="mt-1.5 flex h-3 gap-0.5" aria-hidden="true">
+    <div className="mt-2 flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
       {OUTCOMES.filter((outcome) => counts[outcome] > 0).map((outcome) => (
         <div key={outcome} className={FILL[outcome]} style={{ flex: `${counts[outcome]} 0 0` }} />
       ))}
@@ -59,15 +59,15 @@ function UnreadSuite({ suite }: { suite: EvalSuite }) {
       <p className="tabular-nums">
         {t.rich("unread.understood", {
           value: percent(counts.right, counts.total),
-          big: (value) => <strong className="text-2xl font-bold">{value}</strong>,
+          big: (value) => <strong className="text-4xl font-semibold">{value}</strong>,
         })}
       </p>
       <OutcomeBar counts={counts} />
-      <dl className="mt-3 border-t-2 border-ink">
+      <dl className="mt-2">
         {OUTCOMES.map((outcome) => (
-          <div key={outcome} className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line py-1.5">
+          <div key={outcome} className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line py-2.5">
             <dt className="flex items-baseline gap-2">
-              <span aria-hidden="true" className={cn("h-3 w-3 shrink-0", FILL[outcome])} />
+              <span aria-hidden="true" className={cn("h-2.5 w-2.5 shrink-0 rounded-full", FILL[outcome])} />
               {t(`outcome.${outcome}.label`)}
             </dt>
             <dd className="ml-auto flex gap-x-3 whitespace-nowrap tabular-nums">
@@ -79,7 +79,7 @@ function UnreadSuite({ suite }: { suite: EvalSuite }) {
           </div>
         ))}
       </dl>
-      <div className="mt-2.5 space-y-1">
+      <div className="mt-3 space-y-1">
         <Note>{t(`unread.${nameOf(suite)}`)}</Note>
         {unseen && (
           <Note>
@@ -107,7 +107,7 @@ function OtherSuites({ lang, suites }: LanguageSuites) {
   const actions = suites.reduce((sum, suite) => sum + suite.wrong_action, 0);
   return (
     <section className="space-y-7">
-      <h4 className="-mb-5 font-bold">{t(`language.${lang}`)}</h4>
+      <h4 className="-mb-5 font-semibold">{t(`language.${lang}`)}</h4>
       {suites.slice(1).map((suite) => (
         <UnreadSuite key={suite.file} suite={suite} />
       ))}
@@ -124,12 +124,12 @@ function Unread({ suites }: { suites: EvalSuite[] }) {
 
   return (
     <section>
-      <h3 className="mb-1 text-2xl font-bold">{t("unread.title")}</h3>
+      <h3 className="mb-1 text-xl font-semibold">{t("unread.title")}</h3>
       <Text>{t("unread.text")}</Text>
-      <div className="mt-4 grid grid-cols-1 gap-x-10 gap-y-8 md:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-2">
         {languages.map(({ lang, suites: [first] }) => (
           <section key={lang}>
-            <h4 className="font-bold">{t(`language.${lang}`)}</h4>
+            <h4 className="font-semibold">{t(`language.${lang}`)}</h4>
             <UnreadSuite suite={first} />
           </section>
         ))}
@@ -145,7 +145,7 @@ function Unread({ suites }: { suites: EvalSuite[] }) {
         ))}
       </ul>
       <Disclosure summary={t("unread.others")}>
-        <div className="grid grid-cols-1 gap-x-10 gap-y-8 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-2">
           {languages.map((language) => (
             <OtherSuites key={language.lang} {...language} />
           ))}
@@ -179,14 +179,14 @@ function Development({ report: { suites, slots } }: { report: EvalReport }) {
             className="w-full max-w-[40em] text-left max-sm:block"
           >
             <thead role="rowgroup" className="align-bottom text-sm text-ink-2 max-sm:block">
-              <tr role="row" className={`border-b-2 border-ink ${ROW}`}>
+              <tr role="row" className={`border-b border-line ${ROW}`}>
                 <td role="cell" className="max-sm:hidden" />
                 {COLUMNS.map((name) => (
                   <th
                     key={name}
                     role="columnheader"
                     scope="col"
-                    className="p-0 pb-1.5 font-normal sm:pl-4 sm:text-right"
+                    className="p-0 pb-2 font-normal sm:pl-4 sm:text-right"
                   >
                     {t(`development.column.${name}`)}
                   </th>
@@ -203,7 +203,7 @@ function Development({ report: { suites, slots } }: { report: EvalReport }) {
                   <th
                     role="rowheader"
                     scope="row"
-                    className="px-0 py-1.5 font-normal max-sm:col-span-full max-sm:pb-0"
+                    className="px-0 py-2.5 font-normal max-sm:col-span-full max-sm:pb-0"
                   >
                     {t(`language.${lang}`)}
                   </th>
@@ -211,7 +211,7 @@ function Development({ report: { suites, slots } }: { report: EvalReport }) {
                     <td
                       key={name}
                       role="cell"
-                      className="px-0 py-1.5 font-semibold tabular-nums sm:pl-4 sm:text-right"
+                      className="px-0 py-2.5 font-semibold tabular-nums sm:pl-4 sm:text-right"
                     >
                       {t("count", { value: counts[name] })}
                     </td>
@@ -258,11 +258,11 @@ function Report({ report }: { report: EvalReport }) {
   const { conversations } = report;
 
   return (
-    <div className="space-y-10 pt-4">
+    <div className="space-y-12 pt-4">
       <Unread suites={report.suites} />
       {conversations && <ConversationResults report={conversations} />}
       <section className="space-y-2">
-        <h3 className="text-2xl font-bold">{t("misses_title")}</h3>
+        <h3 className="text-xl font-semibold">{t("misses_title")}</h3>
         {misses.length > 0 ? <Misses misses={misses} /> : <Text>{t("no_misses")}</Text>}
         {withheld > 0 && <Text>{t("withheld", { count: withheld })}</Text>}
       </section>

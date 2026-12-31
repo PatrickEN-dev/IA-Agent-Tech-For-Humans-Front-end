@@ -5,18 +5,21 @@ import { cn } from "@/lib/utils";
 /**
  * Também para links que se comportam como botão.
  *
- * As cores são as do lugar em que o botão está: o mesmo serve na página e em cima de uma folha. O contorno do
- * foco é o de globals.css. Indisponível é tracejado, e não apagado, para continuar legível.
+ * `reply` é uma fala do cliente que ainda não foi enviada: tem a forma de um balão dele, só com o contorno. Os
+ * outros são botões de um pedido ou de uma página. O contorno do foco é o de globals.css.
  */
 export const buttonVariants = cva(
-  "inline-flex min-h-11 items-center justify-center gap-2 text-balance rounded border-[1.5px] px-[18px] py-2 text-center font-semibold leading-tight disabled:cursor-not-allowed disabled:border-dashed disabled:border-control disabled:bg-transparent disabled:text-ink-2 aria-disabled:cursor-default aria-disabled:border-dashed aria-disabled:border-control aria-disabled:bg-transparent aria-disabled:text-ink-2",
+  "inline-flex min-h-11 items-center justify-center gap-2 py-2 leading-tight transition-colors disabled:cursor-default disabled:opacity-50 aria-disabled:cursor-default aria-disabled:opacity-50",
   {
     variants: {
       variant: {
         /** Azul: um só em cada parte da tela, o que ela quer que se faça. */
         primary:
-          "border-action bg-action text-action-ink hover:border-action-hover hover:bg-action-hover",
-        secondary: "border-control bg-transparent text-ink hover:border-ink hover:bg-quiet",
+          "rounded-full border border-action bg-action px-[18px] text-center text-md font-semibold text-action-ink hover:border-action-hover hover:bg-action-hover",
+        secondary:
+          "rounded-full border border-control bg-transparent px-[18px] text-center text-md font-semibold text-ink hover:bg-pen/10",
+        reply:
+          "rounded-bubble rounded-br-tail border-[1.5px] border-pen bg-page px-4 text-left text-base text-pen hover:bg-pen/10 active:bg-sent active:text-sent-ink",
       },
     },
     defaultVariants: {

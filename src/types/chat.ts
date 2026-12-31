@@ -8,6 +8,8 @@ interface BaseMessage {
   timestamp: Date | null;
   /** Idioma do texto, que não muda quando a interface troca de idioma. */
   locale: Locale;
+  /** Veio do histórico do servidor, e não acabou de acontecer: aparece parada. */
+  restored?: true;
 }
 
 export interface UserMessage extends BaseMessage {

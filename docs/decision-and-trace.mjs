@@ -1,10 +1,10 @@
 /**
- * Refaz a imagem do README do back-end: a decisão e, ao lado, os passos que levaram a ela.
+ * Refaz a imagem do README do back-end: a conversa com um pedido negado e, ao lado, a folha com o motivo.
  *
  *   node docs/decision-and-trace.mjs http://localhost:3000 ../back-end/docs/screenshots
  *
- * Na tela o painel cobre a decisão. Aqui os dois são fotografados inteiros e postos lado a lado, sem
- * mudar nada dentro deles. Em inglês a cliente é americana; em português, brasileira.
+ * Na tela a folha cobre a conversa. Aqui as duas são fotografadas e postas lado a lado, sem mudar nada
+ * dentro delas. Em inglês a cliente é americana; em português, brasileira.
  */
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -19,41 +19,35 @@ async function photograph(browser, path, locale) {
   const copy = JSON.parse(readFileSync(new URL(`../messages/${locale}.json`, import.meta.url), "utf-8"));
   const context = await browser.newContext({
     locale,
-    viewport: { width: 1280, height: 1400 },
+    viewport: { width: 1280, height: 900 },
     deviceScaleFactor: 2,
     colorScheme: "light",
     reducedMotion: "reduce",
   });
   const page = await context.newPage();
   await page.goto(`${site.replace(/\/+$/, "")}/${path}?scene=denial`);
-  await page
-    .getByRole("region", { name: copy.entry.guide.region })
-    .getByRole("button", { name: /“.+”/ })
-    .click();
-  const sheet = page.locator(".paper", {
-    has: page.getByText(copy.credit.outcome.denied, { exact: true }),
-  });
-  await sheet.waitFor();
+  await page.locator("[data-next-step]").click();
+  await page.getByText(copy.credit.outcome.denied, { exact: true }).waitFor();
   await page.waitForLoadState("networkidle");
-  await page.evaluate(() => document.activeElement?.blur());
-  const decision = await sheet.last().screenshot();
-
-  await page.getByRole("log").locator("button[aria-haspopup=dialog]").last().click();
+  await page.waitForTimeout(400);
+  const photo = async (locator) => {
+    await page.evaluate(() => document.activeElement?.blur());
+    return locator.screenshot();
+  };
+  const decision = await photo(page.locator("[data-chat-window]"));
+  await page.getByRole("button", { name: copy.credit.decision.see_why, exact: true }).click();
   const panel = page.getByRole("dialog");
   await panel.waitFor();
-  await page.evaluate(() => document.activeElement?.blur());
-  const box = await panel.boundingBox();
-  // O painel vai até o fim da janela. Abaixo do último link ele está vazio.
-  const last = await panel.getByRole("link").last().boundingBox();
-  const trace = await page.screenshot({
-    clip: { ...box, height: last.y + last.height + MARGIN - box.y },
-  });
+  await page.waitForTimeout(400);
+  const trace = await photo(panel);
 
-  const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const background = await page.evaluate(
+    () => getComputedStyle(document.querySelector("[data-chat-window]").parentElement).backgroundColor
+  );
   const image = (bytes) => `<img src="data:image/png;base64,${bytes.toString("base64")}" style="zoom:.5">`;
   const pair = await context.newPage();
   await pair.setContent(
-    `<div style="display:inline-flex;align-items:start;gap:${MARGIN}px;padding:${MARGIN}px;` +
+    `<div style="display:inline-flex;align-items:center;gap:${MARGIN}px;padding:${MARGIN}px;` +
       `background:${background}">${image(decision)}${image(trace)}</div>`
   );
   await pair.locator("div").screenshot({ path: join(resolve(folder), `decision-and-trace-${path}.png`) });

@@ -24,23 +24,23 @@ const MENU = ["consultar_limite", "solicitar_aumento", "cotacao_cambio", "atuali
 const REPLIES = {
   "pt-BR": {
     welcome:
-      "Olá! Bem-vindo ao Banco Ágil!\n\nSou seu assistente virtual e posso ajudar com:\n- Consultar limite de crédito\n- Solicitar aumento de limite\n- Cotação de moedas\n- Atualizar perfil financeiro\n\nPara começar, preciso validar sua identidade.\nQual é o seu CPF?",
+      "Olá! Bem-vindo ao Cimbre!\n\nSou seu assistente virtual e posso ajudar com:\n- Consultar limite de crédito\n- Solicitar aumento de limite\n- Cotação de moedas\n- Atualizar perfil financeiro\n\nPara começar, preciso validar sua identidade.\nQual é o seu CPF?",
     signedIn:
       "Você entrou como Maria Helena Santos (cliente de demonstração).\nScore 315, limite R$ 500,00\n\nComo posso ajudar?\n- Consultar limite de crédito\n- Solicitar aumento de limite\n- Cotação de moedas\n- Atualizar perfil financeiro",
     limit:
       "Seu limite atual: R$ 500,00\nScore: 315\nTeto do score: R$ 1.000,00\n\nHoje consigo aprovar até R$ 1.000,00 na hora.\n\nQuer pedir um aumento?",
-    goodbye: "Obrigado por usar o Banco Ágil, Maria! Até logo.",
+    goodbye: "Obrigado por usar o Cimbre, Maria! Até logo.",
     notice:
       "Ambiente de demonstração com dados fictícios. Não use seu CPF real: escolha um cliente de demonstração ou crie uma conta de teste.",
   },
   en: {
     welcome:
-      "Hello! Welcome to Banco Ágil!\n\nI'm your virtual assistant and I can help you with:\n- Check your credit limit\n- Request a limit increase\n- Exchange rates\n- Update your financial profile\n\nFirst, I need to confirm who you are.\nWhat is your CPF (Brazilian tax ID)?",
+      "Hello! Welcome to Cimbre!\n\nI'm your virtual assistant and I can help you with:\n- Check your credit limit\n- Request a limit increase\n- Exchange rates\n- Update your financial profile\n\nFirst, I need to confirm who you are.\nWhat is your CPF (Brazilian tax ID)?",
     signedIn:
       "You're signed in as Maria Helena Santos (demo customer).\nScore 315, limit R$ 500.00\n\nHow can I help?\n- Check your credit limit\n- Request a limit increase\n- Exchange rates\n- Update your financial profile",
     limit:
       "Current limit: R$ 500.00\nScore: 315\nScore ceiling: R$ 1,000.00\n\nI can approve up to R$ 1,000.00 right away today.\n\nWould you like to request an increase?",
-    goodbye: "Thank you for using Banco Ágil, Maria! See you soon.",
+    goodbye: "Thank you for using Cimbre, Maria! See you soon.",
     notice:
       "Demo environment with made-up data. Don't use your real CPF: pick a demo customer or create a test account.",
   },

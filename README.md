@@ -1,27 +1,30 @@
-# Banco Ágil: Front End
+# Cimbre: Front End
 
 **English** · [Português](README.pt-BR.md)
 
 [![CI](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Front-end/actions/workflows/ci.yml/badge.svg)](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Front-end/actions/workflows/ci.yml)
 
-The web interface of a fictional bank's AI assistant, in Portuguese and English, with customers in Brazil
-and in the United States: AI helps read the message, code decides the credit, the customer confirms, a
-person can review, and every step can be inspected.
+The chat of a fictional bank, in Portuguese and English, with customers in Brazil and in the United States: AI
+helps read the message, code decides the credit, the customer confirms, a person can review, and every step can
+be inspected.
+
+*Cimbre* is Portuguese for centering, the frame that holds up an arch while it is being built.
 
 **[Open the live demo](https://ia-agent-tech-for-humans-frontend.vercel.app)**. No account needed. The
 API runs on a free plan that sleeps, so the first answer can take about 35 seconds.
 
-![A denied request: the amounts, the reason and what would change the result](docs/screenshots/decision-1280-en.png)
+![The conversation with a denied request: the customer in blue, on the right, and the bank in gray, on the left](docs/screenshots/decision-1280-en.png)
 
 ## The 60-second path
 
-Each link signs you in as a fictional customer and tells you what to press.
+Each link opens the conversation in an example, with a fictional customer, and the bank tells you what to do.
 
-| Scenario | What happens |
+| Example | What happens |
 |---|---|
-| [See a request denied, and why](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=denial) | Denise asks for $5,000 with a score that allows $500. The card shows the reasons, the rule that said no and what would change the result |
-| [Decide a request as the bank’s analyst](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=review) | Grace asks for more than the system approves alone. You confirm the request, decide it at the credit desk, and find the answer in the conversation |
-| [See what each answer cost](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=cost) | Luis asks three things. Each answer shows who decided it and what it cost |
+| [Show me a denied request](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=denial) | Denise asks for $5,000 with a score that allows $500. The answer is a short bubble, and its reason opens the rule that said no and what would change the result |
+| [Let me decide as the analyst](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=review) | Grace asks for more than the system approves alone. You confirm the request, decide it at the credit desk, and find the answer in the conversation |
+| [Show me what each answer costs](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=cost) | Luis asks three things. Each answer shows who decided it and what it cost |
+| [Let me try to fool the AI](https://ia-agent-tech-for-humans-frontend.vercel.app/en?scene=trick) | You write anything you like to change Denise’s limit without the rules, and see that it stays the same |
 
 With more time, [How it works](https://ia-agent-tech-for-humans-frontend.vercel.app/en/how-it-works) has
 live numbers, the test results with their mistakes, and a lab where you write in the model's place and
@@ -31,9 +34,9 @@ try to get past the guard.
 |---|---|---|---|
 | ![First screen on a phone](docs/screenshots/first-screen-375-en.png) | ![Decision on a phone](docs/screenshots/decision-375-en.png) | ![What decided the answer, on a phone](docs/screenshots/trace-375-en.png) | ![Credit desk on a phone](docs/screenshots/desk-375-en.png) |
 
-One rule runs through every screen: a white sheet is a document of the bank, blue is what you wrote or can
-press, and the rest is words on the page. At the credit desk the sheet is yellow, because it is the bank's
-own copy.
+It looks like a messaging app: what the bank says comes in gray bubbles on the left, and what the customer says
+in blue on the right. Outside the bubbles, blue is only what you can press. The details of a decision open over
+the conversation, and the credit desk is a page of its own.
 
 This repository is the interface. The conversation, the credit policy and the evaluations are in the
 [back end](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end).
@@ -42,7 +45,7 @@ This repository is the interface. The conversation, the credit policy and the ev
 
 The account has a country and the screen has a language, so an account in dollars can be read in
 Portuguese. The English site opens with American customers and the Portuguese one with Brazilian
-customers, and the first screen lets you pick the other.
+customers, and the list of customers lets you pick the other.
 [table.ts](src/lib/country/table.ts),
 [test](src/lib/country/country.test.tsx "a conta em uso manda sobre a escolha, e trocar de idioma não a muda")
 
@@ -53,7 +56,7 @@ customers, and the first screen lets you pick the other.
 | Interview | Income before taxes, per year or per month. Dependents are not asked | Income per month, with the Brazilian types of work |
 | A refusal | Up to four main reasons, before the ceiling | The ceiling for the score |
 
-![A denied request in a Brazilian account, in Portuguese and in reais](docs/screenshots/decision-1280-pt.png)
+![The conversation with a denied request in a Brazilian account, in Portuguese and in reais](docs/screenshots/decision-1280-pt.png)
 
 ## What is worth your time
 

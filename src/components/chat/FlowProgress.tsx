@@ -63,48 +63,33 @@ export function getFlowStep(state: OrchestratorState, country: Country = "BR"): 
   return null;
 }
 
-/** Texto curto da etapa atual, para o painel lateral. */
-export function useStageLabel(state: OrchestratorState): string {
-  const t = useTranslations("flow");
-  const current = getFlowStep(state, useCountry());
-  if (current) return `${t(`name.${current.flow}`)}: ${t(`step.${current.step}`)}`;
-  if (state === "authenticated") return t("menu");
-  if (state === "goodbye") return t("ended");
-  return t("start");
+interface FlowProgressProps {
+  state: OrchestratorState;
+  /** Ausente quando não há o que cancelar. */
+  onCancel: (() => void) | null;
 }
 
-export function FlowProgress({ state, className }: { state: OrchestratorState; className?: string }) {
+/** Em uma coleta de dados, uma linha acima do campo: em que pergunta se está, e a saída. */
+export function FlowProgress({ state, onCancel }: FlowProgressProps) {
   const t = useTranslations("flow");
+  const tChips = useTranslations("chips");
   const current = getFlowStep(state, useCountry());
-  if (!current) return null;
+  if (!current && !onCancel) return null;
 
-  const { index, total } = current;
-  const flow = t(`name.${current.flow}`);
-  const step = t(`step.${current.step}`);
-  const isReview = current.step === "review";
-
+  // Um aumento só pergunta o valor, e "Pergunta 1 de 1" não diz nada. Na conferência não há pergunta.
+  const isCounted = current !== null && current.total > 1 && current.step !== "review";
   return (
-    <div className={className}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm" aria-hidden="true">
-        <span className="font-semibold">{flow}</span>
-        <span className="tabular-nums text-ink-2">
-          {isReview ? step : t("progress", { step, index, total })}
-        </span>
-      </div>
-      <div
-        className="mt-1.5 h-1.5 overflow-hidden bg-quiet"
-        role="progressbar"
-        aria-label={flow}
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={index}
-        aria-valuetext={isReview ? step : t("progress_text", { step, index, total })}
-      >
-        <div
-          className="forced-fill h-full bg-ink"
-          style={{ width: `${Math.round((index / total) * 100)}%` }}
-        />
-      </div>
+    <div className="flex min-h-11 items-center justify-between gap-4 px-1.5 text-sm text-ink-2 short:min-h-9">
+      <p>
+        {isCounted
+          ? t("progress", { index: current.index, total: current.total })
+          : current && t(current.step === "review" ? "step.review" : `name.${current.flow}`)}
+      </p>
+      {onCancel && (
+        <button type="button" onClick={onCancel} className="link">
+          {tChips("cancel.label")}
+        </button>
+      )}
     </div>
   );
 }

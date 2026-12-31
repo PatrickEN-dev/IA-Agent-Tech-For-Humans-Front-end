@@ -55,6 +55,7 @@ export function messagesFrom(snapshot: SessionSnapshot): ChatMessage[] {
       content: message.content,
       timestamp: parseTimestamp(message.created_at),
       locale: message.locale ?? message.trace?.locale ?? snapshot.locale,
+      restored: true as const,
     };
     if (message.role === "user") {
       return { ...base, role: "user", status: "sent", failure: null, action: null };

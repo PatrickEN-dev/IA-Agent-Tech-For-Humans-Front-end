@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import type { Locale } from "next-intl";
-import { archivo } from "./fonts";
+import { figtree } from "./fonts";
 import "./globals.css";
 
 /** O <html> de todas as páginas, inclusive da 404, que o Next desenha fora do layout. */
 export function RootDocument({ locale, children }: { locale: Locale; children: ReactNode }) {
   return (
     // suppressHydrationWarning: o theme.js põe data-theme aqui antes de o React chegar.
-    <html lang={locale} className={archivo.variable} suppressHydrationWarning>
+    <html lang={locale} className={figtree.variable} suppressHydrationWarning>
       <head>
         {/* Bloqueante de propósito: precisa decidir o tema antes da primeira pintura. */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}

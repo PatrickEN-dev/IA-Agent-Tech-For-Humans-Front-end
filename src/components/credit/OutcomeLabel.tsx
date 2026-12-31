@@ -25,11 +25,11 @@ interface OutcomeLabelProps {
   /** Um pedido que o cliente encerrou chega como "denied", mas ninguém o recusou. */
   closed?: boolean;
   children: string;
-  /** O tamanho da letra. O desenho acompanha. */
-  className: string;
+  /** O tamanho da letra, quando não é o do texto. O desenho acompanha. */
+  className?: string;
 }
 
-/** O resultado em palavras. O desenho repete a informação, e não a carrega. */
+/** O resultado em palavras. O desenho e a cor repetem a informação, e não a carregam. */
 export function OutcomeLabel({
   as: Tag = "p",
   id,
@@ -40,10 +40,17 @@ export function OutcomeLabel({
 }: OutcomeLabelProps) {
   const Icon = closed ? ClosedIcon : ICON[outcome];
   return (
-    <Tag id={id} className={cn("flex flex-wrap items-center gap-x-[0.3em] font-bold", className)}>
-      <Icon className={cn("h-[0.9em] w-[0.9em]", closed && "text-ink-2")} />
-      {/* A base é a palavra mais longa: só quando nem ela cabe ao lado o texto desce para baixo do desenho. */}
-      <span className="min-w-0 flex-1 basis-[min-content] text-balance">{children}</span>
+    <Tag
+      id={id}
+      className={cn(
+        "flex items-center gap-x-[0.35em] font-semibold",
+        !closed && outcome === "denied" && "text-fail",
+        !closed && outcome === "approved" && "text-yes",
+        className
+      )}
+    >
+      <Icon className="h-[1.125em] w-[1.125em]" />
+      <span className="min-w-0 text-balance">{children}</span>
     </Tag>
   );
 }

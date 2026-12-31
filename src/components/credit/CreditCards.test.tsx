@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HttpError } from "@/lib/http";
 import { creditApi } from "@/services/credit.service";
@@ -8,7 +8,7 @@ import type { AssistantMessage } from "@/types/chat";
 import { CreditCards } from "./CreditCards";
 
 const getDecision = vi.spyOn(creditApi, "getDecision");
-const { simulator, review } = MESSAGES.en.credit;
+const { decision: copy, simulator, review } = MESSAGES.en.credit;
 
 const message: AssistantMessage = {
   id: "m1",
@@ -26,9 +26,18 @@ function show(shown: AssistantMessage, signedIn = true) {
   const onChange = vi.fn();
   const customer = signedIn ? { sessionId: "S1", limitToday: 500, onChange } : null;
   const context = { proposal: null, onResolve: vi.fn(), customer };
-  renderIn("en", <CreditCards message={shown} disabled={false} context={context} />);
+  renderIn("en", <CreditCards
+      message={shown}
+      disabled={false}
+      context={context}
+      openCase={false}
+      first
+      animate={false}
+    />);
   return onChange;
 }
+
+const openSheet = () => fireEvent.click(screen.getByRole("button", { name: copy.see_why }));
 
 beforeEach(() => {
   getDecision.mockReset();
@@ -52,6 +61,7 @@ it("se a busca falha, o card fica como veio e diz o idioma das frases", async ()
   getDecision.mockRejectedValue(new HttpError("http", 404));
   const onChange = show(message);
   await waitFor(() => expect(getDecision).toHaveBeenCalled());
+  openSheet();
   expect(screen.getByText(/^Seria preciso um score de 700/).lang).toBe("pt-BR");
   expect(onChange).not.toHaveBeenCalled();
 });
@@ -59,13 +69,15 @@ it("se a busca falha, o card fica como veio e diz o idioma das frases", async ()
 it("uma decisão já traduzida não é buscada outra vez", () => {
   show({ ...message, decisionLocale: "en" });
   expect(getDecision).not.toHaveBeenCalled();
+  openSheet();
   expect(screen.getByText(/^Seria preciso um score de 700/).lang).toBe("en");
 });
 
 it("depois da despedida fica só o comprovante: qualquer pedido seria recusado", () => {
   show(message, false);
   expect(screen.getByRole("article")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: simulator.open })).toBeNull();
-  expect(screen.queryByRole("button", { name: review.open })).toBeNull();
+  openSheet();
+  expect(screen.queryByRole("heading", { name: simulator.title })).toBeNull();
+  expect(screen.queryByRole("heading", { name: review.open })).toBeNull();
   expect(getDecision).not.toHaveBeenCalled();
 });

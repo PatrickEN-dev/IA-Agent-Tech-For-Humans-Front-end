@@ -113,7 +113,9 @@ export class ConversationStore {
     }
     if ("messages" in opened.value) this.applySnapshot(opened.value);
     else this.applyTurn(opened.value);
-    this.update({ phase: "ready" });
+    const { queuedText } = this.state;
+    this.update({ phase: "ready", queuedText: null });
+    if (queuedText) await this.send(queuedText, locale);
   }
 
   /**
@@ -154,6 +156,12 @@ export class ConversationStore {
   async send(text: string, locale: Locale): Promise<void> {
     const content = text.trim();
     if (!content) return;
+    if (this.opening && !this.state.session.session_id) {
+      // Outra linha se junta à que já espera, para nada do que a pessoa escreveu se perder.
+      const queuedText = [this.state.queuedText, content].filter(Boolean).join("\n");
+      this.update({ queuedText });
+      return;
+    }
     await this.deliver({ content, action: null }, newId(), locale);
   }
 
@@ -231,15 +239,13 @@ export class ConversationStore {
    */
   async loadDemo(locale: Locale): Promise<void> {
     const asked = { locale, country: this.countries.current(locale) };
-    const { demo, demoStatus, session } = this.state;
+    const { demo, demoStatus } = this.state;
     // Um back-end antigo só tem a lista brasileira. Se a API voltou a ele com a tela aberta, a que está
     // aqui ainda pode ser a americana, e nenhum cliente dela existe mais.
     const isOldList =
       this.countries.getState().supported === false &&
       demo.personas.every(({ country }) => country !== "US");
-    // Com alguém dentro a lista não está na tela.
-    const isSameCountry =
-      this.demoFor?.country === asked.country || session.authenticated || isOldList;
+    const isSameCountry = this.demoFor?.country === asked.country || isOldList;
     if (this.demoFor?.locale === locale && isSameCountry) return;
     this.demoFor = asked;
     // Trocar de idioma busca a lista de novo, mas a que já está na tela continua valendo. A de outro
@@ -317,8 +323,9 @@ export class ConversationStore {
     this.storage.set(null);
     this.clicks.set([]);
     this.countries.forget();
-    const { demo, demoStatus, browserOnline, ended } = this.state;
-    this.update({ ...INITIAL_STATE, demo, demoStatus, browserOnline, ended });
+    const { demo, demoStatus, browserOnline, ended, queuedText } = this.state;
+    // Trocar de idioma ou de país com o servidor dormindo reabre a conversa, e o que espera continua esperando.
+    this.update({ ...INITIAL_STATE, demo, demoStatus, browserOnline, ended, queuedText });
   }
 
   /** O ponto em que o servidor diz que a conversa está, e o país dela, que a tela inteira segue. */
@@ -326,9 +333,8 @@ export class ConversationStore {
     this.openedIn = status.country ?? "BR";
     this.countries.hear(status.country);
     this.update({ session: sessionFrom(status), messages });
-    // Uma lista pedida antes de se saber o país da conta fica como está enquanto alguém está dentro.
-    // Se a API reinicia, a conversa segue naquele país, e a tela volta a mostrar os clientes.
-    if (!status.authenticated && this.demoFor) void this.loadDemo(this.demoFor.locale);
+    // A lista pode ter sido pedida antes de se saber o país da conta.
+    if (this.demoFor) void this.loadDemo(this.demoFor.locale);
   }
 
   /** Entrar começa uma conversa limpa: o que outro cliente leu aqui não é deste. */

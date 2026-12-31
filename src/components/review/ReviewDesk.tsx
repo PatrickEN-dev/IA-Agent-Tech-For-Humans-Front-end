@@ -6,51 +6,28 @@ import { useTranslations } from "next-intl";
 import { useFailureText } from "@/components/chat/useFailureText";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
-import { Button, buttonVariants } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { useChat } from "@/hooks/useChat";
 import { useFocusHandover } from "@/hooks/useFocusHandover";
 import { useReviewCases } from "@/hooks/useReviewCases";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import type { Failure } from "@/lib/conversation/failure";
 import { personaFor } from "@/lib/scenarios";
-import { statusOf } from "./caseStatus";
 import { CaseQueue } from "./CaseQueue";
 import { CaseView } from "./CaseView";
 import { EmptyQueue } from "./EmptyQueue";
 
 function Heading() {
   const t = useTranslations("review");
-  return (
-    <h1 className="text-[2rem] font-bold leading-[1.12] tracking-[-0.024em] [word-spacing:0] md:text-6xl">
-      {t("heading")}
-    </h1>
-  );
+  return <h1 className="text-4xl font-semibold md:text-6xl">{t("heading")}</h1>;
 }
 
-/** A página enquanto não há pedido aberto: palavras na mesa, sem folha. */
+/** A página enquanto não há pedido aberto. */
 function Plain({ children }: { children: ReactNode }) {
   return (
-    <div className="px-gutter pb-10 pt-1.5">
+    <div className="px-gutter pb-16 pt-2">
       <Heading />
-      <div className="mt-6 max-w-[36em]">{children}</div>
-    </div>
-  );
-}
-
-/** O papel de quem está na página. A mesma pessoa pede e decide, e um banco de verdade não funciona assim. */
-function Role({ canLeave }: { canLeave: boolean }) {
-  const t = useTranslations("review");
-  return (
-    <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3.5 px-gutter pt-1.5">
-      <div className="min-w-0 max-md:w-full md:flex-1 md:basis-[26rem]">
-        <Heading />
-        <p className="mt-2 text-pretty">{t("banner")}</p>
-      </div>
-      {canLeave && (
-        <Link href="/" className={buttonVariants({ variant: "secondary" })}>
-          {t("back")}
-        </Link>
-      )}
+      <div className="mt-6 max-w-[36rem]">{children}</div>
     </div>
   );
 }
@@ -103,8 +80,8 @@ function Unavailable() {
   const t = useTranslations("review.unavailable");
   return (
     <Plain>
-      <h2 className="text-2xl font-bold">{t("title")}</h2>
-      <p className="mt-1 text-pretty">{t("text")}</p>
+      <h2 className="text-xl font-semibold">{t("title")}</h2>
+      <p className="mt-1">{t("text")}</p>
     </Plain>
   );
 }
@@ -118,6 +95,7 @@ interface DeskProps {
 }
 
 function Desk({ sessionId, empty, refresh, onStartOver }: DeskProps) {
+  const t = useTranslations("review");
   const { listing, reload, decide } = useReviewCases(sessionId, refresh);
   const [chosen, setChosen] = useState<string | null>(null);
 
@@ -133,12 +111,12 @@ function Desk({ sessionId, empty, refresh, onStartOver }: DeskProps) {
   if (!selected) return empty;
 
   return (
-    <>
-      {/* Depois da decisão a volta é o botão azul do resultado, e não dois botões iguais. */}
-      <Role canLeave={statusOf(selected) === "open"} />
-      {/* Sem espaço entre a fila e a folha: o pedido aberto é a orelha dela. A coluna da fila cresce com a
-          letra, até caber um valor em uma linha. */}
-      <div className="mt-[22px] px-gutter md:mt-7 md:pb-14 min-[1100px]:grid min-[1100px]:grid-cols-[max(224px,10.5rem)_minmax(0,1fr)] min-[1100px]:items-start">
+    <div className="px-gutter pb-16 pt-2">
+      <Heading />
+      {/* A mesma pessoa pede e decide, e um banco de verdade não funciona assim. */}
+      <p className="mt-2 max-w-[44rem] text-ink-2">{t("banner")}</p>
+      {/* A coluna da fila cresce com a letra, até caber um valor em uma linha. */}
+      <div className="mt-6 grid grid-cols-1 gap-6 min-[1100px]:grid-cols-[16rem_minmax(0,1fr)] min-[1100px]:items-start">
         <CaseQueue cases={cases} selected={selected.protocol} onSelect={setChosen} />
         <CaseView
           key={selected.protocol}
@@ -151,7 +129,7 @@ function Desk({ sessionId, empty, refresh, onStartOver }: DeskProps) {
           }}
         />
       </div>
-    </>
+    </div>
   );
 }
 

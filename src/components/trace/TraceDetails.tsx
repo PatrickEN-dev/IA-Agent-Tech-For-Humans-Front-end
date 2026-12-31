@@ -19,9 +19,9 @@ function Step({ step }: { step: TraceStep }) {
   return (
     <li className="flex items-baseline justify-between gap-4">
       <div className="min-w-0">
-        <p className={cn("font-semibold", status === "skipped" && "text-ink-2")}>{step.label}</p>
+        <p className={cn(status === "skipped" && "text-ink-2")}>{step.label}</p>
         {step.detail && (
-          <p className="text-md text-ink-2">
+          <p className="text-sm text-ink-2">
             <Unbroken>{step.detail}</Unbroken>
           </p>
         )}
@@ -51,7 +51,6 @@ function Footer({ trace }: { trace: TurnTrace }) {
           aria-expanded={open}
           aria-controls={open ? id : undefined}
           onClick={() => setOpen(!open)}
-          className="font-semibold"
         >
           {t("json")}
         </FoldButton>
@@ -61,7 +60,7 @@ function Footer({ trace }: { trace: TurnTrace }) {
       </div>
       {open && (
         // Quebra as linhas e rola com o painel: uma área de rolagem dentro de outra prende o dedo.
-        <pre id={id} className="mt-2 whitespace-pre-wrap bg-quiet p-4 font-sans text-sm tabular-nums">
+        <pre id={id} className="mt-2 whitespace-pre-wrap rounded-lg bg-quiet p-4 font-sans text-sm tabular-nums">
           {JSON.stringify(trace, null, 2)}
         </pre>
       )}
@@ -69,15 +68,16 @@ function Footer({ trace }: { trace: TurnTrace }) {
   );
 }
 
-/** Três frases para qualquer pessoa, e só depois os passos. */
-export function TraceDetails({ trace }: { trace: TurnTrace }) {
+/** Três frases para qualquer pessoa, e só depois os passos. A primeira linha é a mesma da resposta de que se fala. */
+export function TraceDetails({ trace, summary }: { trace: TurnTrace; summary: string }) {
   const t = useTranslations("trace");
   const { duration, cost } = useQuantity();
   const { llm, steps } = trace;
   const time = duration(trace.total_ms);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 px-5 pb-7 text-base [overflow-wrap:anywhere] md:px-6">
+      <p className="text-sm tabular-nums text-ink-2">{summary}</p>
       <div className="space-y-2">
         <p>{t(`understood.${deciderKey(trace.decided_by)}`)}</p>
         <p>{t(`author.${authorKey(trace)}`, { version: trace.policy_version ?? "" })}</p>
@@ -97,9 +97,9 @@ export function TraceDetails({ trace }: { trace: TurnTrace }) {
 
       {steps.length > 0 && (
         <section>
-          <h3 className="border-b-2 border-ink pb-1.5 font-bold">{t("steps")}</h3>
+          <h3 className="font-semibold">{t("steps")}</h3>
           {/* Os passos vêm escritos do back-end, no idioma em que a resposta foi dada. */}
-          <ol lang={trace.locale} className="mt-3 space-y-3">
+          <ol lang={trace.locale} className="mt-2 space-y-3">
             {steps.map((step, index) => (
               <Step key={index} step={step} />
             ))}

@@ -35,7 +35,7 @@ test("pedir, trocar de lado, aprovar e voltar, sem recarregar nada", SAFARI, asy
   const field = page.getByRole("textbox", { name: copy.composer.label });
   await field.fill("20 mil");
   await field.press("Enter");
-  await page.getByRole("link", { name: copy.review.handoff.action }).click();
+  await page.getByRole("link", { name: copy.credit.decision.decide }).click();
 
   await expect(page).toHaveURL(new RegExp(`${home}/review$`));
   await expect(page.getByText(copy.review.banner)).toBeVisible();
@@ -57,7 +57,7 @@ test("pedir, trocar de lado, aprovar e voltar, sem recarregar nada", SAFARI, asy
   await expect(log.getByText(fernanda.text.approved)).toBeVisible();
   await expect(log).toContainText(REASON);
   // O pedido fechou: não há mais o que decidir, nem por que continuar perguntando.
-  await expect(page.getByRole("link", { name: copy.review.handoff.action })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: copy.credit.decision.decide })).toHaveCount(0);
   expect(api.callsTo("unified/init")).toHaveLength(1);
 });
 
@@ -150,7 +150,7 @@ test("se a sessão acabou, diz isso e oferece uma nova, em vez de dizer que a me
 }) => {
   await new Fernanda(api).resume(page);
   await page.goto(home);
-  const handoff = page.getByRole("link", { name: copy.review.handoff.action });
+  const handoff = page.getByRole("link", { name: copy.credit.decision.decide });
   await expect(handoff).toBeVisible();
   await api.refuse("unified/session", "session_not_found");
   await api.refuse("review/cases", "session_not_found");

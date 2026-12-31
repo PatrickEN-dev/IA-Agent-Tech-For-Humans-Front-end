@@ -7,7 +7,7 @@ test("o manifesto e os ícones existem", async ({ page, home }) => {
   const head = page.locator("head");
   const manifestUrl = await head.locator('link[rel="manifest"]').getAttribute("href");
   const manifest = await (await page.request.get(manifestUrl!)).json();
-  expect(manifest).toMatchObject({ name: "Banco Ágil", start_url: "/" });
+  expect(manifest).toMatchObject({ name: "Cimbre", start_url: "/" });
 
   const icons = [
     ...manifest.icons.map((icon: { src: string }) => icon.src),

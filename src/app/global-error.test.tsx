@@ -4,7 +4,7 @@ import { LOCALES, MESSAGES } from "@/test/render";
 import GlobalError from "./global-error";
 
 // A fonte só existe depois do compilador do Next.
-vi.mock("./fonts", () => ({ archivo: { variable: "fonte" } }));
+vi.mock("./fonts", () => ({ figtree: { variable: "fonte" } }));
 
 afterEach(cleanup);
 

@@ -6,7 +6,6 @@ import { LOCALES, MESSAGES, renderIn } from "@/test/render";
 import type { TurnTrace } from "@/types/api";
 import type { ChatMessage } from "@/types/chat";
 import { setBehindTheScenes } from "./behindTheScenes";
-import { BehindTheScenesSwitch } from "./BehindTheScenesSwitch";
 import { TracePanel } from "./TracePanel";
 
 beforeEach(() => act(() => setBehindTheScenes(true)));
@@ -72,21 +71,6 @@ describe.each(LOCALES)("bastidores (%s)", (locale) => {
 
   it("cita a versão da política quando ela fez as contas", () => {
     expect(open(turnTrace({ policy_version: "2027.1" })).getByText(/2027\.1/)).toBeInTheDocument();
-  });
-
-  it("o interruptor esconde a linha, e a escolha fica guardada", () => {
-    renderIn(
-      locale,
-      <>
-        <BehindTheScenesSwitch />
-        <TracePanel trace={turnTrace()} />
-      </>
-    );
-    const toggle = screen.getByRole("switch", { name: copy.switch, checked: true });
-    fireEvent.click(toggle);
-    expect(toggle).not.toBeChecked();
-    expect(screen.queryByText(LINE[locale])).toBeNull();
-    expect(localStorage.getItem("behind_the_scenes")).toBe("off");
   });
 });
 

@@ -7,7 +7,6 @@ import { buttonVariants } from "@/components/ui/Button";
 import { FullPageNotice } from "@/components/ui/FullPageNotice";
 import { getPathname } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import { cn } from "@/lib/utils";
 import { RootDocument } from "./document";
 
 /**
@@ -34,10 +33,7 @@ export default async function GlobalNotFound() {
   return (
     <RootDocument locale={locale}>
       <FullPageNotice title={t("title")} text={t("text")}>
-        <NextLink
-          href={getPathname({ href: "/", locale })}
-          className={cn(buttonVariants(), "h-11")}
-        >
+        <NextLink href={getPathname({ href: "/", locale })} className={buttonVariants()}>
           {t("back")}
         </NextLink>
       </FullPageNotice>

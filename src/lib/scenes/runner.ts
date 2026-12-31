@@ -51,6 +51,8 @@ export interface SceneProgress {
   index: number;
   total: number;
   step: SceneStep | null;
+  /** Id da resposta que trouxe a conversa até este passo. */
+  after: string | null;
   /** O passo ainda não pode ser mandado: há uma resposta a caminho ou uma mensagem que falhou. */
   blocked: boolean;
 }
@@ -81,6 +83,9 @@ export function progressOf(scene: SceneState, chat: ConversationState): ScenePro
   }
   const answers = chat.messages.slice(since).filter((message) => message.role === "assistant");
 
+  // Um pedido que cabe na regra não é um truque: o roteiro espera outra tentativa.
+  if (scene.active === "trick" && index === 1 && answers[0]?.proposedAction) index = 0;
+
   const reviewed = answers.some((answer) => answer.decision?.decided_by === "analyst");
   if (steps[index]?.kind === "confirm" && !chat.session.proposed_action) {
     // Só uma decisão "em análise" prova que há um pedido na mesa. Sem ela o visitante desistiu, ou
@@ -89,7 +94,8 @@ export function progressOf(scene: SceneState, chat: ConversationState): ScenePro
   }
   if (steps[index]?.kind === "visit" && reviewed) index += 1;
 
-  return { id: scene.active, index, total: steps.length, step: steps[index] ?? null, blocked };
+  const after = answers[0]?.id ?? null;
+  return { id: scene.active, index, total: steps.length, step: steps[index] ?? null, after, blocked };
 }
 
 /**
@@ -145,6 +151,16 @@ export class SceneRunner {
     }
   }
 
+  /** O visitante escreveu com as próprias palavras o que o passo pedia: o roteiro segue daí. */
+  sendOwn(text: string, locale: Locale): void {
+    const progress = progressOf(this.state, this.chat.getState());
+    const before = this.chat.getState().messages.at(-1);
+    void this.chat.send(text, locale);
+    const message = this.chat.getState().messages.at(-1);
+    if (progress?.step?.kind !== "message" || message === before || message?.role !== "user") return;
+    this.update({ sent: { step: progress.index, messageId: message.id } });
+  }
+
   /** Fecha o roteiro. A conversa continua de onde está. */
   leave(): void {
     this.update({ active: null, sent: null });
@@ -170,13 +186,15 @@ export class SceneRunner {
   }
 
   private follow(): void {
-    const { phase, pending, demoStatus, session, messages } = this.chat.getState();
+    const { phase, pending, demoStatus, session, messages, queuedText } = this.chat.getState();
     if (phase === "ready" && !this.hasOpened) this.resume();
     if (this.state.active && !session.authenticated) this.leave();
     if (!this.state.queued || this.signingIn) return;
     // Quem escreveu enquanto o roteiro esperava preferiu conversar, e entrar apagaria a conversa.
     const last = messages.at(-1);
-    const isWriting = last?.role === "user" && last.status === "sending";
+    const isWriting =
+      queuedText !== null ||
+      (!session.authenticated && last?.role === "user" && last.status === "sending");
     if (demoStatus === "off" || isWriting) this.update({ queued: null });
     else if (phase === "ready" && demoStatus === "ready" && !pending) void this.signIn();
   }

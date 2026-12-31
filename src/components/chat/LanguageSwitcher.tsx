@@ -37,10 +37,8 @@ export function LanguageSwitcher() {
             aria-label={`${short}, ${name}`}
             aria-current={isActive ? "true" : undefined}
             className={cn(
-              "grid min-h-[44px] min-w-[44px] place-items-center px-1.5 text-md underline-offset-[0.4em]",
-              isActive
-                ? "forced-fill font-bold underline decoration-2"
-                : "hover:underline"
+              "grid min-h-[44px] min-w-[44px] place-items-center rounded-full px-1.5 text-md font-semibold",
+              isActive ? "forced-fill bg-quiet text-ink" : "text-ink-2 hover:text-ink"
             )}
           >
             {short}

@@ -58,9 +58,9 @@ describe.each(READMES)("$file", ({ file, locale, prefix }) => {
     expect(missing).toEqual([]);
   });
 
-  it("tem os três roteiros, com o título que aparece na tela", () => {
+  it("tem os exemplos, com as palavras que aparecem na tela", () => {
     const scene = (id: (typeof SCENE_IDS)[number]) => ({
-      text: MESSAGES[locale].entry.scene[id].title,
+      text: MESSAGES[locale].entry.say[id],
       target: `${SITE}${prefix}?scene=${id}`,
       title: undefined,
     });
