@@ -11,13 +11,14 @@ let lastKey = -SAME_PRESS_MS;
  * escolheu, e um "não" respondia também à pergunta seguinte da entrevista.
  *
  * `detail` conta os cliques no mesmo ponto. No teclado e no leitor de tela ele é zero, e o que diz se é o mesmo gesto,
- * ou a tecla segurada, é o tempo entre um e outro.
+ * ou a tecla segurada, é o tempo entre um e outro. O Enter dado em um campo não conta: quem insiste nele durante a
+ * espera quer enviar a mensagem, e ela ficava parada sem explicação.
  */
 export function ignoreSecondClick(event: MouseEvent): void {
   if (!(event.target as Element).closest("button, a")) return;
   const isKey = event.detail === 0;
   const isAgain = isKey ? event.timeStamp - lastKey < SAME_PRESS_MS : event.detail > 1;
-  if (isKey) lastKey = event.timeStamp;
+  if (isKey && !(document.activeElement instanceof HTMLInputElement)) lastKey = event.timeStamp;
   if (!isAgain) return;
   event.preventDefault();
   event.stopPropagation();

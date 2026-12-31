@@ -1,7 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { cn } from "@/lib/utils";
 import { GITHUB, TEXT_LINK } from "./links";
 
 /** Em outra aba, para o visitante não perder a conversa ao ir ver o código. */
@@ -56,13 +55,13 @@ export function ProjectNav({ current }: { current: PageId }) {
 }
 
 /** Quem fez, uma página para ver e o código. Fica fora da janela da conversa, e no fim das outras páginas. */
-export function ProjectCredits({ page = "how", className }: { page?: PageId; className?: string }) {
+export function ProjectCredits({ page = "how" }: { page?: PageId }) {
   const t = useTranslations("entry.project");
   // A área de toque é maior que a palavra, sem abrir a linha.
   const link =
     "relative whitespace-nowrap underline underline-offset-[3px] after:absolute after:-inset-x-1 after:-inset-y-3 hover:text-ink";
   return (
-    <p className={cn("text-sm text-ink-2", className)}>
+    <p className="text-sm text-ink-2">
       {t("byline")}
       {" · "}
       <Link href={PAGES[page]} className={link}>

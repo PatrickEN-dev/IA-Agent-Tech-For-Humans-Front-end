@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations, type Locale } from "next-intl";
 import { useFailureText } from "@/components/chat/useFailureText";
 import { GITHUB } from "@/components/site/links";
 import { ExternalLink, PageLink } from "@/components/site/ProjectLinks";
@@ -95,6 +95,8 @@ interface OpeningProps {
   said: string | null;
   /** Quando ele escolheu. `null` para um texto que ainda espera o servidor. */
   saidAt: Date | null;
+  /** O idioma da fala, se foi a tela que a escreveu. */
+  saidIn?: Locale;
   onScene: (id: SceneId) => void;
   onPick: () => void;
   onRetry: () => void;
@@ -111,6 +113,7 @@ export function Opening({
   atTheDoor,
   said,
   saidAt,
+  saidIn,
   onScene,
   onPick,
   onRetry,
@@ -168,7 +171,7 @@ export function Opening({
       </Bubble>
 
       {said ? (
-        <Bubble from="customer" first className="mt-3 animate-rise">
+        <Bubble from="customer" first lang={saidIn} className="mt-3 animate-rise">
           <p className="whitespace-pre-wrap">
             {said}
             {!hasFailed && <Stamp time={saidAt} status={atTheDoor ? "sending" : "sent"} />}

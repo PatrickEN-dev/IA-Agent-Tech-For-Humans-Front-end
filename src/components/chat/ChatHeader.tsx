@@ -38,7 +38,7 @@ export function ChatHeader({
             : t("role");
 
   return (
-    <header className="flex min-h-[3.75rem] shrink-0 items-center gap-3 border-b border-line pl-[1.125rem] pr-2 short:min-h-11">
+    <header className="flex min-h-[3.75rem] shrink-0 items-center gap-3 border-b border-line pl-[1.125rem] pr-2 short:min-h-[44px]">
       <BrandSymbol className="h-[1.625rem] w-auto shrink-0 short:h-5" />
       <div className="min-w-0 flex-1 short:flex short:items-baseline short:gap-2">
         <p className="text-lg font-semibold leading-tight">Cimbre</p>
@@ -52,7 +52,8 @@ export function ChatHeader({
         onClick={onOpenMenu}
         aria-label={t("open_menu")}
         aria-haspopup="dialog"
-        className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-quiet"
+        // Com pouca altura, a letra aumentada não aumenta o botão: o espaço é da conversa.
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-quiet short:h-[44px] short:w-[44px]"
       >
         <EllipsisVertical size={22} aria-hidden="true" />
       </button>

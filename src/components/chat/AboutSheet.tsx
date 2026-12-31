@@ -13,6 +13,8 @@ import { Link } from "@/i18n/navigation";
 interface AboutSheetProps {
   /** Há bastidores para mostrar ou esconder. */
   hasTrace: boolean;
+  /** O exemplo do custo começa outra conversa, e quem está em uma precisa saber disso antes. */
+  hasConversation: boolean;
   agent: AgentAccessControl;
   onOpenAgent: () => void;
   /** Começa na conversa o exemplo que mostra o custo de cada resposta. Quem chama fecha a janela. */
@@ -40,12 +42,14 @@ function BehindTheScenesRow() {
 /** Sobre o projeto: o que há para ver fora da conversa, e o que o assistente nunca pede. */
 export function AboutSheet({
   hasTrace,
+  hasConversation,
   agent,
   onOpenAgent,
   onStartCost,
   onClose,
 }: AboutSheetProps) {
   const t = useTranslations("about");
+  const tReview = useTranslations("review.empty");
 
   return (
     <Sheet title={t("title")} onClose={onClose}>
@@ -66,7 +70,12 @@ export function AboutSheet({
           </Link>
         </li>
         <li>
-          <SheetRow onClick={onStartCost}>{t("cost")}</SheetRow>
+          <SheetRow
+            detail={hasConversation ? tReview("start_note") : undefined}
+            onClick={onStartCost}
+          >
+            {t("cost")}
+          </SheetRow>
         </li>
         {hasTrace && (
           <li>
