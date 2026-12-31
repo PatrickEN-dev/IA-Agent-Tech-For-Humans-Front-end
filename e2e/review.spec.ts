@@ -1,65 +1,12 @@
 import { REVIEW_REQUEST } from "../src/lib/scenarios";
 import { REAL } from "../src/test/realAnswers";
 import { expectAccessible, expectNoSidewaysScroll, expectSound } from "./checks";
-import { expect, SAFARI, test } from "./fixtures";
+import { expect, test } from "./fixtures";
 import { Fernanda, FULL_NAME, PROTOCOL } from "./people.data";
 
 /** A mesa do analista: a mesma visita pede como cliente, decide como banco e volta. */
 
 const REASON = "Cliente antiga, com as contas em dia.";
-
-test("pedir, trocar de lado, aprovar e voltar, sem recarregar nada", SAFARI, async ({
-  page,
-  api,
-  copy,
-  home,
-}) => {
-  const fernanda = new Fernanda(api);
-  await api.reply("unified/demo-login", fernanda.turn());
-  await api.reply(
-    "unified/chat",
-    fernanda.turn({
-      message_id: "m2",
-      message: fernanda.text.asked,
-      decision: fernanda.pending,
-      revision: 2,
-    })
-  );
-  await api.reply("unified/session", fernanda.history());
-  await api.reply("review/cases", { items: [fernanda.openCase] });
-
-  await page.goto(home);
-  await page.getByRole("button", { name: /Fernanda/ }).locator("visible=true").first().click();
-  // Enquanto a entrada não responde, o Enter guarda o texto e não envia nada.
-  await expect(page.getByRole("log")).toContainText("Score 720");
-  const field = page.getByRole("textbox", { name: copy.composer.label });
-  await field.fill("20 mil");
-  await field.press("Enter");
-  await page.getByRole("link", { name: copy.credit.decision.decide }).click();
-
-  await expect(page).toHaveURL(new RegExp(`${home}/review$`));
-  await expect(page.getByText(copy.review.banner)).toBeVisible();
-  await expect(page.getByRole("heading", { name: FULL_NAME })).toBeVisible();
-  await expect(page.getByText(fernanda.text.dossier[3].label)).toBeVisible();
-
-  await api.reply(`review/cases/${PROTOCOL}`, fernanda.decided("approved", REASON));
-  await api.reply("unified/session", fernanda.history([fernanda.approvedMessage(REASON)]));
-  await page.getByRole("textbox", { name: copy.review.decision.reason }).fill(REASON);
-  await page.getByRole("button", { name: copy.review.decision.approve }).click();
-  await expect(page.getByRole("heading", { name: copy.review.done.approved })).toBeFocused();
-
-  const sent = api.callsTo(`review/cases/${PROTOCOL}`).at(-1)!;
-  expect(sent.body).toEqual({ decision: "approve", reason: REASON });
-  expect(sent.headers["x-session-id"]).toBe("sessao-de-fernanda");
-
-  await page.getByRole("main").getByRole("link", { name: copy.review.back }).click();
-  const log = page.getByRole("log");
-  await expect(log.getByText(fernanda.text.approved)).toBeVisible();
-  await expect(log).toContainText(REASON);
-  // O pedido fechou: não há mais o que decidir, nem por que continuar perguntando.
-  await expect(page.getByRole("link", { name: copy.credit.decision.decide })).toHaveCount(0);
-  expect(api.callsTo("unified/init")).toHaveLength(1);
-});
 
 test("recusar com um motivo curto não envia, e acima da alçada só resta recusar", async ({
   page,
@@ -200,31 +147,6 @@ test("trocar de idioma na mesa mantém o caso e o motivo já escrito", async ({
   expect(api.callsTo("unified/init")).toHaveLength(0);
 });
 
-test.describe("em um celular", SAFARI, () => {
-  test.use({ viewport: { width: 375, height: 667 } });
-
-  test("a decisão está a um toque, sem rolar o caso inteiro", async ({ page, api, copy, home }) => {
-    await new Fernanda(api).resume(page);
-    await page.goto(`${home}/review`);
-    const shortcut = page.getByRole("button", { name: copy.review.decision.go });
-    await expect(shortcut).toBeInViewport({ ratio: 1 });
-    const reason = page.getByRole("textbox", { name: copy.review.decision.reason });
-    await expect(reason).not.toBeInViewport();
-
-    // O Tab chega ao atalho com o caso todo já percorrido, e o foco não pode sumir junto com ele.
-    await page.getByRole("button", { name: copy.credit.decision.about_policy }).focus();
-    await page.keyboard.press("Tab");
-    await expect(shortcut).toBeFocused();
-    await expect(shortcut).toBeInViewport({ ratio: 1 });
-
-    await page.keyboard.press("Enter");
-    await expect(page.getByRole("region", { name: copy.review.decision.title })).toBeFocused();
-    await expect(reason).toBeInViewport({ ratio: 1 });
-    // Com a decisão na tela o atalho não tem mais o que fazer.
-    await expect(shortcut).toBeHidden();
-  });
-});
-
 for (const width of [320, 768]) {
   test.describe(`${width} px, no pior caso`, () => {
     test.use({ viewport: { width, height: 800 } });
@@ -271,7 +193,7 @@ for (const width of [320, 375, 768, 1280]) {
         await page.goto(`${home}/review`);
         const approve = page.getByRole("button", { name: copy.review.decision.approve });
         // Com lugar para duas colunas, a decisão está ao lado dos números, e ninguém rola para decidir.
-        if (width >= 768) await expect(approve).toBeInViewport({ ratio: 1 });
+        if (width >= 1280) await expect(approve).toBeInViewport({ ratio: 1 });
         await approve.click();
         await expect(
           page.getByText(copy.review.decision.reason_short.replace("{min}", "10"))

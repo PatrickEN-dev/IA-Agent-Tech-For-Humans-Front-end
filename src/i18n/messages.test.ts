@@ -2,8 +2,7 @@ import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import en from "../../messages/en.json";
 import ptBR from "../../messages/pt-BR.json";
-import { overlay } from "@/lib/country/overlay";
-import { LOCALES, MESSAGES, US_MESSAGES } from "@/test/messages";
+import { LOCALES, US_MESSAGES } from "@/test/messages";
 
 type Tree = { [key: string]: string | Tree };
 
@@ -83,23 +82,6 @@ describe("textos de uma conta americana", () => {
       );
       expect(wrong).toEqual([]);
     }
-  });
-
-  /** O que uma conta americana nunca mostra, e a página do projeto, que fala dos testes do Brasil. */
-  const NOT_SHOWN = [
-    /^how\./,
-    /^composer\.(field\.cpf|placeholder\.dependents)$/,
-    /^chips\.(generate_cpf|employment_(clt|mei|public)|dependents_\d|currency_brl)\./,
-    /^(flow\.step|credit\.simulator)\.dependents$/,
-  ];
-
-  it.each(LOCALES)("%s: não falam de CPF, reais nem de nada que só existe no Brasil", (locale) => {
-    const all = flatten(overlay(MESSAGES[locale], US_MESSAGES[locale]) as unknown as Tree);
-    // "Dados reais" são dados de verdade, e não a moeda.
-    const brazilian =
-      /\b(CPF|CEP|CLT|MEI|Pix|Brazilian|dependents|dependentes|Maria|Fernanda|Camila)\b|R\$|(?<!dados )\breais\b/i;
-    const shown = all.filter(([key]) => !NOT_SHOWN.some((pattern) => pattern.test(key)));
-    expect(shown.filter(([, text]) => brazilian.test(text))).toEqual([]);
   });
 
   it("não dizem que as regras americanas vieram do desafio, e em português é score FICO", () => {

@@ -1,41 +1,5 @@
 import { expect, test } from "./fixtures";
 
-test("a política de conteúdo vale para a página inteira, sem nenhuma violação", async ({
-  page,
-  api,
-  copy,
-  home,
-}) => {
-  const violations: string[] = [];
-  page.on("console", (message) => {
-    if (message.type() === "error" && /Content Security Policy/i.test(message.text())) {
-      violations.push(message.text());
-    }
-  });
-
-  const response = await page.goto(home);
-  const policy = response!.headers()["content-security-policy"];
-  for (const directive of [
-    "default-src 'self'",
-    "connect-src 'self'",
-    "object-src 'none'",
-    "base-uri 'none'",
-    "frame-ancestors 'none'",
-    "script-src-attr 'none'",
-  ]) {
-    expect(policy.split("; ")).toContain(directive);
-  }
-  expect(policy).not.toContain("unsafe-eval");
-
-  await page.getByRole("button", { name: /Maria Helena Santos/ }).click();
-  await page.getByRole("button", { name: copy.chips.consultar_limite.label }).first().click();
-  await expect(page.getByRole("log")).toContainText(/R\$\s500/);
-  const other = api.locale === "en" ? /^PT/ : /^EN/;
-  await page.getByRole("banner").getByRole("link", { name: other }).click();
-  await expect(page).not.toHaveURL(new RegExp(`${home}$`));
-  expect(violations).toEqual([]);
-});
-
 test("fetch, beacon, imagem, formulário e script de fora são barrados", async ({
   page,
   context,

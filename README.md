@@ -77,13 +77,13 @@ The tests are named in Portuguese. Hover over a test link to see the name.
    page without losing a message, and a reply that arrives after the end cannot bring back the previous
    customer's data.
    [store.ts](src/lib/conversation/store.ts),
-   [language test](e2e/languages.spec.ts "trocar de idioma mantém a conversa, e o próximo turno já vai no idioma novo"),
-   [ending test](e2e/failures.spec.ts "encerrar com uma resposta a caminho não traz o cliente anterior de volta")
+   [language test](src/lib/conversation/store.turns.test.ts "manda o idioma atual da interface em cada turno"),
+   [ending test](src/lib/conversation/store.test.ts "cancela a chamada em andamento")
 4. **A sleeping API is a normal case.** The pages are built in advance, a scenario chosen too early
    starts by itself, and the timeouts grow from the inside out (50 s in the proxy, 60 s in the function,
    65 s in the browser), so the visitor gets the explanation and not a generic failure.
    [timeouts.ts](src/lib/proxy/timeouts.ts),
-   [scenario test](e2e/entry.spec.ts "um roteiro escolhido com o servidor dormindo começa sozinho quando ele acorda"),
+   [scenario test](src/lib/scenes/runner.test.ts "com o servidor dormindo, espera e entra sozinho, no idioma que a tela tiver"),
    [timeout test](src/lib/proxy/headers.test.ts "cada camada espera mais que a de dentro, e todas mais que o servidor leva para acordar")
 5. **The API knows which visitor is calling, and the browser cannot forge it.** `/api` goes through a
    server route that drops every header outside a short list, then adds a shared secret and the address
@@ -150,11 +150,11 @@ npx playwright install chromium webkit   # first time only
 npm run test:e2e                         # browser tests (Playwright)
 ```
 
-There are more than 900 unit tests and 500 browser tests, and each command prints today's count. Every
-browser test runs in Chromium once in each language, and the ones about phones, dialogs, focus, the first
-screen and one whole scenario run again in WebKit, Safari's engine. The main screens are checked at
-320, 375, 768 and 1280 px, in light and dark, for clipped content and with axe (WCAG 2.2 AA). CI runs all of
-it on every pull request, split over five machines, with a dependency audit, lint, types and the build.
+There are more than 800 unit tests and close to 200 browser runs, and each command prints today's count.
+Every browser test runs in Chromium once in each language, and the ones about phones, sheets and focus run
+again in WebKit, Safari's engine. The credit desk and How it works are checked at 320, 375, 768 and 1280 px,
+in light and dark, for clipped content and with axe (WCAG 2.2 AA). CI runs all of it on every pull request,
+split over five machines, with a dependency audit, lint, types and the build.
 
 **The seam with the back end.** [realAnswers.ts](src/test/realAnswers.ts) holds real answers of the API,
 recorded by a [script](scripts/record-answers.mjs). The type checker compares them with the types, and
@@ -165,6 +165,8 @@ this site links to.
 
 The limits:
 
+- The chat was redesigned, and the browser tests of the old screen were removed. The new first screen, the
+  guided examples and the decision in the conversation were checked by hand, and no browser test covers them.
 - The browser tests use a simulated API, checked against the recorded answers. None of them talks to the
   real back end.
 - WebKit in a test is Safari's engine, not Safari on an iPhone. No real iPhone or Android, no real screen

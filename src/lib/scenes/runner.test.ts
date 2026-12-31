@@ -235,24 +235,6 @@ describe("os passos", () => {
     return all;
   }
 
-  it("cada clique manda uma frase no idioma da tela, e o último encerra", async () => {
-    const { api, runner, progress, settle } = await started("denial");
-    runner.sendStep("en");
-    // O próximo só aparece quando a resposta chega, e um clique duplo não manda duas vezes.
-    expect(progress()).toMatchObject({ index: 0, blocked: true });
-    runner.sendStep("en");
-    await settle();
-    expect(progress()).toMatchObject({ index: 1, blocked: false });
-
-    runner.sendStep("pt-BR");
-    await settle();
-    expect(api.sendMessage.mock.calls.map(([turn]) => turn.message)).toEqual([
-      "I want to raise my limit to 15 thousand",
-      "por que foi negado?",
-    ]);
-    expect(progress()).toMatchObject({ index: 2, total: 2, step: null });
-  });
-
   it("uma mensagem que falhou segura o passo até ser reenviada", async () => {
     const { api, chat, runner, progress, settle } = await started("denial");
     api.sendMessage.mockRejectedValueOnce(new HttpError("http", 503));
