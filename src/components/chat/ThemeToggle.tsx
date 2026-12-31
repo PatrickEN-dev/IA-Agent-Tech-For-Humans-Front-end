@@ -20,7 +20,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       title={t("toggle_theme")}
       className={cn(
         // O desenho desce um pouco: apoiado na linha das letras, ele parecia mais alto que elas.
-        "grid h-[44px] w-[44px] place-items-center rounded hover:bg-quiet [&>svg]:translate-y-[3px]",
+        "grid h-[44px] w-[44px] place-items-center rounded-full hover:bg-quiet [&>svg]:translate-y-[3px]",
         className
       )}
     >

@@ -26,26 +26,23 @@ const LANGUAGES = [
     path: "en",
     locale: "en-US",
     copy: catalogue("en"),
-    customer: /Grace/,
     reason: "Score of 722, no other open request, and an amount within my authority.",
   },
   {
     path: "pt",
     locale: "pt-BR",
     copy: catalogue("pt-BR"),
-    customer: /Fernanda/,
     reason: "Score de 720, nenhum outro pedido em aberto e um valor dentro da minha alçada.",
   },
 ];
-// A decisão pede uma janela mais alta: nela cabem o resultado, o motivo e a linha dos bastidores.
 const WIDTHS = [
-  { width: 1280, height: 800, decisionHeight: 1070, deviceScaleFactor: 1 },
-  { width: 375, height: 812, decisionHeight: 812, deviceScaleFactor: 2 },
+  { width: 1280, height: 800, deviceScaleFactor: 1 },
+  { width: 375, height: 812, deviceScaleFactor: 2 },
 ];
 
 async function photograph(browser, language, size) {
-  const { path, locale, copy, customer, reason } = language;
-  const { width, height, decisionHeight, deviceScaleFactor } = size;
+  const { path, locale, copy, reason } = language;
+  const { width, height, deviceScaleFactor } = size;
   const context = await browser.newContext({
     locale,
     viewport: { width, height },
@@ -63,41 +60,29 @@ async function photograph(browser, language, size) {
     await page.evaluate(() => document.activeElement?.blur());
     await page.screenshot({ path: join(output, `${name}-${width}-${path}.png`) });
   };
-  const guide = page.getByRole("region", { name: copy.entry.guide.region });
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  // A próxima fala do roteiro, que já está do lado do cliente.
   const sendStep = async () => {
-    await guide.getByRole("button", { name: /“.+”/ }).click();
+    await page.locator("[data-next-step]").click();
     await settle();
   };
 
   await page.goto(`${site}/${path}`);
-  await page.getByRole("button", { name: customer }).first().waitFor({ state: "attached" });
   await settle();
   await shoot("first-screen");
 
-  await page.setViewportSize({ width, height: decisionHeight });
   await page.goto(`${site}/${path}?scene=denial`);
-  await guide.waitFor();
   await sendStep();
-  // Da folha do resultado para baixo: o que vem antes repete em texto o que ela mostra.
-  const outcome = page.getByText(copy.credit.outcome.denied, { exact: true });
-  await outcome.evaluate((node) => {
-    const [log, sheet] = [node.closest("[role=log]"), node.closest(".paper")];
-    log.scrollBy(0, sheet.getBoundingClientRect().top - log.getBoundingClientRect().top);
-  });
-  await page.waitForTimeout(200);
+  await page.getByText(copy.credit.outcome.denied, { exact: true }).waitFor();
   await shoot("decision");
-
-  await page.setViewportSize({ width, height });
-  // Pelo que o botão abre: o texto dele muda com quem decidiu a resposta e com o tempo que ela levou.
-  await page.getByRole("log").locator("button[aria-haspopup=dialog]").last().click();
+  await button(copy.credit.decision.see_why).click();
   await page.getByRole("dialog").waitFor();
   await shoot("trace");
 
   await page.goto(`${site}/${path}?scene=review`);
-  await guide.waitFor();
   await sendStep();
-  await page.getByRole("button", { name: copy.credit.confirm.confirm, exact: true }).click();
-  await guide.getByRole("link", { name: copy.entry.guide.open_review }).click();
+  await button(copy.credit.confirm.confirm).click();
+  await page.getByRole("link", { name: copy.credit.decision.decide }).click();
   await page.getByRole("textbox", { name: copy.review.decision.reason }).fill(reason);
   await settle();
   await page.evaluate(() => scrollTo(0, 0));

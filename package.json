@@ -1,5 +1,5 @@
 {
-  "name": "banco-agil-frontend",
+  "name": "cimbre-frontend",
   "version": "0.1.0",
   "private": true,
   "description": "Web interface of a fictional bank's AI assistant, in Portuguese and English: AI helps read the message, code decides the credit, the customer confirms.",
@@ -22,7 +22,7 @@
     "contract:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-back-end.mjs"
   },
   "dependencies": {
-    "@fontsource/archivo": "6.0.2",
+    "@fontsource/figtree": "6.0.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.562.0",

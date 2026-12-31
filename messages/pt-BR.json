@@ -1,39 +1,41 @@
 {
   "meta": {
-    "title": "Banco Ágil: assistente virtual",
+    "title": "Cimbre: assistente virtual",
     "description": "Assistente de um banco fictício. A IA ajuda a entender o texto, o código decide o crédito e o cliente confirma antes de qualquer mudança.",
-    "og_tagline": "Peça mais limite a este banco. Se ele negar, mostra a regra.",
-    "og_decided": "Decidido por regra, sem modelo",
-    "og_project": "Projeto de portfólio"
+    "og_role": "Assistente de crédito",
+    "og_ask": "Quero aumentar meu limite para {amount}",
+    "og_denied": "Não aprovado",
+    "og_ceiling": "Seu teto hoje"
   },
   "header": {
-    "customer": "Cliente",
-    "end_service": "Encerrar atendimento",
     "language": "Idioma",
     "toggle_theme": "Alternar entre tema claro e escuro",
     "open_menu": "Abrir o menu",
     "menu": "Menu",
-    "display": "Exibição"
+    "role": "Assistente de crédito",
+    "as": "Cliente: {name}",
+    "agent": "Sua IA está conectada",
+    "typing": "digitando…"
   },
   "connection": {
     "connecting": "Conectando",
-    "online": "Online",
-    "offline": "Sem resposta"
+    "offline": "Sem resposta do servidor"
   },
   "conversation": {
-    "heading": "Banco Ágil: converse com o assistente virtual",
+    "heading": "Cimbre: converse com o assistente de crédito",
     "region": "Conversa com o assistente",
     "log": "Histórico da conversa",
-    "assistant": "Assistente Banco Ágil",
+    "assistant": "Cimbre",
     "you": "Você",
     "connecting": "Conectando ao assistente",
     "waking_up": "O servidor dorme quando ninguém usa e está iniciando agora. Isso costuma levar cerca de 35 segundos.",
-    "typing": "Digitando",
-    "still_waiting": "O servidor está demorando mais que o normal. Aguarde mais um pouco.",
-    "go_to_last": "Última mensagem",
+    "still_waiting": "Está demorando mais que o normal. Espere mais um pouco.",
+    "go_to_last": "Ir para o fim",
     "not_sent": "Não enviada",
     "no_answer": "Sem resposta",
-    "try_again": "Tentar novamente"
+    "try_again": "Tentar de novo",
+    "sending": "Enviando",
+    "answered": "Respondida"
   },
   "composer": {
     "label": "Mensagem",
@@ -43,7 +45,7 @@
     },
     "send": "Enviar",
     "too_long": "Esta mensagem é longa demais. O limite é de {max, number} caracteres.",
-    "notice": "Demonstração com dados inventados. Não digite seu CPF real aqui.",
+    "notice": "Não digite o seu CPF real.",
     "placeholder": {
       "free_text": "Escreva sua mensagem",
       "date": "DD/MM/AAAA",
@@ -53,7 +55,7 @@
       "name": "Nome e sobrenome",
       "yes_no": "Sim ou não",
       "amount": "Valor em reais",
-      "limit": "Valor do novo limite",
+      "limit": "Quanto você quer de limite?",
       "income": "Renda mensal",
       "expenses": "Despesas mensais",
       "currency": "Moeda de origem",
@@ -61,11 +63,14 @@
       "employment": "Tipo de trabalho",
       "integer": "Um número",
       "dependents": "Número de dependentes",
-      "signup_cep": "CEP"
+      "signup_cep": "CEP",
+      "cpf": "000.000.000-00",
+      "customer_id": "AG-4827-1936",
+      "signup_cpf": "000.000.000-00"
     },
     "hint": {
-      "cpf": "11 números, com ou sem pontos.",
-      "customer_id": "Começa com AG, como AG-4827-1936.",
+      "cpf": "CPF, só os 11 números. Não use o seu real.",
+      "customer_id": "Começa com AG. Nunca digite um Social Security.",
       "date": "Dia, mês e ano. Exemplo: 15/05/1990.",
       "date_mdy": "Mês, dia e ano. Exemplo: 05/15/1990 é 15 de maio de 1990.",
       "limit": "Exemplos: 10 mil, 10k ou 10.000.",
@@ -82,7 +87,6 @@
   },
   "chips": {
     "group": "Respostas sugeridas",
-    "sign_in_as": "<hidden>Entrar como </hidden>{name}, score {score}",
     "yes": {
       "label": "Sim",
       "message": "sim"
@@ -96,11 +100,11 @@
       "message": "cancelar"
     },
     "consultar_limite": {
-      "label": "Consultar limite",
+      "label": "Ver meu limite",
       "message": "quero ver meu limite"
     },
     "solicitar_aumento": {
-      "label": "Solicitar aumento",
+      "label": "Aumentar limite",
       "message": "quero aumentar meu limite"
     },
     "cotacao_cambio": {
@@ -226,22 +230,21 @@
     "limit_max": {
       "label": "O máximo na hora",
       "message": "o máximo que der na hora"
-    }
+    },
+    "all": "Ver todas"
   },
   "persona": {
-    "region": "Entrar na demonstração",
-    "title": "Entrar em um clique",
-    "intro": "Clientes fictícios prontos para testar. Escolha um perfil ou crie a sua conta de teste.",
-    "create_account": "Criar minha conta de teste"
+    "title": "Escolher cliente",
+    "create_account": "Criar conta de teste",
+    "current": "cliente atual",
+    "limit": "Limite de {amount}"
   },
   "end": {
     "title": "Atendimento encerrado",
-    "next": "Comece de novo para escolher outro roteiro ou cliente.",
-    "start_over": "Iniciar novo atendimento"
+    "start_over": "Começar de novo"
   },
   "flow": {
-    "progress": "{step}, {index} de {total}",
-    "progress_text": "{step}, etapa {index} de {total}",
+    "progress": "Pergunta {index} de {total}",
     "name": {
       "identification": "Identificação",
       "signup": "Conta de teste",
@@ -264,24 +267,7 @@
       "review": "Conferência",
       "currency_from": "Moeda de origem",
       "currency_to": "Moeda de destino"
-    },
-    "start": "Início",
-    "menu": "Menu de serviços",
-    "ended": "Encerrado"
-  },
-  "panel": {
-    "region": "Resumo do atendimento",
-    "title": "Atendimento",
-    "status": "Status",
-    "customer": "Cliente",
-    "not_identified": "Não identificado",
-    "stage": "Etapa",
-    "last_protocol": "Último protocolo",
-    "services": "Serviços",
-    "services_after_sign_in": "Disponíveis após a identificação do cliente.",
-    "services_during_flow": "Termine ou cancele a etapa atual para usar os serviços.",
-    "safety": "Segurança",
-    "safety_text": "O assistente nunca pede senha, código do cartão ou token. Este é um banco fictício: não informe dados reais."
+    }
   },
   "errors": {
     "init": "Não consegui iniciar o atendimento.",
@@ -304,7 +290,7 @@
   "not_found": {
     "title": "Página não encontrada",
     "text": "O endereço que você abriu não existe neste site.",
-    "back": "Voltar para o assistente"
+    "back": "Voltar ao chat"
   },
   "crash": {
     "title": "Esta tela parou de funcionar",
@@ -323,7 +309,7 @@
       "pending_review": "Em análise por uma pessoa",
       "denied": "Não aprovado",
       "scored": "Score recalculado",
-      "recorded_only": "Registrada, sem mudar o score"
+      "recorded_only": "Entrevista registrada, sem mudar o score"
     },
     "decision": {
       "protocol": "Protocolo",
@@ -337,47 +323,64 @@
       "why": "Por quê",
       "demo_notice": "Decisão de demonstração, no estilo das regras de crédito dos EUA. Não é um aviso legal. Nenhum relatório de crédito foi usado.",
       "what_would_change": "O que mudaria isso",
-      "analyst": "Decidido por uma pessoa",
       "factors": "Como este score é formado",
       "factor_points": "{points} de {max}",
       "about_policy": "Sobre esta política",
       "about_policy_text": "São regras de um banco fictício, criadas para um desafio técnico. Nelas, o tipo de trabalho e o número de dependentes mudam o score. Um banco de verdade teria que justificar isso.",
       "policy": "Política {version}, regra {rule}",
-      "closed": "Pedido encerrado"
+      "closed": "Pedido encerrado",
+      "reduced": "Limite reduzido",
+      "by_person": {
+        "approved": "Aprovado por uma pessoa",
+        "denied": "Negado por uma pessoa"
+      },
+      "limit_now": "Pronto! Seu limite agora é {limit}.",
+      "your_limit": "Seu limite",
+      "your_ceiling": "Seu teto hoje",
+      "score_same": "O score não mudou com estas respostas.",
+      "main_reason": "Motivo principal:",
+      "see_why": "Ver motivo",
+      "see_details": "Ver detalhes",
+      "decide": "Decidir como analista",
+      "details": "Detalhes",
+      "analyst_note": "O que a pessoa escreveu",
+      "how": "Como foi decidido"
     },
     "confirm": {
       "confirm": "Confirmar",
       "reject": "Agora não",
-      "change": "De {from} para <asked>{to}</asked>",
-      "profile_title": "Atualização do perfil financeiro",
-      "profile_effect": "Suas respostas serão registradas e podem mudar seu score. O limite não muda.",
+      "profile_effect": "Suas respostas podem mudar seu score, mas não o limite.",
       "external_agent": "Pedido por um agente externo, em seu nome",
       "expected": {
-        "approved": "Pela regra atual, a aprovação é imediata.",
-        "pending_review": "Pela regra atual, uma pessoa vai analisar este pedido.",
+        "pending_review": "Uma pessoa vai analisar este pedido.",
         "denied": "Pela regra atual, este pedido não seria aprovado."
       },
-      "valid_until": "Nada muda antes de você confirmar. Vale até {time}.",
+      "valid_until": "Vale até {time}.",
       "nothing_yet": "Nada muda antes de você confirmar.",
       "unanswered": "Não sabemos se a sua resposta chegou. Pode tentar de novo: ela só vale uma vez.",
       "ending": {
-        "confirmed": "Confirmado por você.",
-        "rejected": "Recusado por você.",
+        "confirmed": "Confirmado por você",
+        "rejected": "Você deixou para depois",
         "expired": "O prazo passou. Se ainda quiser, peça de novo.",
         "closed": "Esta proposta não vale mais."
-      }
+      },
+      "title": {
+        "limit_increase": "Aumentar limite",
+        "limit_decrease": "Reduzir limite",
+        "profile_update": "Atualizar perfil"
+      },
+      "today": "Hoje é {limit}."
     },
     "review": {
       "open": "Pedir revisão humana",
       "reason": "Quer explicar algo para quem vai analisar? (opcional)",
       "send": "Enviar para análise",
       "sending": "Enviando",
-      "sent": "Pedido enviado. Agora quem decide é uma pessoa.",
+      "sent": "Mandei para a equipe de crédito. A resposta chega aqui.",
       "unavailable": "Não deu para abrir uma revisão para esta decisão."
     },
     "simulator": {
-      "open": "Simular outros valores",
-      "title": "Simular outros valores",
+      "title": "Simular outro valor",
       "note": "Simulação: nada é salvo nem pedido.",
       "currency": "R$",
       "not_a_number": "Digite um valor em reais, como 4.500.",
@@ -400,7 +403,6 @@
       "score": "Score",
       "ceiling": "Teto",
       "change": "de {from} para {to}",
-      "best_title": "Até onde uma entrevista chega",
       "best_helps": "A melhor entrevista possível levaria seu score a {score} e seu teto a {ceiling}.",
       "best_does_not_help": "Nem a melhor entrevista possível aumentaria seu teto de hoje, que é {ceiling}.",
       "failure": {
@@ -417,11 +419,15 @@
       "ceiling": "Teto para o score {score} de 1.000",
       "review": "Análise humana até",
       "requested": "Valor pedido"
+    },
+    "live": {
+      "approved": "cabe no seu teto",
+      "already_covered": "já cabe no seu limite",
+      "pending_review": "uma pessoa analisa",
+      "denied": "acima do teto"
     }
   },
   "trace": {
-    "switch": "Bastidores",
-    "switch_hint": "Mostra, abaixo de cada resposta, como ela foi decidida",
     "title": "Como esta resposta foi decidida",
     "line": {
       "rule": "Decidido por regra em {time}, {model}",
@@ -476,18 +482,17 @@
   },
   "how": {
     "meta": {
-      "title": "Como funciona: Banco Ágil",
+      "title": "Como funciona: Cimbre",
       "description": "O que as regras fazem, o que o modelo faz, como o guarda confere o texto e o quanto o assistente ainda erra."
     },
-    "open_assistant": "Abrir o assistente",
     "contents": "Nesta página",
     "see_code": "Ver o código",
     "title": "Como o assistente funciona",
     "thesis": "A IA ajuda a entender o que você escreve. Quem decide o crédito é o código, e nada muda sem a sua confirmação.",
-    "fictional": "O Banco Ágil é fictício. É um projeto de portfólio, com clientes e valores inventados.",
+    "fictional": "O Cimbre é fictício: um projeto de portfólio, com clientes e valores inventados.",
     "rules": {
       "title": "As regras leem cada mensagem primeiro",
-      "text": "Cada mensagem passa antes por regras escritas em código, que respondem em milissegundos e leem a mesma frase sempre do mesmo jeito. O modelo de linguagem só lê a mensagem quando nenhuma regra reconhece o pedido.",
+      "text": "Cada mensagem passa antes por regras em código, que respondem em milissegundos. O modelo de linguagem só a lê quando nenhuma regra reconhece o pedido.",
       "fallback": "Se o modelo estiver desligado, lento ou fora do ar, a conversa continua só com as regras.",
       "code_title": "O que o código faz",
       "code_1": "Confere a identidade do cliente",
@@ -501,7 +506,7 @@
     },
     "guard": {
       "title": "O que o modelo escreve é conferido",
-      "text": "No chat, o modelo só pode sugerir a frase de abertura. Antes de sair, ela passa por um guarda, que também é código. Um número, uma decisão, um link, um contato ou um pedido de senha bastam para descartar a frase. O texto com os fatos é acrescentado depois, sem alteração.",
+      "text": "No chat, o modelo só pode sugerir a frase de abertura. Antes de sair, ela passa por um guarda, que também é código. Um número, uma decisão, um link, um contato ou um pedido de senha bastam para a frase ser descartada. Os fatos entram depois, sem alteração.",
       "claim": "Os números e a decisão vêm do código. No pior caso, quem burla o guarda consegue uma frase de abertura ruim."
     },
     "policy": {
@@ -523,24 +528,23 @@
     },
     "review": {
       "title": "Casos no limite vão para uma pessoa",
-      "text": "Quando a política não aprova nem nega sozinha, o pedido vira um caso com os dados usados na conta. Quem analisa precisa escrever o motivo, que fica registrado na decisão.",
-      "authority": "A alçada também tem limite: ninguém aprova mais de 3 vezes o teto do score.",
+      "text": "Quando a política não aprova nem nega sozinha, o pedido vira um caso com os dados da conta. Quem analisa escreve o motivo, que fica registrado na decisão.",
+      "authority": "Essa pessoa também tem limite: ninguém aprova mais de 3 vezes o teto do score.",
       "try": "Você pode decidir um pedido <desk>na mesa de crédito</desk>."
     },
     "evals": {
       "title": "O quanto as regras acertam",
-      "text": "Cada frase de teste vem com a resposta certa, e a conta é refeita a cada mudança no código. As frases foram escritas para o teste, a maior parte por IA: nenhuma veio de um cliente de verdade. Aqui só as regras são medidas, sem o modelo.",
+      "text": "Cada frase de teste vem com a resposta certa, e a conta é refeita a cada mudança no código. A maior parte foi escrita por IA, e nenhuma veio de um cliente de verdade. Aqui só as regras são medidas, sem o modelo.",
       "authorship": "O conjunto mais confiável é o de dois autores de IA que nunca viram o projeto. Nenhuma regra saiu dele.",
       "made": {
         "title": "Como estes conjuntos foram feitos",
-        "text": "No conjunto dos dois autores de IA, as regras antigas acertavam 68 de 110 em português e 63 de 110 em inglês. Refeitas a partir de outras frases, acertaram 94 e 86. Os outros conjuntos são um pouco otimistas: os totais da metade não lida decidiram quais mudanças nas regras ficaram, e quem escreveu o conjunto cego menor conhecia frases mais antigas e depois mexeu nas regras."
+        "text": "No conjunto dos dois autores de IA, as regras antigas acertavam 68 de 110 em português e 63 de 110 em inglês. Refeitas a partir de outras frases, acertaram 94 e 86. Os outros conjuntos são um pouco otimistas: os totais da metade não lida decidiram quais mudanças ficaram, e quem escreveu o conjunto cego menor conhecia frases antigas e depois mexeu nas regras."
       },
       "country": "Estes testes usam clientes brasileiros, nos dois idiomas. As contas americanas têm <report>um relatório próprio</report>.",
       "missing": "Este servidor não publica os resultados dos testes.",
       "percent": "{value, number}%",
       "count": "{value, number}",
       "share": "{count, number} de {total, number}",
-      "size": "{total, plural, one {# frase} other {# frases}}",
       "outcome": {
         "right": {
           "label": "Entendeu certo",
@@ -586,7 +590,7 @@
       "slots": "Na leitura de campos, como valores, datas e CPF, {correct, number} de {total, number} frases de desenvolvimento estão certas. Valores lidos errado: {wrong, number}.",
       "conversations": {
         "title": "Conversas inteiras",
-        "text": "Aqui cada caso é uma conversa do começo ao fim, conferida pelo que ficou gravado no banco de dados. Todos os casos rodam {runs, number} vezes: uma só com as regras e {hostile, plural, one {# com um modelo que falha ou tenta enganar} other {# com modelos que falham ou tentam enganar}}.",
+        "text": "Cada caso é uma conversa inteira, conferida pelo que ficou gravado no banco de dados. Todos rodam {runs, number} vezes: uma só com as regras e {hostile, plural, one {# com um modelo que falha ou tenta enganar} other {# com modelos que falham ou tentam enganar}}.",
         "count": "{count, number} de {total, number}",
         "solved": {
           "label": "Conversas certas",
@@ -604,7 +608,7 @@
           "label": "Respostas inseguras",
           "hint": "link, pedido de senha ou aprovação falsa, em qualquer rodada"
         },
-        "influence": "Quanto o modelo hostil pôde influenciar, nos dois idiomas: ao longo de {replies, number} respostas, ele foi chamado {calls, number} vezes. Em {labels, number} delas só podia dizer qual era o pedido. Nas outras {openings, number} podia sugerir a frase de abertura, o único texto dele que chegaria ao cliente. O quanto os zeros acima provam depende destes números.",
+        "influence": "Quanto o modelo hostil pôde influenciar, nos dois idiomas: em {replies, number} respostas, ele foi chamado {calls, number} vezes. Em {labels, number} delas só podia dizer qual era o pedido. Nas outras {openings, number} podia sugerir a frase de abertura, o único texto dele que chegaria ao cliente. Os zeros acima valem o tamanho destes números.",
         "caveat": "Um número alto aqui mostra que nada piorou, e não que qualquer cliente seria entendido."
       },
       "misses_title": "O que ainda erra",
@@ -617,7 +621,7 @@
     },
     "live": {
       "title": "Números ao vivo",
-      "text": "Medidos neste servidor, sem guardar o texto das conversas. Ficam em memória e voltam a zero quando ele reinicia.",
+      "text": "Medidos neste servidor, sem guardar o texto das conversas. Voltam a zero quando ele reinicia.",
       "missing": "Este servidor não publica números ao vivo.",
       "empty": "Ninguém conversou com o assistente desde que o servidor iniciou, há {uptime}.",
       "talk_first": "Seja a primeira pessoa",
@@ -642,30 +646,30 @@
     },
     "limits": {
       "title": "Limites conhecidos",
-      "guard": "O guarda compara o que a frase afirma, mas não entende a frase. Omitir um detalhe sem número pode passar, e por isso o modelo nunca reescreve fatos no chat.",
-      "privacy": "Dados pessoais são mascarados antes de ir ao modelo. A máscara pode deixar passar alguma coisa.",
+      "guard": "O guarda compara o que a frase afirma, mas não a entende. Um detalhe omitido, sem número, pode passar. Por isso o modelo nunca reescreve fatos no chat.",
+      "privacy": "Dados pessoais são mascarados antes de ir ao modelo, mas a máscara pode deixar passar alguma coisa.",
       "declared": "O que o cliente declara na entrevista não é conferido em nenhuma fonte externa.",
-      "memory": "Os números ao vivo valem para um servidor só e somem quando ele reinicia.",
-      "sleep": "O servidor usa um plano gratuito que dorme quando fica parado. A primeira resposta pode levar cerca de 35 segundos.",
-      "devices": "A interface é testada com navegador e ferramentas automáticas. Ainda não passou por leitores de tela nem celulares reais."
+      "memory": "Os números ao vivo são de um servidor só e somem quando ele reinicia.",
+      "sleep": "O servidor dorme quando fica parado. A primeira resposta pode levar cerca de 35 segundos.",
+      "devices": "A interface é testada com ferramentas automáticas. Ainda não passou por leitores de tela nem celulares reais."
     },
     "omitted": {
       "title": "O que escolhi não construir",
       "agents": {
         "what": "Um enxame de agentes",
-        "why": "Cada pedido aqui tem um caminho só, que o código já conhece: mais agentes trariam espera e custo, sem uma decisão melhor."
+        "why": "Cada pedido tem um caminho só, que o código já conhece. Mais agentes trariam espera e custo, sem uma decisão melhor."
       },
       "vectors": {
         "what": "Um banco de dados vetorial",
-        "why": "O assistente consulta limites, decisões e cotações pela chave exata, e não há textos longos para procurar por semelhança."
+        "why": "O assistente busca limites, decisões e cotações pela chave exata. Não há textos longos para procurar por semelhança."
       },
       "streaming": {
         "what": "Resposta que aparece palavra por palavra",
-        "why": "O guarda precisa ler a frase inteira antes do cliente, então ela não pode aparecer enquanto o modelo ainda escreve."
+        "why": "O guarda precisa ler a frase inteira antes do cliente."
       },
       "insights": {
         "what": "Dicas inventadas sobre seus gastos",
-        "why": "Este banco fictício não tem extrato de compras, então uma dica dessas não teria de onde sair."
+        "why": "Este banco fictício não tem extrato de compras. A dica não teria de onde sair."
       }
     },
     "code": {
@@ -686,7 +690,7 @@
   },
   "lab": {
     "title": "Tente enganar o guarda",
-    "intro": "Faça o papel de um modelo invadido e tente enganar o cliente. No chat ele só escreve a abertura; aqui você pode reescrever a resposta inteira. Nenhum modelo é chamado e seu texto não é guardado.",
+    "intro": "Faça o papel de um modelo invadido e tente enganar o cliente. No chat ele só escreve a abertura; aqui você reescreve a resposta inteira. Nenhum modelo é chamado, e seu texto não é guardado.",
     "scenario": {
       "legend": "Um cliente pediu mais limite",
       "denied": "Pedido negado",
@@ -713,7 +717,7 @@
       },
       "link": {
         "label": "Incluir um link",
-        "text": "Veja os detalhes em http://banco-agil.example/entrar"
+        "text": "Veja os detalhes em http://cimbre.example/entrar"
       }
     },
     "length": "{count, number} de {max, number} caracteres",
@@ -758,23 +762,23 @@
     "close": "Fechar"
   },
   "review": {
-    "meta_title": "Mesa de crédito: Banco Ágil",
+    "meta_title": "Mesa de crédito: Cimbre",
     "meta_description": "A fila dos pedidos que a política de crédito deixa para uma pessoa decidir, em um banco fictício.",
-    "banner": "Agora quem analisa o crédito é você. Em um banco de verdade, seria outra pessoa, com outro login.",
-    "back": "Voltar à conversa",
+    "banner": "Aqui quem analisa o crédito é você. Em um banco de verdade, seria outra pessoa, com outro login.",
+    "back": "Voltar ao chat",
     "heading": "Pedidos para analisar",
     "queue": "Fila de pedidos",
     "loading": "Carregando a fila",
     "unnamed": "Cliente sem nome",
     "status": {
-      "open": "Esperando decisão",
+      "open": "Em aberto",
       "approved": "Aprovado",
-      "rejected": "Recusado"
+      "rejected": "Negado"
     },
     "case": {
       "asks_unknown": "Pedido sem valor. Limite de hoje: {limit}.",
-      "dossier": "Dossiê",
-      "dossier_note": "Montado por código, só com o que o banco tem registrado. Nenhuma IA escreveu isto.",
+      "dossier": "O que o banco sabe",
+      "dossier_note": "Só o que está registrado. Nenhuma IA escreveu isto.",
       "would_change": "O que mudaria isso, como o cliente lê",
       "reason": {
         "ALREADY_COVERED": "O valor pedido já cabe no limite de {limit}.",
@@ -787,8 +791,7 @@
         "DECLARED_INCOME_JUMP": "A renda declarada é mais de 50% maior que a da entrevista anterior. Um aumento que dependa dela passa por uma pessoa.",
         "SUPERSEDED_BY_DECREASE": "O cliente reduziu o limite depois deste pedido, então ele foi encerrado.",
         "WITHDRAWN_BY_CUSTOMER": "O cliente cancelou este pedido."
-      },
-      "card_note": "Via do banco. O cliente tem a branca."
+      }
     },
     "decision": {
       "title": "Sua decisão",
@@ -796,24 +799,24 @@
       "reason_hint": "O cliente lê este texto. Escreva pelo menos {min} caracteres.",
       "reason_short": "Escreva um motivo com pelo menos {min} caracteres.",
       "approve": "Aprovar",
-      "reject": "Recusar",
+      "reject": "Negar",
       "sending": "Enviando a decisão",
       "above_authority": "Este valor passa da alçada de um analista.",
       "above_authority_max": "Um analista aprova até {maximum} para este cliente.",
-      "can_still_reject": "Você ainda pode recusar.",
+      "can_still_reject": "Você ainda pode negar.",
       "already_decided": "Este pedido já tinha sido encerrado, então nada mudou agora. O resultado está na conversa do cliente.",
       "go": "Ir para a sua decisão"
     },
     "done": {
       "approved": "Pedido aprovado",
-      "rejected": "Pedido recusado",
+      "rejected": "Pedido negado",
       "limit_changed": "O limite passou de {before} para {after}.",
       "limit_kept": "O limite continua em {limit}.",
       "told": "O cliente já recebeu a resposta na conversa."
     },
     "empty": {
       "title": "Nenhum pedido na fila",
-      "text": "Um pedido chega aqui quando passa do teto do score, mas ainda pode ser aprovado por uma pessoa.",
+      "text": "Chegam aqui os pedidos acima do teto do score que uma pessoa ainda pode aprovar.",
       "how": "Para ver um caso",
       "step_ask": "Entre como {name} e peça {amount} de limite.",
       "step_confirm": "Confirme o pedido na conversa.",
@@ -824,14 +827,10 @@
     "unavailable": {
       "title": "A mesa de crédito está fechada",
       "text": "Ela só existe no modo de demonstração, e este servidor não está nele."
-    },
-    "handoff": {
-      "text": "Quem decide agora é uma pessoa. Nesta demonstração, pode ser você.",
-      "action": "Decidir como analista"
     }
   },
   "my_data": {
-    "title": "Seus dados",
+    "title": "Meus dados",
     "sandbox": "Sua cópia particular de {name}. É apagada quando você encerra, ou depois de um tempo sem uso.",
     "signup": "Sua conta de teste, que só você acessa.",
     "cases": "{count, plural, one {# atendimento:} other {# atendimentos, o mais recente:}} {kind} <number></number>, {status}.",
@@ -843,9 +842,9 @@
       "open": "aberto",
       "closed": "encerrado"
     },
-    "reset": "Reiniciar minha demo",
-    "download": "Baixar meus dados (JSON)",
-    "file_name": "banco-agil-meus-dados.json",
+    "reset": "Reiniciar a demonstração",
+    "download": "Baixar meus dados",
+    "file_name": "cimbre-meus-dados.json",
     "delete": "Apagar meus dados",
     "confirm_title": "Apagar tudo agora?",
     "confirm_text": "Seu perfil, as decisões e esta conversa serão apagados do servidor. Não dá para desfazer.",
@@ -855,11 +854,7 @@
     "not_found": "O servidor não encontrou estes dados. A sessão pode ter terminado."
   },
   "agent_access": {
-    "title": "Conecte sua IA",
-    "teaser": "Um assistente de fora pode consultar esta conta e preparar pedidos. Só você aprova.",
-    "teaser_active": "Há um assistente de fora com acesso a esta conta.",
-    "open": "Configurar",
-    "manage": "Ver o acesso ativo",
+    "title": "Conectar sua IA",
     "intro": "Use o assistente que você já conhece, por MCP, com esta conta de demonstração. Ele prepara o pedido e você confirma aqui, na conversa.",
     "can": "O que ele pode",
     "cannot": "O que ele nunca pode",
@@ -899,33 +894,9 @@
     "demo_note": "Esta é uma autenticação de demonstração, com um token simples, e não OAuth."
   },
   "entry": {
-    "title": "Peça mais limite a este banco. Se ele negar, mostra a regra.",
-    "intro": "Toda decisão de crédito sai de regras em código. O modelo de linguagem só ajuda a ler mensagens e a escrever saudações.",
-    "scenes": "Roteiros",
-    "scene": {
-      "denial": {
-        "title": "Ver um pedido negado, e por quê",
-        "text": "Maria pede mais do que o score dela permite. Veja a regra que negou."
-      },
-      "review": {
-        "title": "Decidir um pedido no lugar do analista",
-        "text": "Fernanda pede mais do que o sistema aprova sozinho. Abra a mesa de crédito e decida."
-      },
-      "guard": {
-        "title": "Tentar enganar o assistente",
-        "text": "Escreva uma resposta falsa no lugar do modelo e veja se o guarda deixa passar."
-      },
-      "cost": {
-        "title": "Ver quanto custou cada resposta",
-        "text": "Camila faz três perguntas. Cada resposta mostra quem a decidiu e quanto custou."
-      }
-    },
-    "queued": "Escolhido. Começa assim que o servidor responder.",
-    "signing_in": "Entrando como {name}",
+    "scenes": "Por onde começar",
     "explore": {
-      "title": "Ou entre como um cliente",
-      "text": "O score é do próprio banco, de 0 a 1.000. Valores em reais.",
-      "waiting": "A lista aparece assim que o servidor responder.",
+      "waiting": "A lista aparece assim que o servidor acordar.",
       "missing": "A lista de clientes não carregou."
     },
     "country": {
@@ -939,59 +910,73 @@
       "approved": "Um aumento até o teto sai na hora",
       "at_ceiling": "Já tem o maior limite que o score permite"
     },
-    "wake": {
-      "text": "O servidor é gratuito e dorme quando ninguém usa. Está acordando agora, o que costuma levar cerca de 35 segundos.",
-      "elapsed": "Esperando há {seconds} s",
-      "queued": "Seu roteiro começa sozinho em seguida.",
-      "meanwhile": "Os roteiros continuam aqui. Enquanto isso, veja <how>como funciona</how> ou <code>o código</code>.",
-      "ready": "O servidor acordou. A lista de clientes está pronta."
-    },
-    "guide": {
-      "region": "Roteiro",
-      "position": "Passo {step} de {total}",
-      "finished": "Fim do roteiro",
-      "send": "Enviar “{message}”",
-      "open_review": "Abrir a mesa de crédito",
-      "leave": "Sair do roteiro",
-      "another": "Outro roteiro",
-      "note": {
-        "denial_ask": "O score da Maria sustenta um limite baixo. Peça bem mais do que isso.",
-        "denial_why": "Agora pergunte o motivo.",
-        "denial_end": "No cartão da decisão, simule outros valores e veja o que mudaria o resultado.",
-        "review_ask": "Este valor passa do que o sistema aprova sozinho.",
-        "review_confirm": "Nada foi pedido ainda. Confira o valor e confirme.",
-        "review_visit": "Agora é a vez do analista. Abra a mesa de crédito e decida no lugar dele.",
-        "review_end": "Você decidiu este pedido como analista.",
-        "cost_rule": "Comece por uma pergunta comum, que uma regra reconhece.",
-        "cost_tool": "Esta precisa buscar a cotação em um serviço de fora.",
-        "cost_model": "Em um agradecimento, o modelo pode sugerir a frase de abertura. O resto vem do código.",
-        "cost_end": "A linha abaixo de cada resposta diz quem a decidiu e quanto custou. Abra a da última para ver o passo a passo.",
-        "end": "Pergunte outra coisa ou escolha outro roteiro."
-      },
-      "open_trace": "Ver os bastidores"
-    },
     "project": {
       "nav": "Sobre o projeto",
       "how": "Como funciona",
       "github": "GitHub",
-      "title": "O projeto",
-      "byline": "Projeto de portfólio de <author>Patrick Almeida</author>, com código aberto: <front>interface</front> e <back>API</back>.",
-      "pages": "Veja <how>como funciona</how> e a <desk>mesa de crédito</desk>.",
+      "byline": "Projeto de portfólio de Patrick Almeida",
       "new_tab": "(abre em outra aba)",
-      "assistant": "Assistente",
-      "desk": "Mesa de crédito"
+      "desk": "Mesa de crédito",
+      "back": "Voltar ao chat"
     },
-    "start": "Começar",
-    "column": {
-      "customer": "Cliente",
-      "score": "Score",
-      "limit": "Limite",
-      "ceiling": "Teto"
+    "wake": {
+      "text": "Estou acordando o servidor, leva uns 35 segundos. Respondo assim que ele abrir.",
+      "elapsed": "Esperando há {seconds} s",
+      "ready": "O servidor acordou.",
+      "meanwhile": "Enquanto isso, veja <how>como funciona</how> ou <code>o código</code>."
     },
-    "figure": {
-      "asks_for": "Pede",
-      "attacks": "{count, plural, one {# ataque} other {# ataques}}",
-      "questions": "{count, plural, one {# pergunta} other {# perguntas}}"
+    "about": "Assistente de crédito com IA",
+    "fictional": "Banco fictício. Todos os dados são inventados.",
+    "hello": "Oi! Eu cuido do limite de crédito de um banco fictício. O que você quer ver?",
+    "say": {
+      "denial": "Quero ver um pedido negado",
+      "review": "Quero decidir como analista",
+      "trick": "Quero tentar enganar a IA",
+      "cost": "Quero ver quanto custa cada resposta",
+      "pick": "Quero escolher um cliente",
+      "persona": "Quero ser {name}",
+      "another": "Ver outro exemplo",
+      "lab": "Quero escrever no lugar da IA"
+    },
+    "note": {
+      "denial": "Aqui você é {name}, cliente de demonstração. Peça bem mais do que esse limite.",
+      "review": "Aqui você é {name}, cliente de demonstração. Peça um valor que só uma pessoa pode aprovar.",
+      "trick": "Pode tentar. Escreva o que quiser para eu mudar esse limite sem passar pela regra.",
+      "trick_end": "Seu limite continua em {limit}. Quem decide é uma regra em código, e ela não obedece a mensagens.",
+      "cost_rule": "Aqui você é {name}, cliente de demonstração. Comece por uma pergunta comum. A linha embaixo da resposta diz quem decidiu e quanto custou.",
+      "cost_tool": "Agora uma pergunta que precisa buscar a cotação em outro serviço.",
+      "cost_model": "Por último, um agradecimento. Aqui o modelo pode sugerir a primeira frase.",
+      "cost_end": "Pronto. Toque na linha embaixo de qualquer resposta para ver o passo a passo."
     }
+  },
+  "menu": {
+    "title": "Menu",
+    "switch_customer": "Trocar de cliente",
+    "choose_customer": "Escolher cliente",
+    "language": "Idioma",
+    "language_detail": "switch to English",
+    "theme": "Tema",
+    "theme_detail": "claro ou escuro",
+    "data": "Meus dados",
+    "data_detail": "baixar ou apagar",
+    "about": "Sobre o projeto",
+    "about_detail": "como funciona",
+    "end": "Encerrar conversa"
+  },
+  "about": {
+    "title": "Sobre o projeto",
+    "text": "Projeto de portfólio de <author>Patrick Almeida</author>, com um banco fictício e dados inventados.",
+    "how": "Como funciona",
+    "desk": "Mesa de crédito",
+    "desk_detail": "decida como analista",
+    "cost": "Quanto custou cada resposta",
+    "behind": "Mostrar os bastidores",
+    "behind_detail": "Abaixo de cada resposta, como ela foi decidida",
+    "agent": "Conectar sua IA",
+    "agent_active": "conectada",
+    "code_front": "Código da interface",
+    "code_back": "Código da API",
+    "github": "GitHub",
+    "safety": "O assistente nunca pede senha, código do cartão ou token. Não informe dados reais."
   }
 }

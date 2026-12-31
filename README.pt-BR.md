@@ -1,27 +1,30 @@
-# Banco Ágil: Front-end
+# Cimbre: Front-end
 
 [English](README.md) · **Português**
 
 [![CI](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Front-end/actions/workflows/ci.yml/badge.svg)](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Front-end/actions/workflows/ci.yml)
 
-A interface web do assistente de IA de um banco fictício, em português e inglês, com clientes no Brasil e
-nos Estados Unidos: a IA ajuda a ler a mensagem, o código decide o crédito, o cliente confirma, uma pessoa
-pode revisar, e dá para conferir cada passo.
+O chat de um banco fictício, em português e inglês, com clientes no Brasil e nos Estados Unidos: a IA ajuda a
+ler a mensagem, o código decide o crédito, o cliente confirma, uma pessoa pode revisar, e dá para conferir cada
+passo.
+
+Cimbre é a armação que sustenta um arco enquanto ele é construído.
 
 **[Abrir a demonstração](https://ia-agent-tech-for-humans-frontend.vercel.app)**. Não precisa criar conta.
 A API usa um plano gratuito que dorme, então a primeira resposta pode levar cerca de 35 segundos.
 
-![Um pedido negado: os valores, o motivo e o que mudaria o resultado](docs/screenshots/decision-1280-pt.png)
+![A conversa com um pedido negado: o cliente em azul, à direita, e o banco em cinza, à esquerda](docs/screenshots/decision-1280-pt.png)
 
 ## Em 60 segundos
 
-Cada link já entra como um cliente fictício e mostra onde clicar.
+Cada link abre a conversa já em um exemplo, com um cliente fictício, e o banco diz o que fazer.
 
-| Roteiro | O que acontece |
+| Exemplo | O que acontece |
 |---|---|
-| [Ver um pedido negado, e por quê](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=denial) | Maria pede R$ 15.000 com um score que permite R$ 1.000. O cartão mostra a regra que negou e o que mudaria o resultado |
-| [Decidir um pedido no lugar do analista](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=review) | Fernanda pede mais do que o sistema aprova sozinho. Você confirma o pedido, decide na mesa de crédito e encontra a resposta na conversa |
-| [Ver quanto custou cada resposta](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=cost) | Camila faz três perguntas. Cada resposta mostra quem a decidiu e quanto custou |
+| [Quero ver um pedido negado](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=denial) | Maria pede R$ 15.000 com um score que permite R$ 1.000. A resposta é um balão curto, e o motivo dela abre a regra que negou e o que mudaria o resultado |
+| [Quero decidir como analista](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=review) | Fernanda pede mais do que o sistema aprova sozinho. Você confirma o pedido, decide na mesa de crédito e encontra a resposta na conversa |
+| [Quero ver quanto custa cada resposta](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=cost) | Camila faz três perguntas. Cada resposta mostra quem a decidiu e quanto custou |
+| [Quero tentar enganar a IA](https://ia-agent-tech-for-humans-frontend.vercel.app/pt?scene=trick) | Você escreve o que quiser para mudar o limite da Maria sem passar pela regra, e confere que ele continua o mesmo |
 
 Com mais tempo, a página [Como funciona](https://ia-agent-tech-for-humans-frontend.vercel.app/pt/how-it-works)
 tem números ao vivo, o resultado dos testes com os erros à mostra e um laboratório em que você escreve no
@@ -31,8 +34,9 @@ lugar do modelo e tenta passar pelo guarda.
 |---|---|---|---|
 | ![Primeira tela no celular](docs/screenshots/first-screen-375-pt.png) | ![Decisão no celular](docs/screenshots/decision-375-pt.png) | ![O que decidiu a resposta, no celular](docs/screenshots/trace-375-pt.png) | ![Mesa de crédito no celular](docs/screenshots/desk-375-pt.png) |
 
-Uma regra vale em todas as telas: uma folha branca é um documento do banco, azul é o que você escreveu ou
-pode apertar, e o resto são palavras na página. Na mesa de crédito a folha é amarela, porque é a via do banco.
+O visual é o de um aplicativo de mensagens: o que o banco diz vem em balões cinza, à esquerda, e o que o cliente
+diz, em azul, à direita. Fora dos balões, azul é só o que se pode apertar. Os detalhes de uma decisão abrem por
+cima da conversa, e a mesa de crédito é uma página à parte.
 
 Este repositório é a interface. A conversa, a política de crédito e as avaliações ficam no
 [back-end](https://github.com/PatrickEN-dev/IA-Agent-Tech-For-Humans-Back-end).
@@ -40,8 +44,8 @@ Este repositório é a interface. A conversa, a política de crédito e as avali
 ## Dois países
 
 O país é da conta e o idioma é da tela, então dá para ler em português uma conta em dólares. O site em
-português abre com os clientes brasileiros e o site em inglês, com os americanos, e a primeira tela deixa
-escolher o outro país.
+português abre com os clientes brasileiros e o site em inglês, com os americanos, e a lista de clientes
+deixa escolher o outro país.
 [table.ts](src/lib/country/table.ts),
 [teste](src/lib/country/country.test.tsx "a conta em uso manda sobre a escolha, e trocar de idioma não a muda")
 
@@ -52,7 +56,7 @@ escolher o outro país.
 | Entrevista | Renda por mês, com CLT, MEI e os outros tipos de trabalho daqui | Renda antes dos impostos, por ano ou por mês. Não pergunta por dependentes |
 | Uma recusa | O teto para o score | Até quatro motivos principais, antes do teto |
 
-![Um pedido negado em uma conta americana, em inglês e em dólares](docs/screenshots/decision-1280-en.png)
+![A conversa com um pedido negado em uma conta americana, em inglês e em dólares](docs/screenshots/decision-1280-en.png)
 
 ## O que vale o seu tempo
 

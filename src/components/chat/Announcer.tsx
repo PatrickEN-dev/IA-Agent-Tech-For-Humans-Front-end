@@ -1,12 +1,17 @@
 "use client";
 
+import { Fragment } from "react";
 import { useTranslations } from "next-intl";
+import type { PlacedNote } from "@/components/entry/useScreenLines";
 import { plainText } from "@/lib/blocks";
 import type { AssistantMessage } from "@/types/chat";
+import { hasTip } from "./InsightNote";
 
 interface AnnouncerProps {
   /** As respostas desde a última fala do cliente. */
   answers: AssistantMessage[];
+  /** O que um roteiro diz depois de cada uma. */
+  notes: PlacedNote[];
   connecting: boolean;
   slow: boolean;
 }
@@ -22,16 +27,23 @@ interface AnnouncerProps {
  * Este bloco existe na página desde o início, vazio: uma região criada já com texto costuma não
  * ser anunciada, e a primeira pergunta do assistente se perdia.
  */
-export function Announcer({ answers, connecting, slow }: AnnouncerProps) {
+export function Announcer({ answers, notes, connecting, slow }: AnnouncerProps) {
   const t = useTranslations("conversation");
   return (
     <div className="sr-only" aria-live="polite" data-testid="announcer">
       {slow && <p>{t(connecting ? "waking_up" : "still_waiting")}</p>}
-      {answers.map(({ id, locale, content }) => (
-        <p key={id} lang={locale}>
-          {plainText(content)}
-        </p>
-      ))}
+      {answers.map(({ id, locale, content, insight }) => {
+        const said = notes.filter(({ after }) => after === id);
+        return (
+          <Fragment key={id}>
+            <p lang={locale}>{plainText(content)}</p>
+            {said.map(({ key, text }) => (
+              <p key={key}>{text}</p>
+            ))}
+            {said.length === 0 && hasTip(insight) && <p lang={locale}>{insight.message}</p>}
+          </Fragment>
+        );
+      })}
     </div>
   );
 }

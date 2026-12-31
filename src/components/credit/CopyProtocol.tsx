@@ -21,7 +21,7 @@ export function CopyProtocol({ protocol }: { protocol: string }) {
 
   const Icon = status === "copied" ? Check : Copy;
   return (
-    <div className="flex flex-wrap items-center gap-x-3">
+    <div className="flex flex-wrap items-center gap-x-3 text-md text-ink-2">
       <p>
         {t("protocol")}{" "}
         <span className="select-all whitespace-nowrap font-semibold tabular-nums text-ink">
@@ -33,7 +33,7 @@ export function CopyProtocol({ protocol }: { protocol: string }) {
         onClick={() => void copy()}
         aria-label={t("copy_label", { protocol })}
         // A margem negativa devolve o espaço da área de toque de 44 px: a linha ocupa só a dela.
-        className="-my-3 inline-flex min-h-11 items-center gap-1 font-semibold text-ink underline-offset-[0.2em] hover:underline"
+        className="link -my-3"
       >
         <Icon size={14} aria-hidden="true" />
         {t(status === "copied" ? "copied" : "copy")}

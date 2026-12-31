@@ -1,16 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLayoutEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { AgentAccessSheet } from "@/components/account/AgentAccessSheet";
 import { DeletedNotice } from "@/components/account/DeletedNotice";
-import { ScenarioPicker } from "@/components/entry/ScenarioPicker";
-import { SceneGuide } from "@/components/entry/SceneGuide";
+import { Opening } from "@/components/entry/Opening";
+import { PersonaSheet } from "@/components/entry/PersonaSheet";
+import { useScreenLines } from "@/components/entry/useScreenLines";
+import { ProjectCredits } from "@/components/site/ProjectLinks";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import { useAgentAccess } from "@/hooks/useAgentAccess";
 import { useChat } from "@/hooks/useChat";
 import { useLiveConversation } from "@/hooks/useLiveConversation";
 import { useScenes } from "@/hooks/useScenes";
 import { useVisibleHeight } from "@/hooks/useVisibleHeight";
+import { Link } from "@/i18n/navigation";
 import { openCaseOf } from "@/lib/conversation/merge";
 import {
   connectionOf,
@@ -20,28 +24,35 @@ import {
 } from "@/lib/conversation/selectors";
 import type { SessionView } from "@/lib/conversation/state";
 import { proposalFor } from "@/lib/credit/proposals";
-import { readableTrace } from "@/lib/demo/trace";
 import { ignoreSecondClick } from "@/lib/doubleClick";
-import { cn } from "@/lib/utils";
+import { keepMoneyTogether } from "@/lib/format";
+import type { SceneId } from "@/lib/scenarios";
+import { applyTheme } from "@/lib/theme";
+import { AboutSheet } from "./AboutSheet";
 import { AnswerCards } from "./AnswerCards";
 import { ChatFooter } from "./ChatFooter";
 import { ChatHeader } from "./ChatHeader";
 import { ChatMenu } from "./ChatMenu";
 import { ChatMessages } from "./ChatMessages";
-import { SidePanel } from "./SidePanel";
+import { DataSheet } from "./DataSheet";
 
 /** O que o campo mostra enquanto a primeira sessão não abre: a pergunta que ela sempre faz. */
 const OPENING = { state: "collecting_cpf", expects: "cpf" } as const;
 
+type OpenSheet = "menu" | "pick" | "data" | "about" | "agent";
+
 export function ChatContainer() {
   const t = useTranslations("conversation");
+  const tSay = useTranslations("entry.say");
+  const locale = useLocale();
   const chat = useChat();
   useVisibleHeight();
+  // Trocar de idioma remonta o <html>, e o tema escolhido saía com ele.
+  useLayoutEffect(applyTheme, []);
   const { state } = chat;
   const { session, demo, messages, pending, phase } = state;
   const atTheDoor = isAtTheDoor(state);
   const lastDecision = lastDecisionOf(messages);
-  // Na tela inicial a conversa ainda não aparece, e os bastidores dela também não.
   const hasTrace = !atTheDoor && anyTrace(messages);
   const openCase = openCaseOf(messages);
   // Depois da despedida a sessão ainda tem id, mas já não tem cliente.
@@ -54,8 +65,16 @@ export function ChatContainer() {
           onChange: chat.updateDecision,
         }
       : null;
+  const customerName = session.authenticated ? session.user_name : null;
+  // Uma conta criada aqui pode ter o mesmo primeiro nome de um cliente da lista.
+  const persona =
+    session.account === "signup"
+      ? undefined
+      : demo.personas.find(({ primeiro_nome }) => primeiro_nome === customerName);
+  const limitToday = lastDecision?.limit_after ?? persona?.limite_atual ?? null;
 
-  const [sheet, setSheet] = useState<"menu" | "agent" | null>(null);
+  const [sheet, setSheet] = useState<OpenSheet | null>(null);
+  const close = () => setSheet(null);
   const agent = useAgentAccess(session);
   // Só na demonstração o visitante pode ser o analista: fora dela a mesa responde que não existe.
   const hasDesk = session.account !== null || demo.personas.length > 0;
@@ -69,60 +88,75 @@ export function ChatContainer() {
     return sessionExists;
   });
 
-  // Apagar os dados troca o painel inteiro pela tela inicial, então o aviso mora fora dele.
+  // Apagar os dados troca a conversa inteira pela primeira tela, então o aviso mora fora dela.
   const [deleted, setDeleted] = useState(false);
   if (deleted && session.authenticated) setDeleted(false);
 
-  const panel = {
-    chat,
-    agent,
-    onOpenAgent: () => setSheet("agent"),
-    onDeleted: () => {
-      const restarted = chat.startAfresh();
-      setDeleted(true);
-      return restarted;
-    },
-  };
-
   const scenes = useScenes(state);
   const { progress } = scenes;
-  const lastAnswer = messages.findLast((message) => message.role === "assistant");
-  // Com um roteiro aberto, o menu de serviços só disputaria a atenção (e a altura) com ele.
-  const guiding = progress && session.state === "authenticated";
-  const footerSession: SessionView = {
-    ...session,
-    ...(phase !== "ready" && OPENING),
-    ...(guiding && { available_actions: [] }),
-  };
+  const lines = useScreenLines(state, progress, persona?.limite_atual ?? null);
+  // Quem chega por um link de roteiro disse a mesma coisa que quem tocou na sugestão.
+  if (atTheDoor && !lines.first && scenes.queued) lines.say(tSay(scenes.queued));
+  const said = lines.first?.text ?? state.queuedText;
+  const isEntering = atTheDoor && said !== null && state.failure === null && phase !== "failed";
 
   const retry = () => (phase === "failed" ? chat.retryOpening() : chat.retryDemo());
+  const startScene = (id: SceneId) => {
+    lines.say(tSay(id));
+    scenes.choose(id);
+    // Escolher depois de uma falha é também pedir uma nova tentativa.
+    if (phase === "failed" || state.demoStatus === "failed") retry();
+  };
+  const restart = () => {
+    lines.forget();
+    return chat.restart();
+  };
+
+  const step = progress?.step?.kind === "message" ? progress.step : null;
+  const isAsked = session.expects === "yes_no" || session.pending_offer !== null;
+  const canTalk = session.state === "authenticated" && !session.proposed_action;
+  const isOver = progress !== null && progress.step === null;
+  const nextStep = step && canTalk && (
+    <Button
+      variant="reply"
+      data-next-step
+      aria-disabled={progress?.blocked}
+      onClick={() => {
+        if (!progress?.blocked) scenes.sendStep();
+      }}
+      className="aria-disabled:delay-500"
+    >
+      {keepMoneyTogether(step.text[locale])}
+    </Button>
+  );
+  // Quem escreveu antes de escolher ouve a pergunta do documento, e quase ninguém tem um de teste.
+  const isUnknown =
+    !atTheDoor && demo.personas.length > 0 && ["welcome", "collecting_cpf"].includes(session.state);
+
+  const footerSession: SessionView = { ...session, ...(phase !== "ready" && OPENING) };
 
   return (
-    <div className="flex h-[var(--visible-height,100dvh)] flex-col" onClickCapture={ignoreSecondClick}>
-      <ChatHeader
-        connection={connectionOf(state)}
-        customerName={session.authenticated ? session.user_name : null}
-        onEndService={session.authenticated ? chat.restart : null}
-        hasTrace={hasTrace}
-        onOpenMenu={() => setSheet("menu")}
-      />
-
+    <div
+      className="flex h-[var(--visible-height,100dvh)] flex-col items-center bg-page md:gap-3 md:bg-stage md:px-3.5 md:pb-3.5 md:pt-5 md:short:p-0"
+      onClickCapture={ignoreSecondClick}
+    >
       <div
-        // Escondida até o React chegar, se há uma conversa a retomar (ver public/theme.js).
-        data-first-screen={atTheDoor || undefined}
-        // Sem margem: no celular uma folha vai de uma borda da janela à outra. Quem recua é o texto (ver
-        // `column` em globals.css).
-        // min-h-0: com letra grande a barra do topo ocupa duas linhas, e o que sobra ainda é o limite daqui.
-        className="flex min-h-0 flex-1 overflow-hidden"
+        data-chat-window
+        className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-page md:max-w-[47.5rem] md:rounded-window md:shadow-window md:short:rounded-none"
       >
+        <ChatHeader
+          connection={connectionOf(state)}
+          customerName={customerName}
+          agentActive={agent.active}
+          typing={pending && phase === "ready"}
+          onOpenMenu={() => setSheet("menu")}
+        />
+
         <main
-          className={cn(
-            // relative: sem ele, os textos só para leitor de tela (absolutos) esticavam a página.
-            "relative flex min-w-0 flex-1 flex-col overflow-hidden",
-            // A tela inicial é uma página, e o campo vem no fim dela. Preso embaixo, ele deixava à vista um
-            // roteiro só em um celular ou em um notebook baixo; com o celular deitado, nenhum.
-            atTheDoor && "overflow-y-auto"
-          )}
+          // Escondida até o React chegar, se há uma conversa a retomar (ver public/theme.js).
+          data-first-screen={atTheDoor || undefined}
+          // relative: sem ele, os textos só para leitor de tela (absolutos) esticavam a página.
+          className="relative flex min-h-0 min-w-0 flex-1 flex-col"
           aria-label={t("region")}
         >
           <h1 className="sr-only">{t("heading")}</h1>
@@ -134,28 +168,28 @@ export function ChatContainer() {
             slow={state.slow}
             failure={state.failure}
             customerName={session.user_name}
-            intro={
-              atTheDoor && (
-                <ScenarioPicker
+            atTheDoor={atTheDoor}
+            isEntering={isEntering}
+            notes={lines.notes}
+            opening={
+              (atTheDoor || lines.first) && (
+                <Opening
                   chat={state}
-                  queued={scenes.queued}
-                  onChoose={(id) => {
-                    scenes.choose(id);
-                    // Escolher depois de uma falha é também pedir uma nova tentativa.
-                    if (phase === "failed" || state.demoStatus === "failed") retry();
-                  }}
-                  onSelectPersona={chat.loginAsPersona}
-                  onCreateAccount={chat.startSignup}
-                  onChooseCountry={chat.chooseCountry}
+                  atTheDoor={atTheDoor}
+                  said={said}
+                  saidAt={lines.first && new Date(lines.first.at)}
+                  onScene={startScene}
+                  onPick={() => setSheet("pick")}
                   onRetry={retry}
                 />
               )
             }
             onRetryOpening={chat.retryOpening}
-            onStartOver={session.session_id ? chat.restart : null}
+            onStartOver={session.session_id ? restart : null}
             onRetryMessage={chat.retryMessage}
-            renderCards={(message) => (
+            renderAnswer={(message, place) => (
               <AnswerCards
+                {...place}
                 message={message}
                 isLatest={message === messages.at(-1)}
                 disabled={pending}
@@ -172,54 +206,107 @@ export function ChatContainer() {
           {(phase === "ready" || (atTheDoor && phase === "connecting")) && (
             <ChatFooter
               session={footerSession}
-              // Na tela inicial os clientes e o cadastro já estão na lista, acima ou ao lado.
-              demo={atTheDoor ? { ...demo, personas: [], signupEnabled: false } : demo}
-              pending={pending}
-              // Enquanto um roteiro entra, o foco espera pelo botão do primeiro passo.
-              atTheDoor={atTheDoor || scenes.queued !== null}
-              guide={
-                progress && (
-                  <SceneGuide
-                    progress={progress}
-                    trace={readableTrace(lastAnswer?.trace ?? null)}
-                    hasDecision={lastDecision !== null}
-                    onSend={scenes.sendStep}
-                    onLeave={scenes.leave}
-                    onAnother={chat.restart}
-                  />
+              demo={demo}
+              // Com o servidor dormindo dá para escrever: o texto espera e sai sozinho (ver ConversationStore).
+              pending={pending && phase === "ready"}
+              atTheDoor={atTheDoor}
+              isEntering={isEntering || scenes.queued !== null}
+              // Uma pergunta do banco não esconde o roteiro: as respostas dela ficam ao lado da próxima fala.
+              step={!isAsked && nextStep}
+              after={
+                isUnknown ? (
+                  <Button variant="reply" onClick={() => setSheet("pick")}>
+                    {tSay("pick")}
+                  </Button>
+                ) : isOver && canTalk && (!isAsked || progress.id === "trick") ? (
+                  <>
+                    {progress.id === "trick" && (
+                      <Link href="/how-it-works#lab" className={buttonVariants({ variant: "reply" })}>
+                        {tSay("lab")}
+                      </Link>
+                    )}
+                    <Button variant="reply" onClick={restart}>
+                      {tSay("another")}
+                    </Button>
+                  </>
+                ) : (
+                  isAsked && nextStep
                 )
               }
+              limitToday={limitToday}
               savedDraft={chat.savedDraft}
               ended={state.ended}
               onDraft={chat.saveDraft}
-              onSend={chat.send}
+              // Quem tenta enganar escreve com as próprias palavras, e o roteiro segue daí.
+              onSend={(text) => {
+                // Antes de entrar, quem escreve deixou a sugestão de lado: o que vale é o que ele disse.
+                if (atTheDoor) lines.forget();
+                if (progress?.id === "trick" && nextStep) scenes.sendOwn(text);
+                else void chat.send(text);
+              }}
               onChip={chat.sendChip}
-              onRestart={chat.restart}
-              onSelectPersona={chat.loginAsPersona}
-              onCreateAccount={chat.startSignup}
+              onRestart={restart}
             />
           )}
         </main>
-
-        {/* Com rolagem própria: em um notebook de 650 px de altura o painel não cabe inteiro. `relative`
-            prende a ela os textos só para leitor de tela, que são absolutos: soltos, eles esticavam a
-            página, que rolava até uma área vazia. */}
-        {/* Cada largura é a do texto, mais o intervalo até a conversa sem os 32 px que já são dela. Na tela
-            inicial a coluna é uma tabela de clientes, e precisa de mais. */}
-        <div
-          className={cn(
-            "column relative hidden shrink-0 overflow-y-auto pb-6 [--column-right:var(--gutter)] md:block min-[1100px]:[--column-left:40px]",
-            atTheDoor
-              ? "w-[calc(344px+var(--gutter))] pt-2.5 [--column-left:24px] min-[1100px]:w-[calc(432px+var(--gutter))]"
-              : "w-[calc(224px+var(--gutter))] pt-3 [--column-left:16px] min-[1100px]:w-[calc(280px+var(--gutter))]"
-          )}
-        >
-          <SidePanel {...panel} />
-        </div>
       </div>
+      <ProjectCredits className="hidden shrink-0 md:block md:short:hidden" />
 
       {sheet === "menu" && (
-        <ChatMenu {...panel} hasTrace={hasTrace} onClose={() => setSheet(null)} />
+        <ChatMenu
+          hasCustomer={customer !== null}
+          onOpen={setSheet}
+          onEnd={() => {
+            close();
+            void restart();
+          }}
+          onClose={close}
+        />
+      )}
+      {sheet === "pick" && (
+        <PersonaSheet
+          chat={state}
+          current={customerName}
+          onSelect={({ id, primeiro_nome }) => {
+            close();
+            scenes.leave();
+            lines.say(tSay("persona", { name: primeiro_nome }));
+            chat.loginAsPersona(id);
+          }}
+          onCreateAccount={() => {
+            close();
+            lines.forget();
+            void chat.startSignup();
+          }}
+          onChooseCountry={chat.chooseCountry}
+          onRetry={retry}
+          onClose={close}
+        />
+      )}
+      {sheet === "data" && (
+        <DataSheet
+          chat={chat}
+          agent={agent}
+          onDeleted={() => {
+            lines.forget();
+            const restarted = chat.startAfresh();
+            setDeleted(true);
+            return restarted;
+          }}
+          onClose={close}
+        />
+      )}
+      {sheet === "about" && (
+        <AboutSheet
+          hasTrace={hasTrace}
+          agent={agent}
+          onOpenAgent={() => setSheet("agent")}
+          onStartCost={() => {
+            close();
+            startScene("cost");
+          }}
+          onClose={close}
+        />
       )}
       {sheet === "agent" && (
         <AgentAccessSheet
@@ -227,7 +314,7 @@ export function ChatContainer() {
           proposal={session.proposed_action}
           onClose={() => {
             agent.forgetToken();
-            setSheet(null);
+            close();
           }}
         />
       )}

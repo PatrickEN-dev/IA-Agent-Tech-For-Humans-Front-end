@@ -9,9 +9,9 @@ let chosen: boolean | null = null;
 function isShown(): boolean {
   if (chosen !== null) return chosen;
   try {
-    return localStorage.getItem(STORAGE_KEY) !== "off";
+    return localStorage.getItem(STORAGE_KEY) === "on";
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -24,15 +24,15 @@ export function setBehindTheScenes(shown: boolean): void {
   chosen = shown;
   try {
     // Só a escolha que foge do padrão é guardada.
-    if (shown) localStorage.removeItem(STORAGE_KEY);
-    else localStorage.setItem(STORAGE_KEY, "off");
+    if (shown) localStorage.setItem(STORAGE_KEY, "on");
+    else localStorage.removeItem(STORAGE_KEY);
   } catch {
     // Vale até a aba fechar.
   }
   listeners.forEach((listener) => listener());
 }
 
-/** Se a linha de bastidores aparece abaixo das respostas. Ligada até alguém desligar. */
+/** Se a linha de bastidores aparece abaixo das respostas. Desligada até alguém pedir para ver. */
 export function useBehindTheScenes(): boolean {
-  return useSyncExternalStore(subscribe, isShown, () => true);
+  return useSyncExternalStore(subscribe, isShown, () => false);
 }

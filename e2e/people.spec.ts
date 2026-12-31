@@ -20,7 +20,7 @@ test.describe("enquanto um pedido espera", () => {
     await page.clock.install();
     await page.goto(home);
     const log = page.getByRole("log");
-    await expect(page.getByRole("link", { name: copy.review.handoff.action })).toBeVisible();
+    await expect(page.getByRole("link", { name: copy.credit.decision.decide })).toBeVisible();
 
     const end = page.getByRole("button", { name: copy.header.end_service });
     await end.focus();
@@ -53,7 +53,7 @@ test.describe("enquanto um pedido espera", () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await new Fernanda(api).resume(page);
     await page.goto(home);
-    await expect(page.getByRole("link", { name: copy.review.handoff.action })).toBeInViewport({
+    await expect(page.getByRole("link", { name: copy.credit.decision.decide })).toBeInViewport({
       ratio: 1,
     });
   });
@@ -70,7 +70,7 @@ test.describe("enquanto um pedido espera", () => {
     await api.notOffered("demo/personas");
     await page.goto(home);
     await expect(page.getByRole("log")).toContainText(PROTOCOL);
-    await expect(page.getByRole("link", { name: copy.review.handoff.action })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: copy.credit.decision.decide })).toHaveCount(0);
   });
 
   test("sem pedido em aberto nem agente, ninguém fica perguntando", async ({ page, api, home }) => {
@@ -136,11 +136,11 @@ test.describe("seus dados", () => {
     await api.reply("agent-access", fernanda.access());
     await page.goto(home);
     await expect(page.getByRole("log")).toContainText(PROTOCOL);
-    await expect(page.getByRole("button", { name: copy.agent_access.manage })).toBeVisible();
+    await expect(page.getByRole("button", { name: copy.about.agent })).toBeVisible();
     await api.reply("agent-access", fernanda.access({ expires_at: null, max_amount: null }));
     await page.getByRole("button", { name: copy.my_data.reset }).click();
     // O acesso dado a um agente era da cópia antiga, mesmo com o id da sessão igual.
-    await expect(page.getByRole("button", { name: copy.agent_access.open })).toBeVisible();
+    await expect(page.getByRole("button", { name: copy.about.agent })).toBeVisible();
     await expect(page.getByRole("log")).toHaveText(new RegExp(fernanda.text.signedIn.slice(0, 20)));
     await expect(page.getByRole("log")).not.toContainText(PROTOCOL);
     expect(api.callsTo("unified/demo-reset")[0].body).toMatchObject({
@@ -192,7 +192,7 @@ test.describe("conecte sua IA", SAFARI, () => {
     });
     await page.goto(home);
     const t = copy.agent_access;
-    const opener = page.getByRole("button", { name: t.open });
+    const opener = page.getByRole("button", { name: copy.about.agent });
     await opener.click();
     const sheet = page.getByRole("dialog", { name: t.title });
     await sheet.getByRole("textbox", { name: t.max_amount }).fill("7000");
@@ -204,7 +204,7 @@ test.describe("conecte sua IA", SAFARI, () => {
     expect(created!.body).toMatchObject({ max_amount: 7000, session_id: "sessao-de-fernanda" });
     await sheet.getByRole("button", { name: t.copy_of.replace("{what}", t.config) }).click();
     const config = JSON.parse(await clipboard.read());
-    expect(config.mcpServers["banco-agil"].headers.Authorization).toBe(`Bearer ${TOKEN}`);
+    expect(config.mcpServers["cimbre"].headers.Authorization).toBe(`Bearer ${TOKEN}`);
 
     // Selecionar o token arrastando até fora da janela não pode fechá-la: ele não aparece de novo.
     const box = (await sheet.getByText(TOKEN, { exact: true }).boundingBox())!;
@@ -217,7 +217,7 @@ test.describe("conecte sua IA", SAFARI, () => {
     // Fechar e abrir de novo não traz o token de volta.
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
-    await page.getByRole("button", { name: t.manage }).click();
+    await page.getByRole("button", { name: copy.about.agent }).click();
     await expect(sheet.getByText(t.token_gone)).toBeVisible();
     await expect(sheet.getByText(TOKEN)).toHaveCount(0);
 
@@ -246,7 +246,7 @@ test.describe("conecte sua IA", SAFARI, () => {
     await api.reply("agent-access", fernanda.access());
     await page.clock.install();
     await page.goto(home);
-    await expect(page.getByRole("button", { name: copy.agent_access.manage })).toBeVisible();
+    await expect(page.getByRole("button", { name: copy.about.agent })).toBeVisible();
 
     await api.reply("unified/session", {
       ...quiet,
@@ -334,7 +334,7 @@ for (const [width, colorScheme] of [
         })
       );
       await page.goto(home);
-      await expect(page.getByRole("link", { name: copy.review.handoff.action })).toBeVisible();
+      await expect(page.getByRole("link", { name: copy.credit.decision.decide })).toBeVisible();
       await expectSound(page);
 
       if (width < 768) {
@@ -343,7 +343,7 @@ for (const [width, colorScheme] of [
         await expectAccessible(page);
       }
       await page
-        .getByRole("button", { name: copy.agent_access.manage })
+        .getByRole("button", { name: copy.about.agent })
         .locator("visible=true")
         .click();
       const sheet = page.getByRole("dialog", { name: copy.agent_access.title });

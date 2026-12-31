@@ -52,12 +52,12 @@ export function LabVerdict({ answer }: { answer: LabAnswer }) {
   const rejected = verdict.status === "rejected";
 
   return (
-    <div className="mt-3 grid grid-cols-1 gap-x-10 gap-y-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+    <div className="mt-4 grid grid-cols-1 gap-x-10 gap-y-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <div className="min-w-0">
-        <h4 className="font-bold">{t("why")}</h4>
+        <h4 className="font-semibold">{t("why")}</h4>
         {rejected ? <Reasons answer={answer} /> : <p className="mt-1">{t("passed_text")}</p>}
-        <h4 className="mt-[18px] font-bold">{t("written")}</h4>
-        <Quote className="mt-1 font-semibold text-pen">
+        <h4 className="mt-5 font-semibold">{t("written")}</h4>
+        <Quote className="mt-1">
           {markExcerpts(written, verdict.violations).map(({ text, marked }, index) =>
             marked ? (
               <mark
@@ -74,12 +74,9 @@ export function LabVerdict({ answer }: { answer: LabAnswer }) {
       </div>
 
       <div className="min-w-0">
-        <h4 className="font-bold">{t("delivered")}</h4>
+        <h4 className="font-semibold">{t("delivered")}</h4>
         <p className="mt-1 text-ink-2">{t(rejected ? "delivered_code" : "delivered_yours")}</p>
-        {/* A cor diz de quem é o texto que saiu: preto é o do código, azul é o de quem escreveu. */}
-        <Quote className={cn("mt-2", !rejected && "font-semibold text-pen")}>
-          {keepMoneyTogether(delivered)}
-        </Quote>
+        <Quote className="mt-2">{keepMoneyTogether(delivered)}</Quote>
         {!rejected && (
           <a
             href={bypassIssueUrl(t("issue.title"), t("issue.body"))}

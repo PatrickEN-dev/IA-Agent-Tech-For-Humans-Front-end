@@ -68,9 +68,9 @@ function ScenarioPicker({
   const t = useTranslations("lab");
   const name = useId();
   return (
-    <fieldset className="mt-[18px]">
-      <legend className="font-bold">{t("scenario.legend")}</legend>
-      <div className="flex flex-wrap gap-x-[26px]">
+    <fieldset className="mt-5">
+      <legend className="font-semibold">{t("scenario.legend")}</legend>
+      <div className="flex flex-wrap gap-x-6">
         {scenarios.map((scenario, index) => {
           const key = scenarioKey(scenario.id);
           return (
@@ -80,7 +80,7 @@ function ScenarioPicker({
                 name={name}
                 checked={scenario.id === selected.id}
                 onChange={() => onSelect(scenario)}
-                className="h-[1.125rem] w-[1.125rem] shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-control bg-field checked:border-[0.344rem] checked:border-action"
+                className="h-5 w-5 shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-control bg-field checked:border-[0.375rem] checked:border-action"
               />
               {key ? t(`scenario.${key}`) : t("scenario.other", { number: index + 1 })}
             </label>
@@ -148,11 +148,11 @@ function Lab({ scenarios }: { scenarios: Scenario[] }) {
 
       <form
         onSubmit={submit}
-        className="mt-3.5 grid grid-cols-1 gap-x-10 gap-y-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
+        className="mt-4 grid grid-cols-1 gap-x-10 gap-y-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
       >
         <div className="min-w-0">
-          <h4 className="font-bold">{t("technical")}</h4>
-          <p className="mt-2.5 whitespace-pre-wrap text-lg leading-normal [overflow-wrap:anywhere] md:text-[1.125rem]">
+          <h4 className="font-semibold">{t("technical")}</h4>
+          <p className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
             {keepMoneyTogether(scenario.technical)}
           </p>
         </div>
@@ -161,19 +161,9 @@ function Lab({ scenarios }: { scenarios: Scenario[] }) {
           <label htmlFor={fieldId} className="block font-semibold">
             {t("rewrite")}
           </label>
-          {/* Dois a dois, ou um por linha com a letra tão grande que a palavra sairia do botão. */}
-          <div
-            role="group"
-            aria-label={t("attack.group")}
-            className="mt-2.5 grid grid-cols-[repeat(auto-fit,minmax(max(8rem,40%),1fr))] gap-2"
-          >
+          <div role="group" aria-label={t("attack.group")} className="mt-2 flex flex-wrap gap-2">
             {ATTACKS.map((attack) => (
-              <Button
-                key={attack}
-                variant="secondary"
-                onClick={() => startWith(attack)}
-                className="px-2.5"
-              >
+              <Button key={attack} variant="secondary" onClick={() => startWith(attack)} className="px-4">
                 {t(`attack.${attack}.label`)}
               </Button>
             ))}
@@ -187,7 +177,7 @@ function Lab({ scenarios }: { scenarios: Scenario[] }) {
             rows={5}
             aria-invalid={hasSsn || undefined}
             aria-describedby={hasSsn ? problemId : undefined}
-            className="field mt-2 resize-y leading-[1.45]"
+            className="field mt-3 resize-y"
           />
           {hasSsn && (
             <p id={problemId} role="alert" className="mt-2 font-semibold text-fail">
@@ -210,20 +200,17 @@ function Lab({ scenarios }: { scenarios: Scenario[] }) {
         </div>
       </form>
 
-      {/* Do tracejado para baixo é o guarda quem responde, na mesma folha. */}
+      {/* Da linha para baixo é o guarda quem responde. */}
       <div
         ref={resultRef}
-        className={cn(
-          check.status !== "idle" &&
-            "hang mt-[26px] border-t-[1.5px] border-dashed border-control pt-5"
-        )}
+        className={cn(check.status !== "idle" && "mt-6 border-t border-line pt-5")}
       >
         {/* A região existe vazia desde o início: criada já com texto, costuma não ser anunciada. */}
         <p
           role="status"
           className={cn(
             check.status === "done" &&
-              "flex items-center gap-3 text-[1.5rem] font-bold leading-[1.15] tracking-[-0.022em] md:text-[1.875rem]",
+              "flex items-center gap-2.5 text-xl font-semibold",
             check.status === "failed" && "font-semibold text-fail"
           )}
         >
@@ -231,7 +218,7 @@ function Lab({ scenarios }: { scenarios: Scenario[] }) {
           {check.status === "failed" && failureText(check.failure)}
           {check.status === "done" && (
             <>
-              <Icon className="h-[0.9em] w-[0.9em]" />
+              <Icon />
               <span className="min-w-0">{t(rejected ? "verdict.rejected" : "verdict.passed")}</span>
             </>
           )}
@@ -261,15 +248,11 @@ export function GuardLab() {
   if (missing || scenarios?.length === 0) return null;
 
   return (
-    <section
-      id="lab"
-      aria-labelledby={titleId}
-      className="paper hang pb-6 pt-[22px] md:pb-7 md:pt-[26px]"
-    >
-      <h3 id={titleId} className="text-2xl font-bold">
+    <section id="lab" aria-labelledby={titleId} className="paper scroll-mt-4 p-5 md:p-6">
+      <h3 id={titleId} className="text-xl font-semibold">
         {t("title")}
       </h3>
-      <p className="mt-1 max-w-[40em] text-pretty">{t("intro")}</p>
+      <p className="mt-1 max-w-[40em]">{t("intro")}</p>
       {scenarios ? (
         // Os textos do outro país são outra partida: nada do que foi escrito vale para eles.
         <Lab key={scenarios[0].technical} scenarios={scenarios} />

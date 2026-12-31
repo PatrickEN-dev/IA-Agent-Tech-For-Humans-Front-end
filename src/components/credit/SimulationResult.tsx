@@ -9,7 +9,7 @@ import { CounterfactualList } from "./CounterfactualList";
 import { FactorList } from "./FactorList";
 import { OutcomeLabel } from "./OutcomeLabel";
 
-/** O essencial em até três linhas. No celular fica preso ao pé da folha, à vista dos controles. */
+/** O essencial em até três linhas, para ficar à vista enquanto se mexe nos controles. */
 export function SimulationSummary({
   simulation,
   loading,
@@ -29,21 +29,18 @@ export function SimulationSummary({
       {/* O texto não esmaece: com o servidor acordando, o último resultado é lido por um minuto. */}
       {loading && (
         <Loader2
-          size={20}
-          className="absolute right-0 top-1 animate-spin motion-reduce:animate-none md:-top-4"
+          size={18}
+          className="absolute right-0 top-0.5 animate-spin motion-reduce:animate-none"
           aria-hidden="true"
         />
       )}
       {outcome && (
-        <OutcomeLabel
-          outcome={outcome}
-          className="text-[1.5rem] leading-[1.3] tracking-[-0.022em] max-md:pr-7 md:text-4xl"
-        >
+        <OutcomeLabel outcome={outcome} className="pr-7">
           {t(`outcome.${outcome}`)}
         </OutcomeLabel>
       )}
       {showsScore && (
-        <dl className="mt-1">
+        <dl className="mt-1 text-md">
           <div className="flex flex-wrap gap-x-1">
             <dt className="text-ink-2">{t("score")}</dt>
             <dd className="font-semibold tabular-nums">{change(`${score_now}`, `${score_after}`)}</dd>
@@ -68,21 +65,13 @@ export function SimulationDetails({ simulation }: { simulation: Simulation }) {
   const { best_case, ceiling_now, counterfactuals, factors } = simulation;
 
   return (
-    <div className="space-y-5">
-      {counterfactuals.length > 0 && (
-        <section>
-          <h3 className="mb-1.5 font-bold">{tDecision("what_would_change")}</h3>
-          <CounterfactualList items={counterfactuals} />
-        </section>
-      )}
-      <section>
-        <h3 className="mb-0.5 font-bold">{t("best_title")}</h3>
-        <p>
-          {best_case.ceiling > ceiling_now
-            ? t("best_helps", { score: best_case.score, ceiling: money(best_case.ceiling) })
-            : t("best_does_not_help", { ceiling: money(ceiling_now) })}
-        </p>
-      </section>
+    <div className="mt-3 space-y-3">
+      {counterfactuals.length > 0 && <CounterfactualList items={counterfactuals} />}
+      <p>
+        {best_case.ceiling > ceiling_now
+          ? t("best_helps", { score: best_case.score, ceiling: money(best_case.ceiling) })
+          : t("best_does_not_help", { ceiling: money(ceiling_now) })}
+      </p>
       {factors.length > 0 && (
         <Disclosure summary={tDecision("factors")}>
           <FactorList factors={factors} />

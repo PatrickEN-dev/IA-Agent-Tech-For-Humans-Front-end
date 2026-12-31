@@ -18,19 +18,14 @@ export function formatMoney(value: number, locale: Locale, country: Country): st
   return `${minus}${COUNTRIES[country].sign[locale]}${numbers[locale].format(Math.abs(value))}`;
 }
 
-/** O valor sem a moeda, para uma tabela em que ela já foi dita. */
-export function formatAmount(value: number, locale: Locale): string {
-  return numbers[locale].format(value);
-}
-
 /** 14:05 e 2:05 PM. Em inglês ninguém escreve o zero à esquerda, e a data dos cartões também não. */
 export function formatTime(date: Date, locale: Locale): string {
   return date.toLocaleTimeString(locale, { timeStyle: "short" });
 }
 
-/** Impede que um valor escrito pelo back-end quebre de linha entre o cifrão e o número. */
+/** Impede que um valor escrito em uma frase quebre de linha: "R$ 500" e "15 mil" ficam inteiros. */
 export function keepMoneyTogether(text: string): string {
-  return text.replace(/\$ (?=\d)/g, "$$\u00a0");
+  return text.replace(/\$ (?=\d)/g, "$$\u00a0").replace(/(\d) (?=mil|thousand)/g, "$1\u00a0");
 }
 
 /**

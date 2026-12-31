@@ -20,32 +20,11 @@
   },
   "review": {
     "decision": {
-      "reason_hint": "The customer reads this. Write at least {min} characters. If you reject it, give the main reason: “internal policy” or “low score” is not enough."
+      "reason_hint": "The customer reads this. Write at least {min} characters. If you deny it, give the main reason: “internal policy” or “low score” is not enough."
     }
   },
   "agent_access": {
     "max_amount_hint": "In US dollars. A request above this is refused on the spot.",
     "max_amount_invalid": "Enter an amount above zero, such as 2,500."
-  },
-  "entry": {
-    "scene": {
-      "denial": {
-        "text": "Denise asks for more than her score allows. See the rule that said no."
-      },
-      "review": {
-        "text": "Grace asks for more than the system can approve alone. Open the credit desk and decide."
-      },
-      "cost": {
-        "text": "Luis asks three things. Each answer shows who decided it and what it cost."
-      }
-    },
-    "explore": {
-      "text": "The score is this bank’s own, from 0 to 1,000. Amounts are in US dollars."
-    },
-    "guide": {
-      "note": {
-        "denial_ask": "Denise’s score supports a low limit. Ask for far more than that."
-      }
-    }
   }
 }

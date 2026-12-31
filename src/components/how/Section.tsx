@@ -20,8 +20,7 @@ export const SECTIONS = [
 export type SectionId = (typeof SECTIONS)[number];
 
 /** A coluna do texto. Com o índice ao lado, a margem da esquerda é o vão entre os dois. */
-export const PAGE_COLUMN =
-  "column [--column-right:var(--gutter)] min-[1100px]:[--column-left:4.5rem]";
+export const PAGE_COLUMN = "px-gutter min-[1100px]:pl-16";
 
 interface SectionProps {
   id: SectionId;
@@ -41,26 +40,26 @@ export function Section({ id, intro, children }: SectionProps) {
     <section
       id={id}
       aria-labelledby={titleId}
-      className={cn(PAGE_COLUMN, "-scroll-mt-6 pt-11 md:-scroll-mt-9 md:pt-14")}
+      className={cn(PAGE_COLUMN, "-scroll-mt-6 pt-14 md:-scroll-mt-10 md:pt-20")}
     >
-      <h2 id={titleId} className="text-[1.5rem] font-bold leading-[1.2] md:text-3xl">
+      <h2 id={titleId} className="text-3xl font-semibold md:text-4xl">
         {t(`${id}.title`)}
       </h2>
-      {intro && <div className="mt-2.5 space-y-2.5">{intro}</div>}
+      {intro && <div className="mt-3 space-y-3">{intro}</div>}
       {source && (
         <ExternalLink href={source} className="link text-md">
           {t("see_code")}
           <span className="sr-only">{`: ${t(`${id}.title`)}`}</span>
         </ExternalLink>
       )}
-      {children && <div className="mt-3.5 space-y-4">{children}</div>}
+      {children && <div className="mt-5 space-y-4">{children}</div>}
     </section>
   );
 }
 
 /** Parágrafo com largura de leitura, mesmo quando o bloco abaixo ocupa a coluna toda. */
 export function Text({ children }: { children: ReactNode }) {
-  return <p className="max-w-[40em] text-pretty">{children}</p>;
+  return <p className="max-w-[40em]">{children}</p>;
 }
 
 export function Bullets({ items }: { items: string[] }) {

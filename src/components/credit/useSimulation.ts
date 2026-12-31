@@ -12,35 +12,39 @@ interface Settled {
   failure: Failure | null;
 }
 
+interface Answer {
+  /** A pergunta deste resultado, que pode já não ser a da tela. */
+  request: SimulationRequest;
+  result: Simulation;
+}
+
 /**
- * O resultado para os valores da tela, sempre calculado pelo servidor.
+ * O resultado para os valores da tela, sempre calculado pelo servidor. Sem pedido, ninguém é perguntado.
  *
  * Mexer em um controle cancela a pergunta anterior. O último resultado continua à vista até o novo
  * chegar: apagá-lo a cada passo do controle faria a tela piscar justo onde se quer comparar.
  */
-export function useSimulation(sessionId: string, request: SimulationRequest) {
+export function useSimulation(sessionId: string, request: SimulationRequest | null) {
   const locale = useLocale();
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<Simulation | null>(null);
+  const [answer, setAnswer] = useState<Answer | null>(null);
   const [settled, setSettled] = useState<Settled | null>(null);
 
   // O pedido em texto: um objeto novo com os mesmos valores não é uma pergunta nova.
-  const body = JSON.stringify(request);
+  const body = request && JSON.stringify(request);
   const key = `${attempt} ${locale} ${body}`;
 
   useEffect(() => {
+    if (body === null) return;
     const controller = new AbortController();
     const { signal } = controller;
 
     const timer = setTimeout(async () => {
       let failure: Failure | null = null;
       try {
-        const simulation = await creditApi.simulate(
-          sessionId,
-          JSON.parse(body) as SimulationRequest,
-          { locale, signal }
-        );
-        if (!signal.aborted) setResult(simulation);
+        const asked = JSON.parse(body) as SimulationRequest;
+        const result = await creditApi.simulate(sessionId, asked, { locale, signal });
+        if (!signal.aborted) setAnswer({ request: asked, result });
       } catch (error) {
         failure = describeFailure(error);
       }
@@ -53,9 +57,9 @@ export function useSimulation(sessionId: string, request: SimulationRequest) {
     };
   }, [sessionId, locale, body, key]);
 
-  const loading = settled?.key !== key;
+  const loading = body !== null && settled?.key !== key;
   return {
-    result,
+    answer,
     loading,
     failure: loading ? null : (settled?.failure ?? null),
     retry: () => setAttempt((count) => count + 1),

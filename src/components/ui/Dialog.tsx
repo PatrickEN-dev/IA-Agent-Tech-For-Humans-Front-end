@@ -21,10 +21,7 @@ if (typeof document !== "undefined") {
 }
 
 export interface DialogProps {
-  id?: string;
   title: string;
-  /** Uma linha abaixo do título, que o leitor de tela lê junto com ele. */
-  subtitle?: ReactNode;
   onClose: () => void;
   /** Onde a janela fica em cada largura, e de que tamanho. */
   className: string;
@@ -39,9 +36,7 @@ export interface DialogProps {
  * quem chama só a desenha enquanto estiver aberta.
  */
 export function Dialog({
-  id,
   title,
-  subtitle,
   onClose,
   className,
   bodyClassName,
@@ -64,9 +59,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      id={id}
       aria-labelledby={headingId}
-      aria-describedby={subtitle ? `${headingId}-more` : undefined}
       onClose={(event) => {
         // Em desenvolvimento o React monta duas vezes, e o aviso do primeiro fechamento chega com
         // a janela já reaberta.
@@ -85,30 +78,20 @@ export function Dialog({
         if (isOutside && event.detail <= 1) event.currentTarget.close();
       }}
       className={cn(
-        // panel: a janela pode ter sido aberta de dentro de uma folha, e herdaria as tintas dela.
-        "panel m-0 mt-auto w-full max-w-none animate-fade-in flex-col overflow-hidden border-0 p-0 backdrop:bg-[rgb(10_12_11/0.5)] open:flex forced-colors:border-2",
+        // panel: a janela pode ter sido aberta de dentro de um bloco cinza, e herdaria as cores dele.
+        "panel m-0 mt-auto w-full max-w-none animate-sheet-up flex-col overflow-hidden rounded-t-window border-0 p-0 backdrop:animate-fade-in backdrop:bg-[rgb(var(--veil)/0.45)] open:flex forced-colors:border-2",
         className
       )}
     >
-      <header className="flex shrink-0 items-start justify-between gap-3 pb-3 pl-5 pr-2 pt-2 md:pl-8 md:pr-3.5 md:pt-3">
-        <div className="min-w-0 pt-2">
-          <h2 id={headingId} className="text-2xl font-bold [word-spacing:0]">
-            {title}
-          </h2>
-          {subtitle && (
-            <p
-              id={`${headingId}-more`}
-              className="text-sm tabular-nums text-ink-2"
-            >
-              {subtitle}
-            </p>
-          )}
-        </div>
+      <header className="flex shrink-0 items-start justify-between gap-3 pb-2 pl-5 pr-2.5 pt-2.5 md:pl-6 md:pr-3.5 md:pt-3.5">
+        <h2 id={headingId} className="min-w-0 pt-2 text-xl font-semibold">
+          {title}
+        </h2>
         <button
           type="button"
           onClick={() => ref.current?.close()}
           aria-label={t("close")}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded hover:bg-quiet focus-visible:outline-offset-[-3px]"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-quiet focus-visible:outline-offset-[-3px]"
         >
           <X size={20} aria-hidden="true" />
         </button>

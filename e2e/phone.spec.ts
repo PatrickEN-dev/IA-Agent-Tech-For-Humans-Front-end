@@ -202,7 +202,7 @@ test.describe("em pé, com o dedo", SAFARI, () => {
     await page.goto(home);
     const t = copy.agent_access;
     await page.getByRole("button", { name: copy.header.open_menu }).click();
-    await page.getByRole("button", { name: t.open }).click();
+    await page.getByRole("button", { name: copy.about.agent }).click();
     const sheet = page.getByRole("dialog", { name: t.title });
     await sheet.getByRole("button", { name: t.create }).click();
     await expect(sheet.getByRole("group", { name: t.active })).toBeFocused();
@@ -297,8 +297,8 @@ test.describe("com a letra em 200%", SAFARI, () => {
       await expect(control).toBeInViewport({ ratio: 1 });
     }
 
-    await page.getByRole("button", { name: copy.credit.simulator.open }).click();
-    const sheet = page.getByRole("dialog", { name: copy.credit.simulator.title });
+    await page.getByRole("button", { name: copy.credit.decision.see_why }).click();
+    const sheet = page.getByRole("dialog", { name: copy.credit.decision.why });
     await expect(sheet).toContainText(copy.credit.simulator.outcome.denied);
     await expectNoSidewaysScroll(page);
   });

@@ -37,10 +37,10 @@ describe.each(LOCALES)("card de confirmação (%s)", (locale) => {
 
   it("diz o que muda e o que deve acontecer, e cada botão resolve a ação", () => {
     const onResolve = show(locale);
-    const card = screen.getByRole("group", { name: copy.kind.limit_increase });
-    const change = locale === "en" ? /R\$ 3,000\.00 to R\$ 4,500\.00/ : /R\$ 3\.000,00 para R\$ 4\.500,00/;
+    const card = screen.getByRole("group", { name: copy.confirm.title.limit_increase });
+    const change = locale === "en" ? /R\$ 4,500\.00.*R\$ 3,000\.00/ : /R\$ 4\.500,00.*R\$ 3\.000,00/;
     expect(card).toHaveTextContent(change);
-    expect(card).toHaveTextContent(copy.confirm.expected.approved);
+    expect(card).toHaveTextContent(copy.confirm.nothing_yet);
 
     fireEvent.click(screen.getByRole("button", { name: copy.confirm.confirm }));
     fireEvent.click(screen.getByRole("button", { name: copy.confirm.reject }));
@@ -67,7 +67,7 @@ describe.each(LOCALES)("card de confirmação (%s)", (locale) => {
     show(locale, { status });
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent(copy.confirm.ending[status]);
-    expect(screen.queryByText(copy.confirm.expected.approved)).toBeNull();
+    expect(screen.getByRole("group")).not.toHaveTextContent(copy.confirm.nothing_yet);
   });
 
   it("o pedido de um agente externo vem identificado", () => {
@@ -77,13 +77,13 @@ describe.each(LOCALES)("card de confirmação (%s)", (locale) => {
 
   it("em uma conta americana, o valor vem em dólares", () => {
     show(locale, { country: "US" });
-    const change = locale === "en" ? "$3,000.00 to $4,500.00" : "US$ 3.000,00 para US$ 4.500,00";
+    const change = locale === "en" ? "$4,500.00" : "US$ 4.500,00";
     expect(screen.getByRole("group")).toHaveTextContent(change);
   });
 
   it("a atualização de perfil não fala em valores", () => {
     show(locale, { type: "profile_update", current: null, proposed: null, expected_outcome: null });
-    expect(screen.getByRole("group", { name: copy.confirm.profile_title })).toHaveTextContent(
+    expect(screen.getByRole("group", { name: copy.confirm.title.profile_update })).toHaveTextContent(
       copy.confirm.profile_effect
     );
     expect(screen.getByRole("group")).not.toHaveTextContent("R$");

@@ -291,7 +291,7 @@ function steady(value, key = "", parent = {}) {
   // Só os ids sorteados: o de uma persona ou de um cenário do laboratório é sempre o mesmo.
   if (key === "id" && ("role" in parent || "expires_at" in parent))
     return "role" in parent ? "message" : "action";
-  if (key === "url") return "https://banco-agil.example/mcp";
+  if (key === "url") return "https://cimbre.example/mcp";
   if (key === "retry_after") return "60";
   return value
     .replace(

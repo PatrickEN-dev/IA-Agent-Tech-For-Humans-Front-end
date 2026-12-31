@@ -3,8 +3,6 @@
 import type { ReactNode } from "react";
 import { Unbroken } from "@/components/ui/Unbroken";
 import { parseBlocks, splitBold } from "@/lib/blocks";
-import { cn } from "@/lib/utils";
-import type { ChatMessage as Message } from "@/types/chat";
 
 function renderInline(text: string): ReactNode {
   return splitBold(text).map((part, index) =>
@@ -18,10 +16,19 @@ function renderInline(text: string): ReactNode {
   );
 }
 
-function RichContent({ content }: { content: string }) {
+interface AnswerTextProps {
+  content: string;
+  /** A hora, que flutua no fim da última linha quando ela é de um parágrafo. */
+  stamp?: ReactNode;
+}
+
+/** O texto de uma resposta do banco: parágrafos, listas e linhas de dados. */
+export function AnswerText({ content, stamp }: AnswerTextProps) {
+  const blocks = parseBlocks(content);
+  const endsInText = blocks.at(-1)?.type === "p";
   return (
-    <div className="space-y-2.5">
-      {parseBlocks(content).map((block, index) => {
+    <div className="space-y-2">
+      {blocks.map((block, index) => {
         switch (block.type) {
           case "ul":
             return (
@@ -33,13 +40,8 @@ function RichContent({ content }: { content: string }) {
               </ul>
             );
           case "kv":
-            // O valor fica ao lado do rótulo, e não na outra ponta da linha: na largura desta coluna o olho
-            // se perdia no caminho.
             return (
-              <dl
-                key={index}
-                className="grid grid-cols-[fit-content(55%)_minmax(0,1fr)] gap-x-6 gap-y-1"
-              >
+              <dl key={index} className="grid grid-cols-[fit-content(55%)_minmax(0,1fr)] gap-x-5 gap-y-1 [@container_(max-width:14em)]:grid-cols-1">
                 {block.rows.map((row, position) => (
                   <div key={position} className="contents">
                     <dt className="text-ink-2">{row.label}</dt>
@@ -54,38 +56,12 @@ function RichContent({ content }: { content: string }) {
             return (
               <p key={index} className="whitespace-pre-wrap">
                 {renderInline(block.text)}
+                {index === blocks.length - 1 && stamp}
               </p>
             );
         }
       })}
+      {!endsInText && stamp}
     </div>
-  );
-}
-
-/**
- * O texto de uma mensagem, sem balão. O do banco é preto; o do cliente é azul, como o que ele escreve à mão.
- *
- * `lang` é o da mensagem: ela pode ter sido escrita antes de a interface trocar de idioma.
- */
-export function ChatMessage({ message }: { message: Message }) {
-  if (message.role === "assistant") {
-    return (
-      <div lang={message.locale} className="max-w-[35em] break-words">
-        <RichContent content={message.content} />
-      </div>
-    );
-  }
-  return (
-    <p
-      lang={message.locale}
-      className={cn(
-        "max-w-[35em] whitespace-pre-wrap break-words font-semibold text-pen",
-        // O risco não mexe no tamanho: a mensagem não anda quando a falha chega.
-        message.status === "failed" &&
-          "underline decoration-fail decoration-dashed underline-offset-[0.3em]"
-      )}
-    >
-      {message.content}
-    </p>
   );
 }

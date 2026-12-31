@@ -27,9 +27,9 @@ export function FactorList({ factors, lang }: { factors: DecisionFactor[]; lang?
                 })}
               </span>
             </div>
-            <svg width="100%" height="8" className="mt-0.5 block" aria-hidden="true">
-              <rect width="100%" height="8" className="fill-quiet forced-colors:fill-[GrayText]" />
-              <rect width={filled} height="8" className="fill-current" />
+            <svg width="100%" height="6" className="mt-1 block" aria-hidden="true">
+              <rect width="100%" height="6" rx="3" className="fill-track forced-colors:fill-[GrayText]" />
+              <rect width={filled} height="6" rx="3" className="fill-current" />
             </svg>
           </li>
         );

@@ -5,7 +5,6 @@ import { AlertCircle, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useFailureText } from "@/components/chat/useFailureText";
 import { Button } from "@/components/ui/Button";
-import { Dialog } from "@/components/ui/Dialog";
 import { useFocusHandover } from "@/hooks/useFocusHandover";
 import type { Failure } from "@/lib/conversation/failure";
 import { useCountry } from "@/lib/country/CountryProvider";
@@ -17,12 +16,11 @@ import { MoneyField } from "./MoneyField";
 import { SimulationDetails, SimulationSummary } from "./SimulationResult";
 import { useSimulation } from "./useSimulation";
 
-interface WhatIfSheetProps {
+interface WhatIfProps {
   /** De onde a simulação parte. */
   decision: Decision;
   sessionId: string;
   limitToday: number;
-  onClose: () => void;
 }
 
 function SimulationFailure({ failure, onRetry }: { failure: Failure; onRetry: () => void }) {
@@ -41,7 +39,7 @@ function SimulationFailure({ failure, onRetry }: { failure: Failure; onRetry: ()
   return (
     <div ref={ref} role="alert" className="space-y-3">
       <p className="flex items-start gap-2 font-semibold text-fail">
-        <AlertCircle size={20} className="mt-[3px] shrink-0" aria-hidden="true" />
+        <AlertCircle size={20} className="mt-px shrink-0" aria-hidden="true" />
         {text}
       </p>
       {reason !== "not_understood" && reason !== "session_ended" && (
@@ -59,7 +57,7 @@ function SimulationFailure({ failure, onRetry }: { failure: Failure; onRetry: ()
  * Nenhuma conta é feita aqui. Uma cópia da fórmula no navegador um dia discordaria da decisão de
  * verdade, e o simulador passaria a prometer o que o banco não cumpre.
  */
-export function WhatIfSheet({ decision, sessionId, limitToday, onClose }: WhatIfSheetProps) {
+export function WhatIf({ decision, sessionId, limitToday }: WhatIfProps) {
   const t = useTranslations("credit.simulator");
   const [amount, setAmount] = useState<number | null>(decision.requested);
   const [withInterview, setWithInterview] = useState(decision.kind === "interview");
@@ -74,55 +72,47 @@ export function WhatIfSheet({ decision, sessionId, limitToday, onClose }: WhatIf
     ...(amount ? { requested_limit: amount } : {}),
     ...(withInterview ? { profile } : {}),
   };
-  const { result, loading, failure, retry } = useSimulation(sessionId, request);
+  const { answer, loading, failure, retry } = useSimulation(sessionId, request);
+  const result = answer?.result;
 
   return (
-    <Dialog
-      title={t("title")}
-      subtitle={t("note")}
-      onClose={onClose}
-      className="max-h-[92dvh] md:m-auto md:max-h-[85dvh] md:w-[calc(100%-3rem)] md:max-w-[860px]"
-      bodyClassName="[container-type:inline-size] md:grid md:grid-cols-2 md:grid-rows-[auto_auto_1fr] md:gap-x-12 md:px-8 md:pb-8"
-    >
-      <div className="px-5 pb-6 pt-2 md:row-span-3 md:p-0 md:pt-2.5">
-        <MoneyField label={t("amount")} value={amount} scale={scale} onChange={setAmount} />
-        <div>
-          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 font-semibold">
-            <span className="relative grid h-5 w-5 shrink-0 place-items-center">
-              <input
-                type="checkbox"
-                checked={withInterview}
-                onChange={(event) => setWithInterview(event.target.checked)}
-                className="absolute inset-0 h-full w-full cursor-pointer appearance-none rounded border-[1.5px] border-control bg-field checked:border-action checked:bg-action"
-              />
-              {withInterview && (
-                <Check
-                  size={14}
-                  strokeWidth={3}
-                  className="pointer-events-none relative text-action-ink forced-colors:text-[CanvasText]"
-                  aria-hidden="true"
-                />
-              )}
-            </span>
-            {t("with_interview")}
-          </label>
+    <div className="[container-type:inline-size]">
+      <p className="mb-2 text-md text-ink-2">{t("note")}</p>
+      <MoneyField label={t("amount")} value={amount} scale={scale} onChange={setAmount} />
+      <label className="flex min-h-11 cursor-pointer items-center gap-2.5">
+        <span className="relative grid h-5 w-5 shrink-0 place-items-center">
+          <input
+            type="checkbox"
+            checked={withInterview}
+            onChange={(event) => setWithInterview(event.target.checked)}
+            className="absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-tail border border-control bg-field checked:border-action checked:bg-action"
+          />
           {withInterview && (
-            <>
-              <p className="mb-4 text-sm text-ink-2">{t("example")}</p>
-              <InterviewFields profile={profile} onChange={setProfile} />
-            </>
+            <Check
+              size={14}
+              strokeWidth={3}
+              className="pointer-events-none relative text-action-ink forced-colors:text-[color:CanvasText]"
+              aria-hidden="true"
+            />
           )}
+        </span>
+        {t("with_interview")}
+      </label>
+      {withInterview && (
+        <div className="pb-4">
+          <p className="mb-4 text-md text-ink-2">{t("example")}</p>
+          <InterviewFields profile={profile} onChange={setProfile} />
         </div>
-      </div>
+      )}
 
       {/*
-        Presa ao pé da folha no celular, onde cabe: com a letra muito aumentada ela cobriria os campos. O fio
+        Presa ao pé da folha, à vista dos controles, onde cabe: com a letra muito aumentada ela os cobriria. O fio
         separa o resultado dos campos que passam por trás dele.
       */}
       <div
         aria-live="polite"
         aria-busy={loading}
-        className="bottom-0 z-10 border-ink bg-page px-5 pb-2.5 pt-3.5 max-md:border-t-2 max-md:[@container_(min-width:18rem)]:sticky md:px-0 md:pt-2.5"
+        className="bottom-0 z-10 border-t border-line bg-page py-3 [@container_(min-width:18rem)]:sticky"
       >
         {failure ? (
           <SimulationFailure failure={failure} onRetry={retry} />
@@ -135,22 +125,19 @@ export function WhatIfSheet({ decision, sessionId, limitToday, onClose }: WhatIf
 
       {result && !failure && (
         <>
-          <div className="px-5 md:px-0">
-            <LimitBar
-              limit={limitToday}
-              score={result.score_after}
-              ceiling={result.ceiling_after}
-              reviewLimit={result.review_limit ?? null}
-              requested={amount || null}
-              requestedClassName="text-xl"
-              country={result.country}
-            />
-          </div>
-          <div className="px-5 py-6 md:px-0 md:pb-0">
-            <SimulationDetails simulation={result} />
-          </div>
+          <LimitBar
+            limit={limitToday}
+            score={result.score_after}
+            ceiling={result.ceiling_after}
+            reviewLimit={result.review_limit}
+            requested={amount || null}
+            denied={result.outcome === "denied"}
+            country={result.country}
+            className="mt-1"
+          />
+          <SimulationDetails simulation={result} />
         </>
       )}
-    </Dialog>
+    </div>
   );
 }

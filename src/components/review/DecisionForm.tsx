@@ -95,7 +95,7 @@ export function DecisionForm({ item, onDecide }: DecisionFormProps) {
     }
   };
 
-  const title = <h2 className="text-2xl font-bold">{t("title")}</h2>;
+  const title = <h2 className="text-xl font-semibold">{t("title")}</h2>;
 
   if (refusal?.code === "already_decided") {
     return (
@@ -109,7 +109,7 @@ export function DecisionForm({ item, onDecide }: DecisionFormProps) {
   return (
     <div>
       {title}
-      <label htmlFor={id} className="mt-2.5 block font-semibold">
+      <label htmlFor={id} className="mt-3 block font-semibold">
         {t("reason")}
       </label>
       <p id={`${id}-hint`} className="text-sm text-ink-2">

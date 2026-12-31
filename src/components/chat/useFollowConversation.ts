@@ -11,6 +11,8 @@ import type { ConversationState } from "@/lib/conversation/state";
 /** Perto o bastante do fim para dizer que o cliente está acompanhando a conversa. */
 const NEAR_BOTTOM_PX = 160;
 const MARGIN_PX = 12;
+/** Menos que isto embaixo é margem, e não texto escondido. */
+const HIDDEN_PX = 48;
 
 function scrollBehavior(): ScrollBehavior {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
@@ -28,7 +30,11 @@ export function useFollowConversation({
   messages,
   pending,
   slow,
-}: Pick<ConversationState, "messages" | "pending" | "slow">) {
+  isEntering,
+}: Pick<ConversationState, "messages" | "pending" | "slow"> & {
+  /** O cliente já tocou em uma sugestão, e ainda não há mensagem nenhuma do servidor. */
+  isEntering: boolean;
+}) {
   const listRef = useRef<HTMLDivElement>(null);
   const following = useRef(true);
   /** A última linha está à vista, e precisa continuar se a lista encolher. */
@@ -48,7 +54,8 @@ export function useFollowConversation({
     if (distance <= 1) atEnd.current = true;
     else if (list.scrollTop < lastTop.current) atEnd.current = false;
     lastTop.current = list.scrollTop;
-    setIsAway(!following.current);
+    // Indo para o fim, a distância ainda diminui. Parada no começo de uma resposta grande, há mais embaixo.
+    setIsAway(distance > HIDDEN_PX && !atEnd.current);
   }, []);
 
   const scrollToEnd = useCallback((behavior: ScrollBehavior = scrollBehavior()) => {
@@ -62,7 +69,8 @@ export function useFollowConversation({
   useEffect(() => {
     const list = listRef.current!;
     const observer = new ResizeObserver(() => {
-      if (atEnd.current) scrollToEnd("auto");
+      // Antes da primeira mensagem não há última linha para seguir: a tela abre no começo.
+      if (atEnd.current && lastSeen.current !== null) scrollToEnd("auto");
     });
     observer.observe(list);
     return () => observer.disconnect();
@@ -71,7 +79,11 @@ export function useFollowConversation({
   useLayoutEffect(() => {
     const list = listRef.current;
     const last = messages.at(-1);
-    if (!list || !last) return;
+    if (!list) return;
+    if (!last) {
+      if (isEntering) scrollToEnd();
+      return;
+    }
 
     // O "Digitando" que saiu, ou um card que se fechou, encolhe a lista, e o navegador puxa a rolagem
     // para cima. O aviso disso chega depois da resposta nova, e parecia o cliente subindo: aparecia
@@ -106,11 +118,12 @@ export function useFollowConversation({
       isFirstRender && last.role === "assistant" && last.decision?.outcome === "pending_review";
     const top = last.role === "assistant" && !isWaiting ? Math.min(end, start - MARGIN_PX) : end;
     atEnd.current = top === end;
+    setIsAway(end - top > HIDDEN_PX);
     // Subir por conta própria não pode parecer o cliente subindo: vai de uma vez, e já fica anotado.
     const goesUp = top < list.scrollTop;
     if (goesUp) lastTop.current = top;
     list.scrollTo({ top, behavior: isFirstRender || goesUp ? "auto" : scrollBehavior() });
-  }, [messages, pending, slow, scrollToEnd]);
+  }, [messages, pending, slow, isEntering, scrollToEnd]);
 
   return { listRef: listRef as RefObject<HTMLDivElement | null>, handleScroll, scrollToEnd, isAway };
 }

@@ -15,7 +15,7 @@ interface EmptyQueueProps {
   onStart: (personaId: string, request: string) => void;
 }
 
-/** Nada a decidir: só palavras na mesa, porque não há documento. */
+/** Nada a decidir: o que é a fila, e como pôr um pedido nela. */
 export function EmptyQueue({ persona, signedIn, pending, onStart }: EmptyQueueProps) {
   const t = useTranslations("review.empty");
   const locale = useLocale();
@@ -24,12 +24,12 @@ export function EmptyQueue({ persona, signedIn, pending, onStart }: EmptyQueuePr
   const request = REVIEW_REQUEST[persona?.country ?? current];
 
   return (
-    <>
-      <h2 className="text-2xl font-bold">{t("title")}</h2>
-      <p className="mt-1 text-pretty">{t("text")}</p>
+    <div className="paper p-5 md:p-6">
+      <h2 className="text-xl font-semibold">{t("title")}</h2>
+      <p className="mt-1">{t("text")}</p>
       {persona && (
         <section aria-label={t("how")}>
-          <ol className="mt-3 space-y-1.5 [counter-reset:step]">
+          <ol className="mt-4 space-y-1.5 [counter-reset:step]">
             {[
               t("step_ask", { name: persona.primeiro_nome, amount: money(request.amount) }),
               t("step_confirm"),
@@ -38,7 +38,7 @@ export function EmptyQueue({ persona, signedIn, pending, onStart }: EmptyQueuePr
               // O número fica na linha da margem, e o marcador do navegador ficaria para dentro dela.
               <li
                 key={step}
-                className="grid grid-cols-[1.75rem_minmax(0,1fr)] [counter-increment:step] before:font-bold before:content-[counter(step)]"
+                className="grid grid-cols-[1.5rem_minmax(0,1fr)] [counter-increment:step] before:font-semibold before:content-[counter(step)]"
               >
                 {step}
               </li>
@@ -47,13 +47,13 @@ export function EmptyQueue({ persona, signedIn, pending, onStart }: EmptyQueuePr
           <Button
             disabled={pending}
             onClick={() => onStart(persona.id, request.text[locale])}
-            className="mt-4"
+            className="mt-5"
           >
             {t("start", { name: persona.primeiro_nome })}
           </Button>
           {signedIn && <p className="mt-2 text-sm text-ink-2">{t("start_note")}</p>}
         </section>
       )}
-    </>
+    </div>
   );
 }

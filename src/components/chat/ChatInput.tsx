@@ -10,12 +10,11 @@ import {
   useSyncExternalStore,
   type ChangeEvent,
   type FormEvent,
-  type ReactNode,
   type RefObject,
 } from "react";
-import { AlertCircle } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/Button";
+import { LiveLimit } from "@/components/credit/LiveLimit";
 import { promptFor, type PromptKey } from "@/lib/conversation/expectations";
 import type { SessionView } from "@/lib/conversation/state";
 import { useCountry } from "@/lib/country/CountryProvider";
@@ -24,7 +23,6 @@ import { COUNTRIES } from "@/lib/country/table";
 import { maskWhileTyping, type MaskKind } from "@/lib/masks";
 import { cn } from "@/lib/utils";
 import type { Expects } from "@/types/api";
-import { STATEMENT_INDENT } from "./StatementEntry";
 
 // Abaixo do MAX_MESSAGE_LENGTH do back-end (2000). Não vira `maxLength` no campo: o navegador
 // cortaria o fim de um texto colado sem dizer nada, e o cliente enviaria só metade do que quis dizer.
@@ -43,7 +41,7 @@ const MASKED: Partial<Record<Expects, MaskKind>> = {
  */
 const DIGITS_ONLY: readonly Expects[] = ["date", "integer"];
 
-/** O documento tem um nome sempre à vista acima do campo, e por isso não tem texto dentro dele. */
+/** O campo mostra só o formato deles: o nome do documento vai para quem ouve a tela. */
 const DOCUMENTS = ["cpf", "customer_id", "signup_cpf"] as const satisfies readonly PromptKey[];
 
 const PROMPTS_WITH_HINT = [
@@ -71,12 +69,12 @@ interface ChatInputProps {
   session: SessionView;
   /** Uma resposta está a caminho: dá para escrever, mas ainda não para enviar. */
   pending: boolean;
-  /** Há outra ação principal na tela, e o botão do campo não disputa com ela. */
-  quiet?: boolean;
-  /** No ambiente de demonstração, um aviso diz que os dados são fictícios até alguém entrar. */
+  /** A primeira tela convida a escrever qualquer coisa, antes de pedir um documento. */
+  atTheDoor: boolean;
+  /** No ambiente de demonstração, um aviso pede para não usar um documento real até alguém entrar. */
   isDemo: boolean;
-  /** As respostas prontas. Ficam na linha do campo quando cabem nela. */
-  replies?: ReactNode;
+  /** O limite de agora, para a barra que responde enquanto se digita. */
+  limitToday: number | null;
   /** O que já estava escrito antes de a tela ser remontada, e quem guarda o que se escreve. */
   savedDraft: string;
   onDraft: (text: string) => void;
@@ -87,9 +85,9 @@ export function ChatInput({
   inputRef,
   session,
   pending,
-  quiet,
+  atTheDoor,
   isDemo,
-  replies,
+  limitToday,
   savedDraft,
   onDraft,
   onSend,
@@ -107,9 +105,10 @@ export function ChatInput({
   // Antes da primeira resposta a tela supõe a pergunta do documento, que cada país faz com outro nome.
   const { document } = COUNTRIES[country];
   const expects = session.expects === "cpf" ? document : session.expects;
-  const prompt = promptFor(session.state, expects, session.date_order);
+  const asked = promptFor(session.state, expects, session.date_order);
+  const prompt = atTheDoor ? "free_text" : asked;
   const hint = PROMPTS_WITH_HINT.find((known) => known === prompt);
-  const mask = expects ? MASKED[expects] : undefined;
+  const mask = expects && !atTheDoor ? MASKED[expects] : undefined;
 
   const write = (text: string) => {
     setValue(text);
@@ -169,98 +168,75 @@ export function ChatInput({
         .filter(Boolean)
         .join(" ");
   const notice = isDemo && !session.authenticated ? t("notice") : null;
-  const writer = session.authenticated ? session.user_name : null;
+
+  const isEmpty = !value.trim();
 
   return (
-    <div
-      className={cn(
-        "column pb-7 pt-4 [container-type:inline-size] md:pb-4 md:pt-3 short:pb-2 short:pt-2",
-        // Na tela inicial o campo fecha a página. Na conversa ele divide a altura com ela.
-        writer && "max-md:pb-3.5 max-md:pt-2.5"
-      )}
-    >
-      <div className={cn(writer && STATEMENT_INDENT)}>
-        {/* O campo é o mesmo a conversa inteira, e nele cabe qualquer mensagem: o nome dele diz as duas coisas. */}
-        <span id={`${id}-name`} hidden>
-          {t("label")}
+    <div>
+      {/* O campo é o mesmo a conversa inteira, e nele cabe qualquer mensagem: o nome dele diz as duas coisas. */}
+      <span id={`${id}-name`} hidden>
+        {t("label")}
+      </span>
+      {label && (
+        <span id={`${id}-label`} hidden>
+          {label}
         </span>
-        {(label || hint) && (
-          // Lado a lado só com largura, ou quando falta altura.
-          <div className="mb-1.5 items-baseline justify-between gap-x-4 md:flex md:flex-wrap short:mb-1 short:flex short:flex-wrap">
-            {label && (
-              <label id={`${id}-label`} htmlFor={`${id}-field`} className="block font-semibold">
-                {label}
-              </label>
-            )}
-            {hint && (
-              <p id={`${id}-hint`} className="text-pretty text-sm text-ink-2">
-                {t(`hint.${hint}`)}
-              </p>
-            )}
-          </div>
+      )}
+      <LiveLimit text={value} session={session} limitToday={limitToday} />
+      <form
+        onSubmit={handleSubmit}
+        className={cn(
+          "flex items-center rounded-[1.625rem] border bg-page py-[3px] pl-5 pr-[3px]",
+          error
+            ? "border-fail outline outline-1 outline-fail"
+            : "border-control focus-within:border-pen focus-within:outline focus-within:outline-1 focus-within:outline-pen"
         )}
-        <div className="relative flex flex-wrap items-center gap-2">
-          {writer && (
-            // Quem escreve fica na margem, como em cada fala dele. Já se ouve o nome na barra e no histórico.
-            <span
-              aria-hidden="true"
-              className="absolute bottom-0 right-full hidden h-11 w-[72px] items-center pr-1 text-sm font-semibold text-pen beside:flex min-[1100px]:beside:w-[100px] min-[1100px]:beside:pr-3"
-            >
-              <span className="truncate">{writer}</span>
-            </span>
+      >
+        <input
+          ref={inputRef}
+          name="message"
+          type="text"
+          value={value}
+          onChange={handleChange}
+          placeholder={t(`placeholder.${prompt}`)}
+          inputMode={expects && !atTheDoor && DIGITS_ONLY.includes(expects) ? "numeric" : "text"}
+          enterKeyHint="send"
+          autoComplete="off"
+          aria-labelledby={ids(label && "label", "name")}
+          aria-describedby={ids((error || hint || notice) && "note")}
+          aria-invalid={Boolean(error)}
+          className={cn(
+            "h-11 min-w-0 flex-1 text-ellipsis bg-transparent text-base text-ink placeholder:text-ink-2 placeholder:opacity-100 focus-visible:outline-none",
+            mask && "tabular-nums"
           )}
-          {replies}
-          {/* Mais estreito que isto o campo não serve: ele desce, e as respostas ficam na linha de cima. */}
-          <form
-            onSubmit={handleSubmit}
-            className="flex min-w-0 flex-[1_1_12rem] gap-2 md:flex-[1_1_14rem]"
-          >
-            <input
-              ref={inputRef}
-              id={`${id}-field`}
-              name="message"
-              type="text"
-              value={value}
-              onChange={handleChange}
-              placeholder={isDocument(prompt) ? undefined : t(`placeholder.${prompt}`)}
-              inputMode={expects && DIGITS_ONLY.includes(expects) ? "numeric" : "text"}
-              enterKeyHint="send"
-              autoComplete="off"
-              aria-labelledby={ids(label && "label", "name")}
-              aria-describedby={ids(hint && "hint", (error || notice) && "note")}
-              aria-invalid={Boolean(error)}
-              className={cn("field min-w-0 flex-1", mask && "tabular-nums")}
-            />
-            <Button
-              type="submit"
-              // Sem nada escrito não há o que enviar, e o botão cheio da tela é o de outra ação.
-              variant={quiet || !value.trim() ? "secondary" : "primary"}
-              disabled={!isAppReady}
-              aria-disabled={pending || tooLong}
-              className="shrink-0 disabled:animate-hold-look aria-disabled:animate-hold-look"
-            >
-              {t("send")}
-            </Button>
-          </form>
-        </div>
-        {error ? (
-          <p
-            ref={errorRef}
-            id={`${id}-note`}
-            role="alert"
-            className="mt-2 flex scroll-mb-4 gap-2 font-semibold text-fail"
-          >
-            <AlertCircle size={18} className="mt-[3px] shrink-0" aria-hidden="true" />
-            <span className="min-w-0 text-pretty">{error}</span>
+        />
+        <button
+          type="submit"
+          aria-label={t("send")}
+          disabled={!isAppReady}
+          aria-disabled={pending || tooLong || isEmpty}
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-action text-action-ink transition-opacity disabled:opacity-35 aria-disabled:cursor-default aria-disabled:opacity-35 forced-colors:border"
+        >
+          <ArrowUp size={22} aria-hidden="true" />
+        </button>
+      </form>
+      {error ? (
+        <p
+          ref={errorRef}
+          id={`${id}-note`}
+          role="alert"
+          className="scroll-mb-4 px-2 pt-2 text-sm font-semibold text-fail"
+        >
+          {error}
+        </p>
+      ) : (
+        (hint || notice) && (
+          // Com o teclado do celular aberto, a altura é da conversa.
+          <p id={`${id}-note`} className="px-2 pt-2 text-center text-note text-ink-2 short:sr-only">
+            {hint ? t(`hint.${hint}`) : notice}
           </p>
-        ) : (
-          notice && (
-            <p id={`${id}-note`} className="mt-2 text-pretty text-sm text-ink-2">
-              {notice}
-            </p>
-          )
-        )}
-      </div>
+        )
+      )}
     </div>
   );
 }

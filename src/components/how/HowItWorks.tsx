@@ -5,7 +5,6 @@ import { ExternalLink, PageLink } from "@/components/site/ProjectLinks";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { ApprovedIcon, DeniedIcon, HumanReviewIcon } from "@/components/ui/OutcomeIcons";
-import { Link } from "@/i18n/navigation";
 import { EvalResults } from "./EvalResults";
 import { LiveNumbers } from "./LiveNumbers";
 import { Bullets, PAGE_COLUMN, Section, SECTIONS, Text } from "./Section";
@@ -17,15 +16,13 @@ function WhoDoesWhat() {
     { title: t("model_title"), items: [t("model_1"), t("model_2"), t("model_3")] },
   ];
   return (
-    <div className="grid grid-cols-1 gap-x-10 gap-y-5 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
       {columns.map(({ title, items }) => (
-        <div key={title}>
-          <h3 className="border-b-2 border-ink pb-1.5 font-bold">{title}</h3>
-          <ul className="pt-1.5">
+        <div key={title} className="paper p-5">
+          <h3 className="font-semibold">{title}</h3>
+          <ul className="marks mt-2 space-y-2">
             {items.map((item) => (
-              <li key={item} className="py-[5px]">
-                {item}
-              </li>
+              <li key={item}>{item}</li>
             ))}
           </ul>
         </div>
@@ -44,10 +41,10 @@ const OUTCOMES = [
 function PolicyOutcomes() {
   const t = useTranslations("how.policy");
   return (
-    <dl className="space-y-3 sm:space-y-2">
+    <dl className="divide-y divide-line border-y border-line">
       {OUTCOMES.map(({ outcome, Icon }) => (
-        <div key={outcome} className="sm:grid sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-x-6">
-          <dt className="flex items-center gap-2.5 font-bold">
+        <div key={outcome} className="py-3 sm:grid sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-x-6">
+          <dt className="flex items-center gap-2.5 font-semibold">
             <Icon />
             {t(`${outcome}.then`)}
           </dt>
@@ -62,10 +59,10 @@ function PolicyOutcomes() {
 function Omitted() {
   const t = useTranslations("how.omitted");
   return (
-    <dl className="grid grid-cols-1 gap-x-10 gap-y-5 md:grid-cols-2">
+    <dl className="grid grid-cols-1 gap-x-12 gap-y-6 md:grid-cols-2">
       {(["agents", "vectors", "streaming", "insights"] as const).map((idea) => (
         <div key={idea}>
-          <dt className="font-bold">{t(`${idea}.what`)}</dt>
+          <dt className="font-semibold">{t(`${idea}.what`)}</dt>
           <dd className="mt-0.5">{t(`${idea}.why`)}</dd>
         </div>
       ))}
@@ -76,14 +73,14 @@ function Omitted() {
 function Contents() {
   const t = useTranslations("how");
   return (
-    <nav aria-label={t("contents")} className="sticky top-5 pt-2.5 text-md leading-[1.35] short:static">
-      <p className="font-bold">{t("contents")}</p>
-      <ul className="mt-1">
+    <nav aria-label={t("contents")} className="sticky top-6 text-md short:static">
+      <p className="font-semibold">{t("contents")}</p>
+      <ul className="mt-1.5">
         {SECTIONS.map((id) => (
           <li key={id}>
             <a
               href={`#${id}`}
-              className="block py-1.5 text-ink-2 underline-offset-[0.22em] hover:text-ink hover:underline touch:py-3"
+              className="block py-1.5 text-ink-2 hover:text-ink touch:py-3"
             >
               {t(`${id}.title`)}
             </a>
@@ -107,25 +104,17 @@ export function HowItWorks() {
   );
 
   return (
-    <>
+    <div className="flex min-h-[100dvh] flex-col">
       <SiteHeader current="how" />
-      <div className="pt-1.5 min-[1100px]:grid min-[1100px]:grid-cols-[calc(var(--gutter)+13rem)_minmax(0,1fr)]">
+      <div className="pt-2 min-[1100px]:grid min-[1100px]:grid-cols-[calc(var(--gutter)+13rem)_minmax(0,1fr)]">
         <div className="hidden pl-gutter min-[1100px]:block">
           <Contents />
         </div>
-        <main className="min-w-0 pb-8 md:pb-16">
+        <main className="min-w-0 pb-16 md:pb-24">
           <div className={PAGE_COLUMN}>
-            <h1 className="text-[2rem] font-bold leading-[1.12] tracking-[-0.024em] md:text-6xl">
-              {t("title")}
-            </h1>
-            <p className="mt-3.5 max-w-[33em] text-pretty text-[1.125rem] leading-[1.45] md:text-[1.25rem]">
-              {t("thesis")}
-            </p>
-            <p className="mt-2.5 max-w-[44em] text-sm text-ink-2">{t("fictional")}</p>
-            {/* Na barra do topo este link só cabe a partir de 768 px. */}
-            <Link href="/" className="link mt-1 md:hidden">
-              {t("open_assistant")}
-            </Link>
+            <h1 className="text-4xl font-semibold md:text-6xl">{t("title")}</h1>
+            <p className="mt-3 max-w-[32em] text-lg md:text-xl">{t("thesis")}</p>
+            <p className="mt-3 max-w-[44em] text-sm text-ink-2">{t("fictional")}</p>
           </div>
 
           <Section
@@ -197,7 +186,7 @@ export function HowItWorks() {
           </Section>
 
           <Section id="code">
-            <ul className="grid grid-cols-1 gap-x-10 gap-y-3 md:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-x-12 gap-y-3 md:grid-cols-2">
               {(["back", "front"] as const).map((repository) => (
                 <li key={repository}>
                   <ExternalLink href={GITHUB[repository]} className="link">
@@ -211,6 +200,6 @@ export function HowItWorks() {
         </main>
       </div>
       <SiteFooter current="how" />
-    </>
+    </div>
   );
 }

@@ -15,8 +15,6 @@ export type ChipKey = {
 
 export interface Chip {
   key: ChipKey;
-  /** Saídas e recusas: visíveis, mas sem competir com a resposta principal. */
-  subtle?: boolean;
 }
 
 /** Serviços do menu, com os ids que o back-end usa em `available_actions`. */
@@ -29,7 +27,7 @@ export const SERVICES = [
 
 const chips = (...keys: ChipKey[]): Chip[] => keys.map((key) => ({ key }));
 
-const CANCEL: Chip = { key: "cancel", subtle: true };
+const CANCEL: Chip = { key: "cancel" };
 
 /** Atalhos que dependem da pergunta exata, e não só do tipo de resposta. */
 const byState = (country: Country): Partial<Record<OrchestratorState, Chip[]>> => ({
@@ -39,7 +37,7 @@ const byState = (country: Country): Partial<Record<OrchestratorState, Chip[]>> =
   exchange_to: chips(COUNTRIES[country].home, ...COUNTRIES[country].foreign),
   // Dentro do cadastro, as duas respostas que o visitante não adivinha. O banco americano já dá o ID.
   signup_cpf: country === "BR" ? chips("generate_cpf") : [],
-  signup_cep: [{ key: "skip", subtle: true }],
+  signup_cep: chips("skip"),
 });
 
 const byExpects = (country: Country): Partial<Record<Expects, Chip[]>> => ({
@@ -80,8 +78,7 @@ export function chipsFor(session: SessionView, signupEnabled: boolean): Chip[] {
 
   if (session.state === "authenticated") {
     if (!session.authenticated) return [];
-    // Com uma pergunta aberta só entram as respostas dela, na linha do campo. Os serviços continuam no
-    // painel ao lado e no menu do celular.
+    // Com uma pergunta aberta só entram as respostas dela.
     const asksYesOrNo = session.expects === "yes_no" || session.pending_offer !== null;
     if (asksYesOrNo) return chips("yes", "no");
     return chips(...SERVICES.filter((service) => session.available_actions.includes(service)));

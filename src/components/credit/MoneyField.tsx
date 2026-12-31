@@ -15,13 +15,13 @@ interface MoneyFieldProps {
   onChange: (value: number | null) => void;
 }
 
-const THUMB_PX = 10;
+const THUMB_PX = 24;
 
-/** O cursor da régua, igual nos dois motores. É um traço, como a marca do pedido na barra, com uma folga em volta. */
+/** O cursor da régua, igual nos dois motores, com uma folga em volta. */
 const RANGE = cn(
-  "absolute inset-0 h-full w-full cursor-pointer appearance-none rounded bg-transparent focus-visible:outline-offset-0",
-  "[&::-webkit-slider-thumb]:forced-fill [&::-webkit-slider-thumb]:h-7 [&::-webkit-slider-thumb]:w-2.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded [&::-webkit-slider-thumb]:border-0 [&::-webkit-slider-thumb]:bg-pen [&::-webkit-slider-thumb]:outline [&::-webkit-slider-thumb]:outline-2 [&::-webkit-slider-thumb]:outline-page",
-  "[&::-moz-range-thumb]:forced-fill [&::-moz-range-thumb]:h-7 [&::-moz-range-thumb]:w-2.5 [&::-moz-range-thumb]:rounded [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-pen [&::-moz-range-thumb]:outline [&::-moz-range-thumb]:outline-2 [&::-moz-range-thumb]:outline-page"
+  "absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-full bg-transparent focus-visible:outline-offset-0",
+  "[&::-webkit-slider-thumb]:forced-fill [&::-webkit-slider-thumb]:h-[24px] [&::-webkit-slider-thumb]:w-[24px] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-0 [&::-webkit-slider-thumb]:bg-pen [&::-webkit-slider-thumb]:outline [&::-webkit-slider-thumb]:outline-2 [&::-webkit-slider-thumb]:outline-page",
+  "[&::-moz-range-thumb]:forced-fill [&::-moz-range-thumb]:h-[24px] [&::-moz-range-thumb]:w-[24px] [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-pen [&::-moz-range-thumb]:outline [&::-moz-range-thumb]:outline-2 [&::-moz-range-thumb]:outline-page"
 );
 
 /** O mesmo valor em dois controles: o campo, para quem sabe o número, e a régua, para explorar. */
@@ -54,16 +54,16 @@ export function MoneyField({ label, value, scale, onChange }: MoneyFieldProps) {
     <div>
       {/* Com a letra do navegador em 200% o campo desce para a linha de baixo, em vez de sair da tela. */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <label htmlFor={inputId} className="min-w-0 flex-1 basis-28 text-balance font-semibold">
+        <label htmlFor={inputId} className="min-w-0 flex-1 basis-28 text-balance text-md text-ink-2">
           {label}
         </label>
         <div
           className={cn(
-            "flex h-11 w-44 max-w-full shrink-0 items-center gap-1.5 rounded border-[1.5px] bg-field px-3 focus-within:border-pen focus-within:outline focus-within:outline-[3px] focus-within:outline-pen",
-            invalid ? "border-2 border-fail" : "border-control"
+            "flex h-11 w-44 max-w-full shrink-0 items-center gap-1.5 rounded-lg border bg-field px-3.5 focus-within:border-pen focus-within:outline focus-within:outline-1 focus-within:outline-pen",
+            invalid ? "border-fail outline outline-1 outline-fail" : "border-control"
           )}
         >
-          <span className="text-ink-2" aria-hidden="true">
+          <span className="shrink-0 whitespace-nowrap text-ink-2" aria-hidden="true">
             {t("currency")}
           </span>
           <input
@@ -83,7 +83,7 @@ export function MoneyField({ label, value, scale, onChange }: MoneyFieldProps) {
             aria-invalid={invalid}
             aria-describedby={invalid ? errorId : undefined}
             // 16 px: abaixo disso o Safari do iPhone dá zoom na página ao focar o campo.
-            className="h-full w-full min-w-0 bg-transparent text-right font-semibold tabular-nums text-pen focus:outline-none"
+            className="h-full w-full min-w-0 bg-transparent text-right font-semibold tabular-nums focus:outline-none"
           />
         </div>
       </div>
@@ -94,11 +94,11 @@ export function MoneyField({ label, value, scale, onChange }: MoneyFieldProps) {
       )}
       <div className="relative flex h-11 items-center">
         <span
-          className="h-1 w-full bg-control forced-colors:border-t"
+          className="h-2 w-full rounded-full bg-track forced-colors:border"
           aria-hidden="true"
         />
         <span
-          className="forced-fill absolute left-0 h-1 bg-pen"
+          className="forced-fill absolute left-0 h-2 rounded-full bg-pen"
           // O cursor anda dentro da régua, e não até a borda: o trecho cheio acompanha o centro dele.
           style={{ width: `calc(${THUMB_PX / 2}px + ${share} * (100% - ${THUMB_PX}px))` }}
           aria-hidden="true"

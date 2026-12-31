@@ -11,12 +11,12 @@ export function SwitchTrack({ on, className }: SwitchTrackProps) {
     <span
       aria-hidden="true"
       className={cn(
-        "flex h-5 w-9 shrink-0 items-center rounded border-[1.5px] px-[1.5px]",
-        on ? "justify-end border-ink bg-ink" : "border-control",
+        "flex h-6 w-10 shrink-0 items-center rounded-full border px-[3px] transition-colors",
+        on ? "justify-end border-action bg-action" : "border-control",
         className
       )}
     >
-      <span className={cn("forced-fill h-3.5 w-[15px] rounded-[1px]", on ? "bg-page" : "bg-ink")} />
+      <span className={cn("forced-fill h-4 w-4 rounded-full", on ? "bg-action-ink" : "bg-control")} />
     </span>
   );
 }

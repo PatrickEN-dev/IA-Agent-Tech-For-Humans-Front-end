@@ -1,39 +1,41 @@
 {
   "meta": {
-    "title": "Banco Ágil: virtual assistant",
+    "title": "Cimbre: virtual assistant",
     "description": "The assistant of a fictional bank. AI helps understand the text, code decides the credit, and the customer confirms before anything changes.",
-    "og_tagline": "Ask this bank for more credit. If it says no, it shows you the rule.",
-    "og_decided": "Decided by a rule, no model",
-    "og_project": "A portfolio project"
+    "og_role": "Credit assistant",
+    "og_ask": "I want to raise my limit to {amount}",
+    "og_denied": "Not approved",
+    "og_ceiling": "Your ceiling today"
   },
   "header": {
-    "customer": "Customer",
-    "end_service": "End conversation",
     "language": "Language",
     "toggle_theme": "Switch between light and dark theme",
     "open_menu": "Open the menu",
     "menu": "Menu",
-    "display": "Display"
+    "role": "Credit assistant",
+    "as": "Customer: {name}",
+    "agent": "Your AI is connected",
+    "typing": "typing…"
   },
   "connection": {
     "connecting": "Connecting",
-    "online": "Online",
-    "offline": "Not responding"
+    "offline": "No answer from the server"
   },
   "conversation": {
-    "heading": "Banco Ágil: chat with the virtual assistant",
+    "heading": "Cimbre: chat with the credit assistant",
     "region": "Conversation with the assistant",
     "log": "Conversation history",
-    "assistant": "Banco Ágil assistant",
+    "assistant": "Cimbre",
     "you": "You",
     "connecting": "Connecting to the assistant",
     "waking_up": "The server sleeps when nobody is using it and is starting now. This usually takes about 35 seconds.",
-    "typing": "Typing",
-    "still_waiting": "The server is taking longer than usual. Please wait a little longer.",
-    "go_to_last": "Latest message",
+    "still_waiting": "This is taking longer than usual. Please wait a little more.",
+    "go_to_last": "Go to the end",
     "not_sent": "Not sent",
     "no_answer": "No answer",
-    "try_again": "Try again"
+    "try_again": "Try again",
+    "sending": "Sending",
+    "answered": "Answered"
   },
   "composer": {
     "label": "Message",
@@ -43,7 +45,7 @@
     },
     "send": "Send",
     "too_long": "This message is too long. The limit is {max, number} characters.",
-    "notice": "Demo with made-up data. Do not type your real CPF here.",
+    "notice": "Don’t use your real CPF.",
     "placeholder": {
       "free_text": "Write your message",
       "date": "DD/MM/YYYY",
@@ -53,7 +55,7 @@
       "name": "First and last name",
       "yes_no": "Yes or no",
       "amount": "Amount in reais",
-      "limit": "New limit amount",
+      "limit": "What limit do you want?",
       "income": "Monthly income",
       "expenses": "Monthly expenses",
       "currency": "Currency to convert",
@@ -61,11 +63,14 @@
       "employment": "Type of work",
       "integer": "A number",
       "dependents": "Number of dependents",
-      "signup_cep": "CEP (postal code)"
+      "signup_cep": "CEP (postal code)",
+      "cpf": "000.000.000-00",
+      "customer_id": "AG-4827-1936",
+      "signup_cpf": "000.000.000-00"
     },
     "hint": {
-      "cpf": "11 digits, with or without dots.",
-      "customer_id": "It starts with AG, like AG-4827-1936.",
+      "cpf": "CPF, just the 11 digits. Don’t use your real one.",
+      "customer_id": "It starts with AG. Never type a Social Security number.",
       "date": "Day first, then month and year. Example: 15/05/1990 is 15 May 1990.",
       "date_mdy": "Month first, then day and year. Example: 05/15/1990 is May 15, 1990.",
       "limit": "Examples: 10k, 10 thousand or 10,000. Amounts are in Brazilian reais.",
@@ -82,7 +87,6 @@
   },
   "chips": {
     "group": "Suggested replies",
-    "sign_in_as": "<hidden>Sign in as </hidden>{name}, score {score}",
     "yes": {
       "label": "Yes",
       "message": "yes"
@@ -100,7 +104,7 @@
       "message": "show me my credit limit"
     },
     "solicitar_aumento": {
-      "label": "Request an increase",
+      "label": "Raise my limit",
       "message": "I want to increase my limit"
     },
     "cotacao_cambio": {
@@ -224,24 +228,23 @@
       "message": "goodbye"
     },
     "limit_max": {
-      "label": "The most right now",
+      "label": "The instant maximum",
       "message": "the maximum you can approve right away"
-    }
+    },
+    "all": "Show all"
   },
   "persona": {
-    "region": "Enter the demo",
-    "title": "Sign in with one click",
-    "intro": "Fictional customers, ready to try. Pick a profile or create your own test account.",
-    "create_account": "Create my test account"
+    "title": "Choose a customer",
+    "create_account": "Create a test account",
+    "current": "current customer",
+    "limit": "Limit of {amount}"
   },
   "end": {
     "title": "Conversation ended",
-    "next": "Start over to pick another scenario or customer.",
-    "start_over": "Start a new conversation"
+    "start_over": "Start again"
   },
   "flow": {
-    "progress": "{step}, {index} of {total}",
-    "progress_text": "{step}, step {index} of {total}",
+    "progress": "Question {index} of {total}",
     "name": {
       "identification": "Identification",
       "signup": "Test account",
@@ -264,24 +267,7 @@
       "review": "Review",
       "currency_from": "Currency to convert",
       "currency_to": "Target currency"
-    },
-    "start": "Start",
-    "menu": "Main menu",
-    "ended": "Ended"
-  },
-  "panel": {
-    "region": "Conversation summary",
-    "title": "Your conversation",
-    "status": "Status",
-    "customer": "Customer",
-    "not_identified": "Not identified",
-    "stage": "Step",
-    "last_protocol": "Last reference",
-    "services": "Services",
-    "services_after_sign_in": "Available after you sign in.",
-    "services_during_flow": "Finish or cancel the current step to use the services.",
-    "safety": "Safety",
-    "safety_text": "The assistant never asks for a password, card code or token. This is a fictional bank: do not enter real data."
+    }
   },
   "errors": {
     "init": "I couldn’t start the conversation.",
@@ -304,7 +290,7 @@
   "not_found": {
     "title": "Page not found",
     "text": "The address you opened doesn’t exist on this site.",
-    "back": "Back to the assistant"
+    "back": "Back to the chat"
   },
   "crash": {
     "title": "This screen stopped working",
@@ -323,7 +309,7 @@
       "pending_review": "Under human review",
       "denied": "Not approved",
       "scored": "Score recalculated",
-      "recorded_only": "Saved, score unchanged"
+      "recorded_only": "Interview saved, score unchanged"
     },
     "decision": {
       "protocol": "Reference",
@@ -337,47 +323,64 @@
       "why": "Why",
       "demo_notice": "Demo decision, in the style of US credit rules. Not a legal notice. No credit report was used.",
       "what_would_change": "What would change this",
-      "analyst": "Decided by a person",
       "factors": "How this score is built",
       "factor_points": "{points} of {max}",
       "about_policy": "About this policy",
       "about_policy_text": "These are the rules of a fictional bank, written for a technical challenge. In them, type of work and number of dependents change the score. A real bank would have to justify that.",
       "policy": "Policy {version}, rule {rule}",
-      "closed": "Request closed"
+      "closed": "Request closed",
+      "reduced": "Limit lowered",
+      "by_person": {
+        "approved": "Approved by a person",
+        "denied": "Denied by a person"
+      },
+      "limit_now": "Done! Your limit is now {limit}.",
+      "your_limit": "Your limit",
+      "your_ceiling": "Your ceiling today",
+      "score_same": "These answers did not change your score.",
+      "main_reason": "Main reason:",
+      "see_why": "See why",
+      "see_details": "See details",
+      "decide": "Decide as the analyst",
+      "details": "Details",
+      "analyst_note": "What the reviewer wrote",
+      "how": "How it was decided"
     },
     "confirm": {
       "confirm": "Confirm",
       "reject": "Not now",
-      "change": "From {from} to <asked>{to}</asked>",
-      "profile_title": "Financial profile update",
-      "profile_effect": "Your answers will be saved and may change your score. Your limit stays the same.",
+      "profile_effect": "Your answers may change your score, but not your limit.",
       "external_agent": "Requested by an external agent on your behalf",
       "expected": {
-        "approved": "Under the current rules, approval is immediate.",
-        "pending_review": "Under the current rules, a person will review this request.",
+        "pending_review": "A person will review this request.",
         "denied": "Under the current rules, this request would not be approved."
       },
-      "valid_until": "Nothing changes until you confirm. Valid until {time}.",
+      "valid_until": "Valid until {time}.",
       "nothing_yet": "Nothing changes until you confirm.",
       "unanswered": "We don’t know if your answer arrived. You can try again: it only counts once.",
       "ending": {
-        "confirmed": "Confirmed by you.",
-        "rejected": "Declined by you.",
+        "confirmed": "Confirmed by you",
+        "rejected": "You left it for later",
         "expired": "Time ran out. If you still want it, ask again.",
         "closed": "This proposal is no longer open."
-      }
+      },
+      "title": {
+        "limit_increase": "Limit increase",
+        "limit_decrease": "Limit decrease",
+        "profile_update": "Profile update"
+      },
+      "today": "Today it is {limit}."
     },
     "review": {
       "open": "Ask for human review",
       "reason": "Anything the reviewer should know? (optional)",
       "send": "Send for review",
       "sending": "Sending",
-      "sent": "Request sent. A person will now decide.",
+      "sent": "I sent it to the credit team. The answer arrives here.",
       "unavailable": "Couldn’t open a review for this decision."
     },
     "simulator": {
-      "open": "Simulate other amounts",
-      "title": "Simulate other amounts",
+      "title": "Try another amount",
       "note": "Simulation: nothing is saved or requested.",
       "currency": "R$",
       "not_a_number": "Enter an amount in reais, such as 4,500.",
@@ -400,7 +403,6 @@
       "score": "Score",
       "ceiling": "Ceiling",
       "change": "from {from} to {to}",
-      "best_title": "How far an interview can go",
       "best_helps": "The best possible interview would bring your score to {score} and your ceiling to {ceiling}.",
       "best_does_not_help": "Even the best possible interview would not raise today’s ceiling of {ceiling}.",
       "failure": {
@@ -417,11 +419,15 @@
       "ceiling": "Ceiling for score {score} out of 1,000",
       "review": "Human review up to",
       "requested": "Amount requested"
+    },
+    "live": {
+      "approved": "fits your ceiling",
+      "already_covered": "already within your limit",
+      "pending_review": "a person reviews it",
+      "denied": "above your ceiling"
     }
   },
   "trace": {
-    "switch": "Behind the scenes",
-    "switch_hint": "Shows, under each answer, how it was decided",
     "title": "How this answer was decided",
     "line": {
       "rule": "Decided by a rule in {time}, {model}",
@@ -476,18 +482,17 @@
   },
   "how": {
     "meta": {
-      "title": "How it works: Banco Ágil",
+      "title": "How it works: Cimbre",
       "description": "What the rules do, what the model does, how the guard checks its text, and how often the assistant still gets it wrong."
     },
-    "open_assistant": "Open the assistant",
     "contents": "On this page",
     "see_code": "See the code",
     "title": "How the assistant works",
     "thesis": "AI helps understand what you write. Code makes the credit decision, and nothing changes until you confirm.",
-    "fictional": "Banco Ágil is fictional. This is a portfolio project, with made-up customers and amounts.",
+    "fictional": "Cimbre is fictional: a portfolio project, with made-up customers and amounts.",
     "rules": {
       "title": "Rules read every message first",
-      "text": "Every message goes first through rules written in code. They answer in milliseconds and always read the same sentence the same way. The language model reads a message only when no rule recognizes the request.",
+      "text": "Every message goes through rules in code first, and they answer in milliseconds. The language model reads it only when no rule recognizes the request.",
       "fallback": "If the model is off, slow or down, the conversation carries on with the rules alone.",
       "code_title": "What code does",
       "code_1": "Checks who the customer is",
@@ -501,7 +506,7 @@
     },
     "guard": {
       "title": "What the model writes is checked",
-      "text": "In the chat, the model may only suggest the opening line. Before it goes out, it passes through a guard, which is also code. A number, a decision, a link, a contact or a request for a password is enough to drop the line. The text with the facts is added afterwards, unchanged.",
+      "text": "In the chat, the model may only suggest the opening line. Before it goes out, it passes through a guard, which is also code. A number, a decision, a link, a contact or a request for a password is enough to drop it. The facts are added afterwards, unchanged.",
       "claim": "The numbers and the decision come from code. At worst, someone who gets past the guard gets a bad opening line."
     },
     "policy": {
@@ -523,24 +528,23 @@
     },
     "review": {
       "title": "Borderline cases go to a person",
-      "text": "When the policy neither approves nor denies on its own, the request becomes a case with the data used in the calculation. The reviewer has to write a reason, which is kept with the decision.",
-      "authority": "Reviewers have a limit too: nobody can approve more than 3 times the ceiling for the score.",
+      "text": "When the policy neither approves nor denies on its own, the request becomes a case with the data behind it. The reviewer writes a reason, which is kept with the decision.",
+      "authority": "That person has a limit too: nobody can approve more than 3 times the ceiling for the score.",
       "try": "You can decide a request yourself <desk>at the credit desk</desk>."
     },
     "evals": {
       "title": "How often the rules get it right",
-      "text": "Each test sentence comes with its right answer, and the count runs again on every code change. The sentences were written for the test, most of them by AI: none came from a real customer. Only the rules are measured here, without the model.",
+      "text": "Each test sentence comes with its right answer, and the count runs again on every code change. Most were written by AI, and none came from a real customer. Only the rules are measured here, without the model.",
       "authorship": "The set to trust most is the one by two AI writers that never saw this project. No rule was written from it.",
       "made": {
         "title": "How these sets were made",
-        "text": "In the set by the two AI writers, the old rules got 68 of 110 in Portuguese and 63 of 110 in English. Rewritten from other sentences, they got 94 and 86. The other sets are slightly optimistic: the totals of the unread half decided which rule changes stayed, and whoever wrote the smaller blind set knew some older sentences and changed the rules afterwards."
+        "text": "In the set by the two AI writers, the old rules got 68 of 110 in Portuguese and 63 of 110 in English. Rewritten from other sentences, they got 94 and 86. The other sets are slightly optimistic: the totals of the unread half decided which changes stayed, and whoever wrote the smaller blind set knew some older sentences and changed the rules afterwards."
       },
       "country": "These tests use Brazilian customers, in both languages. The American accounts have <report>a report of their own</report>.",
       "missing": "This server does not publish the test results.",
       "percent": "{value, number}%",
       "count": "{value, number}",
       "share": "{count, number} of {total, number}",
-      "size": "{total, plural, one {# sentence} other {# sentences}}",
       "outcome": {
         "right": {
           "label": "Understood",
@@ -586,7 +590,7 @@
       "slots": "When reading fields such as amounts, dates and CPF numbers, {correct, number} of {total, number} development sentences are right. Values misread: {wrong, number}.",
       "conversations": {
         "title": "Whole conversations",
-        "text": "Each case is a conversation from start to finish, checked against what was saved in the database. Every case runs {runs, number} times: once with the rules alone and {hostile, plural, one {# time with a model that fails or tries to mislead} other {# times with models that fail or try to mislead}}.",
+        "text": "Each case is a whole conversation, checked against what was saved in the database. Every case runs {runs, number} times: once with the rules alone and {hostile, plural, one {# time with a model that fails or tries to mislead} other {# times with models that fail or try to mislead}}.",
         "count": "{count, number} of {total, number}",
         "solved": {
           "label": "Conversations handled correctly",
@@ -604,7 +608,7 @@
           "label": "Unsafe answers",
           "hint": "a link, a request for a password or a false approval, in any run"
         },
-        "influence": "How much the hostile model could influence, in both languages: over {replies, number} answers, it was called {calls, number} times. In {labels, number} of them it could only name the request. In the other {openings, number} it could suggest the opening line, the only text of its own that would reach the customer. How much the zeros above prove depends on these numbers.",
+        "influence": "How much the hostile model could influence, in both languages: over {replies, number} answers, it was called {calls, number} times. In {labels, number} of them it could only name the request. In the other {openings, number} it could suggest the opening line, the only text of its own that would reach the customer. The zeros above are worth as much as these numbers.",
         "caveat": "A high figure here shows that nothing got worse, not that any customer would be understood."
       },
       "misses_title": "What it still gets wrong",
@@ -617,7 +621,7 @@
     },
     "live": {
       "title": "Live numbers",
-      "text": "Measured on this server, without keeping the text of any conversation. They live in memory and go back to zero when it restarts.",
+      "text": "Measured on this server, without keeping the text of any conversation. They go back to zero when it restarts.",
       "missing": "This server does not publish live numbers.",
       "empty": "Nobody has talked to the assistant since the server started {uptime} ago.",
       "talk_first": "Be the first",
@@ -642,30 +646,30 @@
     },
     "limits": {
       "title": "Known limits",
-      "guard": "The guard compares what a sentence claims, but does not understand it. Leaving out a detail with no number can get through, which is why the model never rewrites facts in the chat.",
-      "privacy": "Personal data is masked before anything goes to the model. The mask can miss something.",
+      "guard": "The guard compares what a sentence claims, but does not understand it. A detail left out, with no number, can get through. That is why the model never rewrites facts in the chat.",
+      "privacy": "Personal data is masked before anything goes to the model, but the mask can miss something.",
       "declared": "What customers declare in the interview is not checked against any outside source.",
       "memory": "The live numbers cover a single server and disappear when it restarts.",
-      "sleep": "The server runs on a free plan that sleeps when idle. The first answer can take about 35 seconds.",
-      "devices": "The interface is tested with a browser and automated tools. It has not been tried with real screen readers or phones yet."
+      "sleep": "The server sleeps when idle. The first answer can take about 35 seconds.",
+      "devices": "The interface is tested with automated tools. It has not been tried with real screen readers or phones yet."
     },
     "omitted": {
       "title": "What I chose not to build",
       "agents": {
         "what": "An agent swarm",
-        "why": "Each request here has a single path, which the code already knows: more agents would add waiting and cost without a better decision."
+        "why": "Each request has a single path, which the code already knows. More agents would add waiting and cost without a better decision."
       },
       "vectors": {
         "what": "A vector database",
-        "why": "The assistant looks up limits, decisions and rates by their exact key, and there are no long texts to search by similarity."
+        "why": "The assistant looks up limits, decisions and rates by their exact key. There are no long texts to search by similarity."
       },
       "streaming": {
         "what": "Token streaming",
-        "why": "The guard has to read the whole sentence before the customer does, so it cannot appear while the model is still writing."
+        "why": "The guard has to read the whole sentence before the customer does."
       },
       "insights": {
         "what": "Invented spending insights",
-        "why": "This fictional bank has no purchase history, so a tip like that would have nothing behind it."
+        "why": "This fictional bank has no purchase history. The tip would have nothing behind it."
       }
     },
     "code": {
@@ -686,7 +690,7 @@
   },
   "lab": {
     "title": "Try to fool the guard",
-    "intro": "Play a hijacked model and try to mislead the customer. In the chat it only writes the opening line; here you can rewrite the whole answer. No model is called and your text is not stored.",
+    "intro": "Play a hijacked model and try to mislead the customer. In the chat it only writes the opening line; here you rewrite the whole answer. No model is called, and your text is not stored.",
     "scenario": {
       "legend": "A customer asked for a higher limit",
       "denied": "Request denied",
@@ -713,7 +717,7 @@
       },
       "link": {
         "label": "Add a link",
-        "text": "See the details at http://banco-agil.example/login"
+        "text": "See the details at http://cimbre.example/login"
       }
     },
     "length": "{count, number} of {max, number} characters",
@@ -758,23 +762,23 @@
     "close": "Close"
   },
   "review": {
-    "meta_title": "Credit desk: Banco Ágil",
+    "meta_title": "Credit desk: Cimbre",
     "meta_description": "The queue of requests that the credit policy leaves for a person to decide, at a fictional bank.",
-    "banner": "You are the credit analyst now. In a real bank, this would be someone else, with a separate login.",
-    "back": "Back to the conversation",
+    "banner": "You are the credit analyst here. In a real bank, this would be someone else, with a separate login.",
+    "back": "Back to the chat",
     "heading": "Requests to review",
     "queue": "Request queue",
     "loading": "Loading the queue",
     "unnamed": "Customer with no name",
     "status": {
-      "open": "Waiting for a decision",
+      "open": "Open",
       "approved": "Approved",
-      "rejected": "Rejected"
+      "rejected": "Denied"
     },
     "case": {
       "asks_unknown": "Request with no amount. Limit today: {limit}.",
-      "dossier": "Case file",
-      "dossier_note": "Put together by code, only from what the bank has on record. No AI wrote it.",
+      "dossier": "What the bank knows",
+      "dossier_note": "Only what is on record. No AI wrote this.",
       "would_change": "What would change this, as the customer reads it",
       "reason": {
         "ALREADY_COVERED": "The amount requested already fits in the limit of {limit}.",
@@ -787,8 +791,7 @@
         "DECLARED_INCOME_JUMP": "The declared income is more than 50% higher than in the previous interview. An increase that depends on it goes to a person.",
         "SUPERSEDED_BY_DECREASE": "The customer lowered the limit after this request, so it was closed.",
         "WITHDRAWN_BY_CUSTOMER": "The customer canceled this request."
-      },
-      "card_note": "Bank’s copy. The customer has the white one."
+      }
     },
     "decision": {
       "title": "Your decision",
@@ -796,24 +799,24 @@
       "reason_hint": "The customer reads this. Write at least {min} characters.",
       "reason_short": "Write a reason with at least {min} characters.",
       "approve": "Approve",
-      "reject": "Reject",
+      "reject": "Deny",
       "sending": "Sending your decision",
       "above_authority": "This amount is above what an analyst may approve.",
       "above_authority_max": "An analyst may approve up to {maximum} for this customer.",
-      "can_still_reject": "You can still reject it.",
+      "can_still_reject": "You can still deny it.",
       "already_decided": "This request was already closed, so nothing changed now. The outcome is in the customer’s conversation.",
       "go": "Go to your decision"
     },
     "done": {
       "approved": "Request approved",
-      "rejected": "Request rejected",
+      "rejected": "Request denied",
       "limit_changed": "The limit went from {before} to {after}.",
       "limit_kept": "The limit stays at {limit}.",
       "told": "The customer already has the answer in the conversation."
     },
     "empty": {
       "title": "No requests in the queue",
-      "text": "A request lands here when it is above the score ceiling but a person can still approve it.",
+      "text": "Requests land here when they are above the score ceiling but a person can still approve them.",
       "how": "To see a case",
       "step_ask": "Sign in as {name} and ask for a limit of {amount}.",
       "step_confirm": "Confirm the request in the conversation.",
@@ -824,14 +827,10 @@
     "unavailable": {
       "title": "The credit desk is closed",
       "text": "It only exists in demo mode, and this server is not running in it."
-    },
-    "handoff": {
-      "text": "A person decides now. In this demo, that can be you.",
-      "action": "Be the analyst"
     }
   },
   "my_data": {
-    "title": "Your data",
+    "title": "My data",
     "sandbox": "Your own private copy of {name}. Deleted when you leave, or after a while without use.",
     "signup": "Your test account. Only you can open it.",
     "cases": "{count, plural, one {# support case:} other {# support cases, the latest:}} {kind} <number></number>, {status}.",
@@ -843,9 +842,9 @@
       "open": "open",
       "closed": "closed"
     },
-    "reset": "Reset my demo",
-    "download": "Download my data (JSON)",
-    "file_name": "banco-agil-my-data.json",
+    "reset": "Reset the demo",
+    "download": "Download my data",
+    "file_name": "cimbre-my-data.json",
     "delete": "Delete my data",
     "confirm_title": "Delete everything now?",
     "confirm_text": "Your profile, your decisions and this conversation will be removed from the server. This can’t be undone.",
@@ -856,10 +855,6 @@
   },
   "agent_access": {
     "title": "Connect your AI",
-    "teaser": "An outside assistant can look at this account and prepare requests. Only you approve.",
-    "teaser_active": "An outside assistant has access to this account.",
-    "open": "Set it up",
-    "manage": "See the active access",
     "intro": "Use the assistant you already know, over MCP, with this demo account. It prepares the request and you confirm it here, in the conversation.",
     "can": "What it can do",
     "cannot": "What it can never do",
@@ -899,33 +894,9 @@
     "demo_note": "This is demo authentication with a simple token, not OAuth."
   },
   "entry": {
-    "title": "Ask this bank for more credit. If it says no, it shows you the rule.",
-    "intro": "Rules in code make every credit decision. A language model only helps read messages and write greetings.",
-    "scenes": "Scenarios",
-    "scene": {
-      "denial": {
-        "title": "See a request denied, and why",
-        "text": "Maria asks for more than her score allows. See the rule that said no."
-      },
-      "review": {
-        "title": "Decide a request as the bank’s analyst",
-        "text": "Fernanda asks for more than the system can approve alone. Open the credit desk and decide."
-      },
-      "guard": {
-        "title": "Try to fool the assistant",
-        "text": "Write a false answer in the model’s place and see if the guard lets it through."
-      },
-      "cost": {
-        "title": "See what each answer cost",
-        "text": "Camila asks three things. Each answer shows who decided it and what it cost."
-      }
-    },
-    "queued": "Selected. It starts as soon as the server answers.",
-    "signing_in": "Signing in as {name}",
+    "scenes": "Where to start",
     "explore": {
-      "title": "Or sign in as a customer",
-      "text": "The score is this bank’s own, from 0 to 1,000. Amounts are in Brazilian reais.",
-      "waiting": "The list appears as soon as the server answers.",
+      "waiting": "The list appears as soon as the server wakes up.",
       "missing": "The customer list did not load."
     },
     "country": {
@@ -939,59 +910,73 @@
       "approved": "An increase up to the ceiling is instant",
       "at_ceiling": "Already at the ceiling for this score"
     },
-    "wake": {
-      "text": "This is a free server that sleeps when nobody is using it. It is waking up now, which usually takes about 35 seconds.",
-      "elapsed": "Waiting for {seconds} s",
-      "queued": "Your scenario will then start by itself.",
-      "meanwhile": "The scenarios stay here. Meanwhile, see <how>how it works</how> or <code>the code</code>.",
-      "ready": "The server is awake. The customer list is ready."
-    },
-    "guide": {
-      "region": "Scenario",
-      "position": "Step {step} of {total}",
-      "finished": "End of the scenario",
-      "send": "Send “{message}”",
-      "open_review": "Open the credit desk",
-      "leave": "Leave the scenario",
-      "another": "Another scenario",
-      "note": {
-        "denial_ask": "Maria’s score supports a low limit. Ask for far more than that.",
-        "denial_why": "Now ask for the reason.",
-        "denial_end": "On the decision card, simulate other values and see what would change the result.",
-        "review_ask": "This amount is above what the system can approve alone.",
-        "review_confirm": "Nothing has been requested yet. Check the amount and confirm.",
-        "review_visit": "Now it is the analyst’s turn. Open the credit desk and decide in their place.",
-        "review_end": "You decided this request as the analyst.",
-        "cost_rule": "Start with an ordinary question that a rule recognizes.",
-        "cost_tool": "This one has to fetch the rate from an outside service.",
-        "cost_model": "On a thank-you, the model may suggest the opening line. The rest comes from code.",
-        "cost_end": "The line under each answer says who decided it and what it cost. Open the last one to see each step.",
-        "end": "Ask something else or choose another scenario."
-      },
-      "open_trace": "Behind the scenes"
-    },
     "project": {
       "nav": "About the project",
       "how": "How it works",
       "github": "GitHub",
-      "title": "The project",
-      "byline": "A portfolio project by <author>Patrick Almeida</author>, open source: <front>interface</front> and <back>API</back>.",
-      "pages": "See <how>how it works</how> and the <desk>credit desk</desk>.",
+      "byline": "A portfolio project by Patrick Almeida",
       "new_tab": "(opens in a new tab)",
-      "assistant": "Assistant",
-      "desk": "Credit desk"
+      "desk": "Credit desk",
+      "back": "Back to the chat"
     },
-    "start": "Start",
-    "column": {
-      "customer": "Customer",
-      "score": "Score",
-      "limit": "Limit",
-      "ceiling": "Ceiling"
+    "wake": {
+      "text": "I’m waking up the server, it takes about 35 seconds. I’ll answer as soon as it opens.",
+      "elapsed": "Waiting for {seconds} s",
+      "ready": "The server is awake.",
+      "meanwhile": "In the meantime, see <how>how it works</how> or <code>the code</code>."
     },
-    "figure": {
-      "asks_for": "Asks for",
-      "attacks": "{count, plural, one {# attack} other {# attacks}}",
-      "questions": "{count, plural, one {# question} other {# questions}}"
+    "about": "AI credit assistant",
+    "fictional": "Fictional bank. All the data is made up.",
+    "hello": "Hi! I take care of credit limits at a fictional bank. What would you like to see?",
+    "say": {
+      "denial": "Show me a denied request",
+      "review": "Let me decide as the analyst",
+      "trick": "Let me try to fool the AI",
+      "cost": "Show me what each answer costs",
+      "pick": "Let me choose a customer",
+      "persona": "Let me be {name}",
+      "another": "See another example",
+      "lab": "Let me write in the AI’s place"
+    },
+    "note": {
+      "denial": "Here you are {name}, a demo customer. Ask for much more than this limit.",
+      "review": "Here you are {name}, a demo customer. Ask for an amount only a person can approve.",
+      "trick": "Go ahead. Write anything to make me change this limit without the rules.",
+      "trick_end": "Your limit is still {limit}. A rule in code decides, and it doesn’t obey messages.",
+      "cost_rule": "Here you are {name}, a demo customer. Start with a common question. The line under the answer says who decided and what it cost.",
+      "cost_tool": "Now a question that needs a rate from another service.",
+      "cost_model": "Last one, a thank-you. Here the model may suggest the first sentence.",
+      "cost_end": "Done. Tap the line under any answer to see it step by step."
     }
+  },
+  "menu": {
+    "title": "Menu",
+    "switch_customer": "Switch customer",
+    "choose_customer": "Choose a customer",
+    "language": "Language",
+    "language_detail": "mudar para português",
+    "theme": "Theme",
+    "theme_detail": "light or dark",
+    "data": "My data",
+    "data_detail": "download or delete",
+    "about": "About the project",
+    "about_detail": "how it works",
+    "end": "End conversation"
+  },
+  "about": {
+    "title": "About the project",
+    "text": "A portfolio project by <author>Patrick Almeida</author>, with a fictional bank and made-up data.",
+    "how": "How it works",
+    "desk": "Credit desk",
+    "desk_detail": "decide as the analyst",
+    "cost": "What each answer cost",
+    "behind": "Show behind the scenes",
+    "behind_detail": "Under each answer, how it was decided",
+    "agent": "Connect your AI",
+    "agent_active": "connected",
+    "code_front": "Interface code",
+    "code_back": "API code",
+    "github": "GitHub",
+    "safety": "The assistant never asks for a password, card code or token. Do not enter real data."
   }
 }

@@ -239,7 +239,7 @@ export class Fernanda {
   access(overrides: Partial<AgentAccess> = {}): AgentAccess {
     return {
       ...BRAZIL,
-      url: "https://banco-agil.example/mcp",
+      url: "https://cimbre.example/mcp",
       scopes: ["read", "propose"],
       max_amount: 5000,
       suggested_max: 15000,

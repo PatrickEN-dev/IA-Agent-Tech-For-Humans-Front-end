@@ -74,6 +74,9 @@ const nextConfig = {
   // Não anunciar a stack em todo response.
   poweredByHeader: false,
 
+  // O site compila sem os arquivos de teste, que o CI confere à parte.
+  typescript: { tsconfigPath: "tsconfig.build.json" },
+
   // Sem isto, `next dev` cria um AGENTS.md na raiz do projeto a cada execução.
   agentRules: false,
   experimental: {

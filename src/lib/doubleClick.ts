@@ -1,5 +1,8 @@
 import type { MouseEvent } from "react";
 
+const SAME_PRESS_MS = 400;
+let lastKey = -SAME_PRESS_MS;
+
 /**
  * Ignora, em um botão ou link, o segundo clique de um clique duplo.
  *
@@ -7,10 +10,15 @@ import type { MouseEvent } from "react";
  * aparecer no lugar do primeiro: entrar como um cliente já mandava uma mensagem que ninguém
  * escolheu, e um "não" respondia também à pergunta seguinte da entrevista.
  *
- * `detail` conta os cliques no mesmo ponto. No teclado e no leitor de tela ele é zero.
+ * `detail` conta os cliques no mesmo ponto. No teclado e no leitor de tela ele é zero, e o que diz se é o mesmo gesto,
+ * ou a tecla segurada, é o tempo entre um e outro.
  */
 export function ignoreSecondClick(event: MouseEvent): void {
-  if (event.detail <= 1 || !(event.target as Element).closest("button, a")) return;
+  if (!(event.target as Element).closest("button, a")) return;
+  const isKey = event.detail === 0;
+  const isAgain = isKey ? event.timeStamp - lastKey < SAME_PRESS_MS : event.detail > 1;
+  if (isKey) lastKey = event.timeStamp;
+  if (!isAgain) return;
   event.preventDefault();
   event.stopPropagation();
 }

@@ -18,12 +18,12 @@ const DEFAULT_MAX_AMOUNT: Record<Country, number> = { BR: 5000, US: 2500 };
 const SCOPES: AgentScope[] = ["read", "propose"];
 const OUTCOMES: AgentCall["outcome"][] = ["ok", "refused", "error"];
 
-const HEADING = "font-bold";
+const HEADING = "font-semibold";
 
 /** O texto que os clientes de MCP leem, com o endereço e o token já no lugar. */
 function clientConfig(url: string, token: string): string {
   const server = { type: "http", url, headers: { Authorization: `Bearer ${token}` } };
-  return JSON.stringify({ mcpServers: { "banco-agil": server } }, null, 2);
+  return JSON.stringify({ mcpServers: { "cimbre": server } }, null, 2);
 }
 
 function Powers({ scopes }: { scopes: AgentScope[] }) {
@@ -32,7 +32,7 @@ function Powers({ scopes }: { scopes: AgentScope[] }) {
     <>
       <div>
         <h3 className={HEADING}>{t("can")}</h3>
-        <ul role="list" className="marks mt-1 space-y-1">
+        <ul role="list" className="marks mt-1 space-y-1 text-ink-2">
           {scopes.map((scope) => (
             <li key={scope}>{t(`scope.${scope}`)}</li>
           ))}
@@ -40,7 +40,7 @@ function Powers({ scopes }: { scopes: AgentScope[] }) {
       </div>
       <div>
         <h3 className={HEADING}>{t("cannot")}</h3>
-        <p className="mt-1">{t("never_approve")}</p>
+        <p className="mt-1 text-ink-2">{t("never_approve")}</p>
       </div>
     </>
   );
@@ -95,7 +95,7 @@ function CreateAccess({ busy, suggested, onCreate }: CreateAccessProps) {
           }}
           aria-invalid={invalid}
           aria-describedby={`${id}-hint${invalid ? ` ${id}-error` : ""}`}
-          className="field w-auto min-w-0 flex-[1_1_8rem] tabular-nums"
+          className="field w-auto min-w-0 flex-[1_1_8rem] rounded-full tabular-nums"
         />
         <Button type="submit" aria-disabled={busy}>
           {t("create")}
@@ -121,7 +121,7 @@ function Calls({ calls }: { calls: AgentCall[] }) {
       {latest.length === 0 ? (
         <p className="mt-1 text-ink-2">{t("no_calls")}</p>
       ) : (
-        <ol className="mt-1 text-sm">
+        <ol className="mt-2 rounded-lg bg-quiet px-4 py-2 text-sm">
           {latest.map((call, index) => (
             <li key={`${call.at}-${index}`} className="flex items-baseline gap-3 py-1">
               <time dateTime={call.at} className="shrink-0 tabular-nums text-ink-2">
@@ -239,12 +239,12 @@ export function AgentAccessSheet({ agent, proposal, onClose }: AgentAccessSheetP
         // Um nome curto para quando o foco chega aqui: sem ele, o leitor de tela lia a folha inteira.
         role="group"
         aria-label={t(active ? "active" : "title")}
-        className="column space-y-6 pb-6 pt-1 focus-visible:outline-offset-[-3px] [--column-left:20px] [--column-right:20px] md:[--column-left:32px] md:[--column-right:32px]"
+        className="space-y-6 px-5 pb-6 pt-1 focus-visible:outline-offset-[-3px] md:px-6"
       >
         {proposal?.origin === "external_agent" && (
           <div
             role="status"
-            className="flex flex-wrap items-center justify-between gap-3"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-quiet p-4"
           >
             <p className="min-w-0 flex-1 basis-48 font-semibold">{t("waiting")}</p>
             <Button onClick={onClose}>{t("see_request")}</Button>

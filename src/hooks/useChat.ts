@@ -125,8 +125,8 @@ export function useChat() {
       store.draft = text;
     },
     startSignup: async () => {
-      // Uma sessão encerrada não aceita mais nada: o cadastro começa em uma nova.
-      if (session.state === "goodbye") await restart();
+      // Uma sessão encerrada não aceita mais nada, e a de outro cliente não é lugar de cadastro.
+      if (session.state === "goodbye" || session.authenticated) await restart();
       send(t("create_account.message"));
     },
   };

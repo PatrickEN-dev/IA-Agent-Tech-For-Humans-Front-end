@@ -32,6 +32,8 @@ export interface ConversationState {
   demo: DemoOptions;
   /** `off` é um back-end fora do modo demo; `failed`, um que não respondeu. */
   demoStatus: "loading" | "ready" | "off" | "failed";
+  /** Escrito antes de a conversa abrir. Sai sozinho assim que ela abre. */
+  queuedText: string | null;
   /** Há uma conversa guardada sendo retomada, e não uma visita nova. */
   resuming: boolean;
   /**
@@ -68,6 +70,7 @@ export const INITIAL_STATE: ConversationState = {
   failure: null,
   demo: { personas: [], enabled: true, signupEnabled: false },
   demoStatus: "loading",
+  queuedText: null,
   resuming: false,
   ended: 0,
 };
